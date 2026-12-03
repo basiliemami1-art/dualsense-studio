@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>GenericPad</AssemblyName>
+    <RootNamespace>GenericPad.App</RootNamespace>
+    <Version>1.7.0</Version>
+    <ApplicationIcon>Assets\genericpad.ico</ApplicationIcon>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <!-- Velopack: Main runs VelopackApp first, so App.xaml is a page rather than the generated entry point. -->
+    <StartupObject>GenericPad.App.App</StartupObject>
+    <!-- Update feed built into this build (a folder or https URL); scripts/build.ps1 sets it. -->
+    <UpdateFeed Condition="'$(UpdateFeed)' == ''"></UpdateFeed>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="1.2.161" />
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+    <AssemblyMetadata Include="UpdateFeed" Value="$(UpdateFeed)" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Nefarius.ViGEm.Client">
+      <HintPath>lib\Nefarius.ViGEm.Client.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Concentus">
+      <HintPath>lib\Concentus.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\en.json" LogicalName="GenericPad.App.Localization.en.json" />
+    <EmbeddedResource Include="Data\games.json" LogicalName="GenericPad.App.Data.games.json" />
+    <Resource Include="Assets\genericpad-icon-app.png" />
+    <Resource Include="Assets\dualsense-studio-render.png" />
+    <Resource Include="Assets\genericpad.ico" />
+    <Content Include="runtimes\win-x64\native\SDL3.dll" Link="SDL3.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="runtimes\win-x64\native\SDL3-LICENSE.txt" Link="SDL3-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

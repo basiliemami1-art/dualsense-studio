@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DualSense Studio — PS5 controller haptics on Windows</title>
+<meta name="description" content="Free, open-source Windows app for the PS5 DualSense and DualSense Edge: HD haptics from game rumble over Bluetooth, adaptive triggers, gyro aiming, DSU motion for emulators and native DualSense mode.">
+<meta property="og:title" content="DualSense Studio">
+<meta property="og:description" content="HD haptics, adaptive triggers and gyro for the PS5 DualSense on Windows — over USB and Bluetooth.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://basiliemami1-art.github.io/dualsense-studio/">
+<meta property="og:image" content="https://basiliemami1-art.github.io/dualsense-studio/assets/screen-controls-en.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0E1626">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #0E1626;
+  --deep: #0A101C;
+  --panel: #152037;
+  --line: #24314D;
+  --mint: #53E6B6;
+  --ice: #7FD8FF;
+  --pearl: #EEF2F8;
+  --slate: #93A1BC;
+  --display: "Bricolage Grotesque", "Vazirmatn", system-ui, sans-serif;
+  --body: "Vazirmatn", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --wrap: 1180px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--navy);
+  color: var(--pearl);
+  font: 400 1.0625rem/1.65 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+html[lang="fa"] body { line-height: 1.85; }
+html[lang="fa"] { --display: "Vazirmatn", system-ui, sans-serif; }
+a { color: var(--ice); text-underline-offset: 3px; }
+a:hover { color: var(--pearl); }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: 6px; }
+img { max-width: 100%; display: block; }
+
+/* Bilingual: every text exists in both languages; the page shows one. */
+html[lang="en"] [data-l="fa"], html[lang="fa"] [data-l="en"] { display: none !important; }
+
+.wrap { width: min(var(--wrap), 100% - 40px); margin-inline: auto; }
+
+/* Top bar */
+.top {
+  position: sticky; top: 0; z-index: 20;
+  background: color-mix(in srgb, var(--navy) 86%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid transparent;
+  transition: border-color .2s;
+}
+.top.scrolled { border-bottom-color: var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--pearl); text-decoration: none; font: 700 1.05rem var(--display); }
+.brand img { width: 30px; height: 30px; }
+.top nav { display: flex; gap: 22px; margin-inline-start: auto; }
+.top nav a { color: var(--slate); text-decoration: none; font-size: .95rem; }
+.top nav a:hover { color: var(--pearl); }
+.lang {
+  display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px;
+}
+.lang button {
+  border: 0; background: none; color: var(--slate); font: 500 .85rem var(--body);
+  padding: 4px 12px; border-radius: 999px; cursor: pointer;
+}
+.lang button[aria-pressed="true"] { background: var(--panel); color: var(--pearl); }
+.gh { color: var(--slate); display: inline-flex; }
+.gh:hover { color: var(--pearl); }
+
+/* Hero */
+.hero { padding: 56px 0 0; position: relative; overflow: hidden; }
+.hero h1 {
+  font: 800 clamp(2.5rem, 5.8vw, 4.8rem)/1.02 var(--display);
+  letter-spacing: -.035em; margin: 0 0 20px; max-width: 14ch;
+}
+html[lang="fa"] .hero h1 { letter-spacing: 0; line-height: 1.3; max-width: 22ch; font-size: clamp(2.3rem, 5vw, 4.2rem); }
+.hero .lede { font-size: clamp(1.1rem, 1.6vw, 1.3rem); color: #C9D3E6; max-width: 58ch; margin: 0 0 34px; }
+.actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 14px 24px; border-radius: 14px; text-decoration: none;
+  font: 700 1rem var(--body); transition: transform .15s, background .15s;
+}
+.btn-main { background: var(--mint); color: #062A1F; }
+.btn-main:hover { background: #7AF0C9; color: #062A1F; transform: translateY(-1px); }
+.btn-quiet { color: var(--pearl); border: 1px solid var(--line); }
+.btn-quiet:hover { border-color: var(--slate); color: var(--pearl); }
+.fine { color: var(--slate); font-size: .9rem; margin-top: 14px; }
+
+/* The waveform: the page's one signature element */
+.scope { margin-top: 48px; position: relative; }
+.scope-head {
+  display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: end; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.scope-head p { margin: 0; color: var(--slate); max-width: 62ch; font-size: .98rem; }
+.style-switch { display: inline-flex; background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.style-switch button {
+  border: 0; background: none; color: var(--slate); font: 500 .95rem var(--body);
+  padding: 8px 16px; border-radius: 9px; cursor: pointer;
+}
+.style-switch button[aria-pressed="true"] { background: var(--panel); color: var(--mint); }
+.scope canvas {
+  width: 100%; height: 260px; display: block;
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 50% / 100% 50%,
+    var(--deep);
+  border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: 0;
+}
+.events { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 0 0 18px 18px; background: var(--deep); }
+.events div { padding: 12px 16px; font-size: .9rem; color: var(--slate); border-inline-start: 1px solid var(--line); }
+.events div:first-child { border-inline-start: 0; }
+.events b { display: block; color: var(--pearl); font-weight: 500; }
+
+section { padding: 110px 0 0; }
+h2 { font: 700 clamp(1.9rem, 3.6vw, 2.8rem)/1.1 var(--display); letter-spacing: -.02em; margin: 0 0 14px; }
+html[lang="fa"] h2 { letter-spacing: 0; line-height: 1.35; }
+.intro { color: var(--slate); max-width: 64ch; margin: 0 0 40px; font-size: 1.08rem; }
+
+/* Screenshots */
+.window { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--deep); box-shadow: 0 40px 80px -40px #000a; }
+.window-tabs { display: flex; gap: 4px; padding: 10px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.window-tabs button {
+  border: 0; background: none; color: var(--slate); font: 500 .95rem var(--body);
+  padding: 8px 16px; border-radius: 9px; cursor: pointer; white-space: nowrap;
+}
+.window-tabs button[aria-selected="true"] { background: var(--panel); color: var(--pearl); }
+.window figure { margin: 0; }
+.window img { width: 100%; height: auto; aspect-ratio: 1920 / 1008; object-fit: cover; }
+.window figcaption { padding: 14px 18px; color: var(--slate); font-size: .95rem; border-top: 1px solid var(--line); }
+
+/* Features as a spec sheet */
+.spec { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; }
+.spec article { padding: 26px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 44px 1fr; gap: 0 16px; }
+.spec svg { width: 32px; height: 32px; color: var(--mint); margin-top: 4px; }
+.spec h3 { margin: 0 0 6px; font: 700 1.2rem/1.3 var(--display); }
+.spec p { margin: 0; color: #C3CDE0; }
+.spec ul { margin: 8px 0 0; padding-inline-start: 18px; color: var(--slate); font-size: .96rem; }
+
+/* Modes table */
+.modes { width: 100%; border-collapse: collapse; font-size: 1rem; }
+.modes th, .modes td { text-align: start; padding: 18px 20px; vertical-align: top; border-bottom: 1px solid var(--line); }
+.modes thead th { color: var(--slate); font-weight: 500; font-size: .92rem; border-bottom-color: var(--slate); }
+.modes td:first-child { font-weight: 700; width: 34%; }
+.modes td small { display: block; color: var(--slate); font-size: .9rem; margin-top: 4px; font-weight: 400; }
+.tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; border: 1px solid; margin-inline-end: 6px; }
+.tag-mint { color: var(--mint); border-color: #53E6B655; }
+.tag-ice { color: var(--ice); border-color: #7FD8FF55; }
+
+/* Setup steps: a real sequence, so numbered */
+.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 14px; }
+.steps li {
+  counter-increment: s; position: relative; padding: 22px 24px 22px 76px;
+  background: var(--panel); border-radius: 14px;
+}
+html[dir="rtl"] .steps li { padding: 22px 76px 22px 24px; }
+.steps li::before {
+  content: counter(s); position: absolute; inset-inline-start: 24px; top: 20px;
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px solid var(--mint); color: var(--mint); font: 700 1rem var(--display);
+}
+.steps h3 { margin: 0 0 4px; font: 700 1.1rem var(--display); }
+.steps p { margin: 0; color: #C3CDE0; }
+.drivers { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.drivers a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; font-size: .92rem; color: var(--pearl); }
+.drivers a:hover { border-color: var(--ice); }
+.drivers span { color: var(--slate); }
+
+/* FAQ */
+.faq details { border-top: 1px solid var(--line); }
+.faq details:last-child { border-bottom: 1px solid var(--line); }
+.faq summary {
+  cursor: pointer; list-style: none; padding: 22px 40px 22px 0; position: relative;
+  font: 500 1.12rem/1.4 var(--body);
+}
+html[dir="rtl"] .faq summary { padding: 22px 0 22px 40px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after {
+  content: ""; position: absolute; inset-inline-end: 6px; top: 50%; width: 10px; height: 10px;
+  border-right: 2px solid var(--slate); border-bottom: 2px solid var(--slate);
+  transform: translateY(-70%) rotate(45deg); transition: transform .2s;
+}
+.faq details[open] summary::after { transform: translateY(-30%) rotate(-135deg); }
+.faq details p { margin: 0 0 22px; color: #C3CDE0; max-width: 72ch; }
+
+/* Final call + footer */
+.cta { margin-top: 110px; padding: 64px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.cta .wrap { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
+.cta h2 { margin: 0; }
+footer { padding: 40px 0 56px; color: var(--slate); font-size: .92rem; }
+footer .wrap { display: grid; gap: 14px; }
+footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+footer nav a { color: var(--pearl); text-decoration: none; }
+footer nav a:hover { color: var(--mint); }
+
+@media (max-width: 860px) {
+  .top nav { display: none; }
+  .top .lang { margin-inline-start: auto; }
+  .spec { grid-template-columns: 1fr; }
+  .events { grid-template-columns: 1fr 1fr; }
+  .events div:nth-child(3) { border-inline-start: 0; }
+  .events div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .scope canvas { height: 190px; }
+  .modes thead { display: none; }
+  .modes tr { display: block; border-bottom: 1px solid var(--line); padding: 12px 0; }
+  .modes td { display: block; border: 0; padding: 4px 0; width: auto !important; }
+  section { padding-top: 80px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/icon.png" alt="" width="30" height="30">DualSense Studio</a>
+    <nav aria-label="Sections">
+      <a href="#screens"><span data-l="en">Screens</span><span data-l="fa">تصاویر</span></a>
+      <a href="#features"><span data-l="en">Features</span><span data-l="fa">قابلیت‌ها</span></a>
+      <a href="#modes"><span data-l="en">Which mode</span><span data-l="fa">کدام حالت</span></a>
+      <a href="#setup"><span data-l="en">Setup</span><span data-l="fa">نصب</span></a>
+      <a href="#faq"><span data-l="en">FAQ</span><span data-l="fa">پرسش‌ها</span></a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language / زبان">
+      <button type="button" data-set="en" aria-pressed="true">EN</button>
+      <button type="button" data-set="fa" aria-pressed="false">فا</button>
+    </div>
+    <a class="gh" href="https://github.com/basiliemami1-art/dualsense-studio" aria-label="GitHub repository">
+      <svg width="24" height="24" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    </a>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wrap">
+      <h1>
+        <span data-l="en">Feel every game through your DualSense.</span>
+        <span data-l="fa">هر بازی را با DualSense حس کنید.</span>
+      </h1>
+      <p class="lede">
+        <span data-l="en">A free Windows app that turns ordinary game rumble into PS5-style HD haptics — even over Bluetooth — and adds adaptive triggers, gyro aiming and Edge profiles. Games with real DualSense support get the controller directly.</span>
+        <span data-l="fa">برنامه‌ای رایگان برای ویندوز که لرزش معمولی بازی‌ها را به هپتیک HD به سبک PS5 تبدیل می‌کند — حتی روی بلوتوث — و تریگر تطبیقی، نشانه‌گیری با ژیرو و پروفایل‌های Edge را اضافه می‌کند. بازی‌هایی که از DualSense پشتیبانی می‌کنند، خود دسته را مستقیم می‌گیرند.</span>
+      </p>
+      <div class="actions">
+        <a class="btn btn-main" href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 11l6 6 6-6M5 21h14"/></svg>
+          <span data-l="en">Download for Windows</span><span data-l="fa">دانلود برای ویندوز</span>
+        </a>
+        <a class="btn btn-quiet" href="https://github.com/basiliemami1-art/dualsense-studio">
+          <span data-l="en">View source on GitHub</span><span data-l="fa">کد منبع در GitHub</span>
+        </a>
+      </div>
+      <p class="fine">
+        <span data-l="en">Windows 10/11 x64 · free and open source (MIT) · installs per user, no admin rights · <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest">portable zip and release notes</a></span>
+        <span data-l="fa">ویندوز ۱۰ و ۱۱ (۶۴ بیتی) · رایگان و متن‌باز (MIT) · نصب برای کاربر فعلی بدون نیاز به مدیر · <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest">نسخهٔ قابل حمل و یادداشت‌های انتشار</a></span>
+      </p>
+
+      <div class="scope">
+        <div class="scope-head">
+          <p>
+            <span data-l="en">This is what reaches the controller's actuators for four moments of a game: a footstep, an engine, a gunshot and an explosion. Rich style adds the attack click and lets the pitch follow the strength, so each one feels different.</span>
+            <span data-l="fa">این همان سیگنالی است که برای چهار لحظه از یک بازی به محرک‌های دسته می‌رسد: صدای قدم، موتور، شلیک و انفجار. سبک «غنی» یک «تق» در شروع ضربه اضافه می‌کند و زیر و بمی را با شدت تغییر می‌دهد تا هر کدام حس متفاوتی داشته باشد.</span>
+          </p>
+          <div class="style-switch" role="group" aria-label="Haptic style">
+            <button type="button" data-style="classic" aria-pressed="false"><span data-l="en">Classic</span><span data-l="fa">کلاسیک</span></button>
+            <button type="button" data-style="rich" aria-pressed="true"><span data-l="en">Rich</span><span data-l="fa">غنی</span></button>
+          </div>
+        </div>
+        <canvas id="wave" role="img" aria-label="Haptic waveform for a footstep, an engine, a gunshot and an explosion"></canvas>
+        <div class="events" aria-hidden="true">
+          <div><b data-l="en">Footstep</b><b data-l="fa">قدم</b><span data-l="en">light motor, 40 ms</span><span data-l="fa">موتور ریز، ۴۰ میلی‌ثانیه</span></div>
+          <div><b data-l="en">Engine</b><b data-l="fa">موتور</b><span data-l="en">heavy motor, rising</span><span data-l="fa">موتور بم، رو به افزایش</span></div>
+          <div><b data-l="en">Gunshot</b><b data-l="fa">شلیک</b><span data-l="en">both motors, sharp</span><span data-l="fa">هر دو موتور، ناگهانی</span></div>
+          <div><b data-l="en">Explosion</b><b data-l="fa">انفجار</b><span data-l="en">full strength, long tail</span><span data-l="fa">شدت کامل، دنبالهٔ بلند</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="screens">
+    <div class="wrap">
+      <h2><span data-l="en">One window for the whole controller</span><span data-l="fa">یک پنجره برای همهٔ دسته</span></h2>
+      <p class="intro">
+        <span data-l="en">A live view of every button, stick and trigger, and every setting next to it. The interface is fully available in English and Persian.</span>
+        <span data-l="fa">نمای زندهٔ همهٔ دکمه‌ها، استیک‌ها و تریگرها، با همهٔ تنظیمات در کنارش. رابط برنامه کاملاً به فارسی و انگلیسی در دسترس است.</span>
+      </p>
+      <div class="window">
+        <div class="window-tabs" role="tablist" aria-label="Screenshots">
+          <button type="button" role="tab" aria-selected="true" data-shot="controls"><span data-l="en">Controls</span><span data-l="fa">کنترل</span></button>
+          <button type="button" role="tab" aria-selected="false" data-shot="haptics"><span data-l="en">Haptics</span><span data-l="fa">لرزش و هپتیک</span></button>
+          <button type="button" role="tab" aria-selected="false" data-shot="accuracy" data-only="en"><span data-l="en">Accuracy</span><span data-l="fa">دقت</span></button>
+        </div>
+        <figure>
+          <img id="shot" src="assets/screen-controls-en.jpg" width="1920" height="1008" alt="DualSense Studio controls tab with a live controller preview" loading="lazy">
+          <figcaption id="shot-caption"></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2><span data-l="en">What it does</span><span data-l="fa">چه کارهایی می‌کند</span></h2>
+      <p class="intro">
+        <span data-l="en">Everything the DualSense can do on a PS5, brought to PC games that were never written for it — and out of the way of the ones that were.</span>
+        <span data-l="fa">هر کاری که DualSense روی PS5 انجام می‌دهد، برای بازی‌های PC که برایش ساخته نشده‌اند — و کنار رفتن از سر راه بازی‌هایی که برایش ساخته شده‌اند.</span>
+      </p>
+      <div class="spec">
+        <article>
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 16h4l3-9 4 18 4-14 3 8 2-3h8"/></svg>
+          <div>
+            <h3><span data-l="en">HD haptics from game rumble</span><span data-l="fa">هپتیک HD از لرزش بازی</span></h3>
+            <p><span data-l="en">Xbox-style rumble becomes voice-coil haptics, over Bluetooth or USB. Only when the game asks — never from music or videos.</span><span data-l="fa">لرزش سبک Xbox به هپتیک دسته تبدیل می‌شود، روی بلوتوث یا USB. فقط وقتی بازی می‌خواهد — هرگز از موسیقی یا فیلم.</span></p>
+            <ul>
+              <li><span data-l="en">Each command lands on its own sample: short hits are never lost</span><span data-l="fa">هر فرمان در لحظهٔ خودش اجرا می‌شود؛ ضربه‌های کوتاه گم نمی‌شوند</span></li>
+              <li><span data-l="en">Rich or Classic style, frequencies tuned with a 30–400 Hz sweep</span><span data-l="fa">سبک غنی یا کلاسیک، تنظیم فرکانس با جاروب ۳۰ تا ۴۰۰ هرتز</span></li>
+              <li><span data-l="en">Optional texture from the game's own bass (experimental)</span><span data-l="fa">بافت اختیاری از صدای بم خود بازی (آزمایشی)</span></li>
+            </ul>
+          </div>
+        </article>
+        <article>
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4h10l2 9c1 5-2 15-7 15S8 18 9 13z"/><path d="M10 13h12"/></svg>
+          <div>
+            <h3><span data-l="en">Adaptive triggers</span><span data-l="fa">تریگر تطبیقی</span></h3>
+            <p><span data-l="en">Resistance presets, separate L2 and R2 zones per profile, a Weapon mode where R2 breaks with a click, and triggers that buzz with the game's rumble.</span><span data-l="fa">مقاومت آماده، ناحیهٔ جدا برای L2 و R2 در هر پروفایل، حالت «سلاح» که R2 با «تق» رها می‌شود، و لرزش تریگرها همراه لرزش بازی.</span></p>
+          </div>
+        </article>
+        <article>
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="9" width="22" height="14" rx="7"/><path d="M16 3v4M16 25v4M9 16h2M21 16h2"/></svg>
+          <div>
+            <h3><span data-l="en">Native mode for DualSense games</span><span data-l="fa">حالت بومی برای بازی‌های DualSense</span></h3>
+            <p><span data-l="en">Games with DualSense support drive the controller themselves: their own haptics, triggers, light and speaker. On Bluetooth a virtual wired DualSense carries all of it. Games are recognised and learned automatically.</span><span data-l="fa">بازی‌هایی که از DualSense پشتیبانی می‌کنند خودشان دسته را می‌گردانند: هپتیک، تریگر، چراغ و بلندگوی خودشان. روی بلوتوث یک DualSense سیمی مجازی همهٔ این‌ها را می‌رساند. بازی‌ها خودکار شناخته و یاد گرفته می‌شوند.</span></p>
+          </div>
+        </article>
+        <article>
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="16" r="11"/><path d="M16 5c4 3 4 19 0 22M5 16c3-4 19-4 22 0"/></svg>
+          <div>
+            <h3><span data-l="en">Gyro aiming and emulator motion</span><span data-l="fa">نشانه‌گیری با ژیرو و حرکت در شبیه‌سازها</span></h3>
+            <p><span data-l="en">Turn the controller to aim (always, or while holding L2). A DSU server shares the gyro and accelerometer with Cemu, Dolphin and Switch emulators.</span><span data-l="fa">با چرخاندن دسته نشانه بگیرید (همیشه، یا فقط با نگه داشتن L2). سرور DSU ژیرو و شتاب‌سنج را به Cemu، Dolphin و شبیه‌سازهای Switch می‌دهد.</span></p>
+          </div>
+        </article>
+        <article>
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8h20M6 16h20M6 24h20"/><circle cx="11" cy="8" r="2.5" fill="currentColor"/><circle cx="20" cy="16" r="2.5" fill="currentColor"/><circle cx="14" cy="24" r="2.5" fill="currentColor"/></svg>
+          <div>
+            <h3><span data-l="en">Profiles and DualSense Edge</span><span data-l="fa">پروفایل‌ها و DualSense Edge</span></h3>
+            <p><span data-l="en">Four profiles switched with Fn + D-pad, each with its own sticks, triggers, gyro, back buttons, rumble and light colour. Per-game modes and profiles.</span><span data-l="fa">چهار پروفایل با Fn + جهت‌ها، هر کدام با استیک، تریگر، ژیرو، دکمه‌های پشتی، لرزش و رنگ چراغ خودش. حالت و پروفایل جدا برای هر بازی.</span></p>
+          </div>
+        </article>
+        <article>
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="20" height="12" rx="3"/><path d="M27 14v4M8 14v4M12 14v4"/></svg>
+          <div>
+            <h3><span data-l="en">The everyday details</span><span data-l="fa">جزئیات روزمره</span></h3>
+            <p><span data-l="en">Virtual Xbox 360 or DualShock 4 for PlayStation button prompts, battery warning, idle power-off, PS5-style mute button, controller microphone and headphones.</span><span data-l="fa">Xbox 360 یا DualShock 4 مجازی برای نمایش دکمه‌های PlayStation، هشدار باتری، خاموشی خودکار، دکمهٔ میوت مثل PS5، میکروفون و هدفون دسته.</span></p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="modes">
+    <div class="wrap">
+      <h2><span data-l="en">Which mode for which game</span><span data-l="fa">کدام حالت برای کدام بازی</span></h2>
+      <p class="intro">
+        <span data-l="en">Leave automatic learning on and the app picks for you. If you want to choose yourself:</span>
+        <span data-l="fa">یادگیری خودکار را روشن بگذارید تا برنامه خودش انتخاب کند. اگر می‌خواهید خودتان انتخاب کنید:</span>
+      </p>
+      <table class="modes">
+        <thead><tr>
+          <th><span data-l="en">You play</span><span data-l="fa">بازی شما</span></th>
+          <th><span data-l="en">Use</span><span data-l="fa">استفاده کنید از</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td><span data-l="en">Games made for Xbox controllers</span><span data-l="fa">بازی‌هایی که برای دستهٔ Xbox ساخته شده‌اند</span><small data-l="en">most PC games</small><small data-l="fa">بیشتر بازی‌های PC</small></td>
+            <td><span class="tag tag-mint" data-l="en">Compatibility</span><span class="tag tag-mint" data-l="fa">سازگاری</span><span data-l="en">with HD haptics on. Needs ViGEmBus.</span><span data-l="fa">با هپتیک HD روشن. ViGEmBus لازم است.</span></td>
+          </tr>
+          <tr>
+            <td><span data-l="en">Games that can show PlayStation buttons</span><span data-l="fa">بازی‌هایی که دکمه‌های PlayStation را نشان می‌دهند</span></td>
+            <td><span class="tag tag-mint" data-l="en">Compatibility</span><span class="tag tag-mint" data-l="fa">سازگاری</span><span data-l="en">with Virtual controller set to DualShock 4.</span><span data-l="fa">با «دستهٔ مجازی» روی DualShock 4.</span></td>
+          </tr>
+          <tr>
+            <td><span data-l="en">Games with DualSense haptics and triggers</span><span data-l="fa">بازی‌هایی با هپتیک و تریگر DualSense</span><small data-l="en">e.g. Returnal, Ratchet &amp; Clank, The Last of Us</small><small data-l="fa">مثل Returnal، Ratchet &amp; Clank، The Last of Us</small></td>
+            <td><span class="tag tag-ice" data-l="en">Native</span><span class="tag tag-ice" data-l="fa">بومی</span><span data-l="en">directly over USB; over Bluetooth with usbip-win2 and HidHide.</span><span data-l="fa">روی USB مستقیم؛ روی بلوتوث با usbip-win2 و HidHide.</span></td>
+          </tr>
+          <tr>
+            <td><span data-l="en">Emulators with motion controls</span><span data-l="fa">شبیه‌سازهایی با کنترل حرکتی</span></td>
+            <td><span data-l="en">Turn on the DSU server and add <code>127.0.0.1:26760</code> in the emulator.</span><span data-l="fa">سرور DSU را روشن کنید و آدرس <code>127.0.0.1:26760</code> را در شبیه‌ساز وارد کنید.</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="setup">
+    <div class="wrap">
+      <h2><span data-l="en">Set up in a few minutes</span><span data-l="fa">راه‌اندازی در چند دقیقه</span></h2>
+      <p class="intro">
+        <span data-l="en">The installer adds no drivers on its own. The Status tab shows what is missing and links to each official page.</span>
+        <span data-l="fa">نصب‌کننده خودش هیچ درایوری نصب نمی‌کند. تب «وضعیت» نشان می‌دهد چه چیزی کم است و پیوند صفحهٔ رسمی هر کدام را می‌دهد.</span>
+      </p>
+      <ol class="steps">
+        <li>
+          <h3><span data-l="en">Install DualSense Studio</span><span data-l="fa">DualSense Studio را نصب کنید</span></h3>
+          <p><span data-l="en">Run <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe">DualSenseStudio-win-Setup.exe</a>. It installs for your user only and updates itself from GitHub.</span><span data-l="fa"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe">DualSenseStudio-win-Setup.exe</a> را اجرا کنید. فقط برای کاربر شما نصب می‌شود و خودش از GitHub به‌روز می‌شود.</span></p>
+        </li>
+        <li>
+          <h3><span data-l="en">Add the drivers you need</span><span data-l="fa">درایورهای لازم را اضافه کنید</span></h3>
+          <p><span data-l="en">ViGEmBus is enough for most games. The other two are only for native haptics over Bluetooth.</span><span data-l="fa">برای بیشتر بازی‌ها ViGEmBus کافی است. دو مورد دیگر فقط برای هپتیک بومی روی بلوتوث لازم‌اند.</span></p>
+          <div class="drivers">
+            <a href="https://github.com/nefarius/ViGEmBus/releases">ViGEmBus <span data-l="en">· virtual Xbox / DualShock 4</span><span data-l="fa">· Xbox و DualShock 4 مجازی</span></a>
+            <a href="https://github.com/vadimgrn/usbip-win2/releases">usbip-win2 <span data-l="en">· native over Bluetooth</span><span data-l="fa">· بومی روی بلوتوث</span></a>
+            <a href="https://github.com/nefarius/HidHide/releases">HidHide <span data-l="en">· hides the Bluetooth pad</span><span data-l="fa">· پنهان کردن دستهٔ بلوتوث</span></a>
+          </div>
+        </li>
+        <li>
+          <h3><span data-l="en">Connect the controller</span><span data-l="fa">دسته را وصل کنید</span></h3>
+          <p><span data-l="en">Pair it over Bluetooth (hold PS + Create until the light blinks) or plug in a USB data cable. It connects automatically.</span><span data-l="fa">با بلوتوث جفت کنید (PS و Create را نگه دارید تا چراغ چشمک بزند) یا کابل داده USB وصل کنید. خودکار وصل می‌شود.</span></p>
+        </li>
+        <li>
+          <h3><span data-l="en">Turn off Steam Input for your games</span><span data-l="fa">Steam Input را برای بازی‌ها خاموش کنید</span></h3>
+          <p><span data-l="en">In Steam: game Properties › Controller › Disable Steam Input. Then just play.</span><span data-l="fa">در Steam: Properties بازی › Controller › Disable Steam Input. بعد فقط بازی کنید.</span></p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="faq" class="faq">
+    <div class="wrap">
+      <h2><span data-l="en">Questions</span><span data-l="fa">پرسش‌ها</span></h2>
+      <details>
+        <summary><span data-l="en">Do I need a USB cable for haptics?</span><span data-l="fa">برای هپتیک کابل USB لازم است؟</span></summary>
+        <p><span data-l="en">No. HD haptics from game rumble work over Bluetooth. Native haptics from DualSense games work over USB directly, and over Bluetooth with usbip-win2 and HidHide.</span><span data-l="fa">نه. هپتیک HD از لرزش بازی روی بلوتوث کار می‌کند. هپتیک بومی بازی‌های DualSense روی USB مستقیم و روی بلوتوث با usbip-win2 و HidHide کار می‌کند.</span></p>
+      </details>
+      <details>
+        <summary><span data-l="en">Will the controller vibrate with music or videos?</span><span data-l="fa">دسته با موسیقی یا فیلم هم می‌لرزد؟</span></summary>
+        <p><span data-l="en">No. It only vibrates when the game commands rumble. The optional game-audio texture listens to the game in front only, and only adds to rumble the game already asked for.</span><span data-l="fa">نه. فقط وقتی بازی فرمان لرزش بدهد. بافت اختیاری صدای بازی فقط صدای بازیِ جلوی صفحه را می‌گیرد و فقط به لرزشی اضافه می‌شود که خود بازی خواسته است.</span></p>
+      </details>
+      <details>
+        <summary><span data-l="en">Windows warns me when I run the installer.</span><span data-l="fa">ویندوز هنگام اجرای نصب‌کننده هشدار می‌دهد.</span></summary>
+        <p><span data-l="en">The installer is not code-signed yet, so SmartScreen may show "Windows protected your PC". Choose More info › Run anyway. The full source and the build that produced each release are public on GitHub.</span><span data-l="fa">نصب‌کننده هنوز امضای دیجیتال ندارد، پس SmartScreen ممکن است پیام «Windows protected your PC» نشان دهد. More info › Run anyway را بزنید. کد کامل و فرایند ساخت هر نسخه در GitHub عمومی است.</span></p>
+      </details>
+      <details>
+        <summary><span data-l="en">A game doesn't see the controller.</span><span data-l="fa">بازی دسته را نمی‌بیند.</span></summary>
+        <p><span data-l="en">Check the Status tab for a missing driver, turn off Steam Input for that game, and on the Games tab set the game to "Always virtual Xbox" if it only knows Xbox controllers.</span><span data-l="fa">در تب «وضعیت» نبودن درایور را بررسی کنید، Steam Input را برای آن بازی خاموش کنید، و اگر بازی فقط دستهٔ Xbox را می‌شناسد، در تب «بازی‌ها» آن را روی «همیشه Xbox مجازی» بگذارید.</span></p>
+      </details>
+      <details>
+        <summary><span data-l="en">Does it work with more than one controller?</span><span data-l="fa">با چند دسته هم‌زمان کار می‌کند؟</span></summary>
+        <p><span data-l="en">Not yet: one DualSense or DualSense Edge at a time.</span><span data-l="fa">هنوز نه؛ هر بار یک DualSense یا DualSense Edge.</span></p>
+      </details>
+      <details>
+        <summary><span data-l="en">Does the app collect any data?</span><span data-l="fa">برنامه اطلاعاتی جمع می‌کند؟</span></summary>
+        <p><span data-l="en">No. Its only network access is checking GitHub for updates. Settings stay in %LocalAppData%\GenericPad on your PC.</span><span data-l="fa">نه. تنها ارتباطش با اینترنت بررسی به‌روزرسانی از GitHub است. تنظیمات در %LocalAppData%\GenericPad روی رایانهٔ شما می‌ماند.</span></p>
+      </details>
+    </div>
+  </section>
+
+  <div class="cta">
+    <div class="wrap">
+      <h2><span data-l="en">Ready when your controller is.</span><span data-l="fa">هر وقت دسته آماده است، برنامه هم آماده است.</span></h2>
+      <a class="btn btn-main" href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 11l6 6 6-6M5 21h14"/></svg>
+        <span data-l="en">Download for Windows</span><span data-l="fa">دانلود برای ویندوز</span>
+      </a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav aria-label="Project links">
+      <a href="https://github.com/basiliemami1-art/dualsense-studio"><span data-l="en">Source code</span><span data-l="fa">کد منبع</span></a>
+      <a href="https://github.com/basiliemami1-art/dualsense-studio/releases"><span data-l="en">All releases</span><span data-l="fa">همهٔ نسخه‌ها</span></a>
+      <a href="https://github.com/basiliemami1-art/dualsense-studio/blob/main/CHANGELOG.md"><span data-l="en">Changelog</span><span data-l="fa">تغییرات</span></a>
+      <a href="https://github.com/basiliemami1-art/dualsense-studio/issues/new/choose"><span data-l="en">Report a problem</span><span data-l="fa">گزارش مشکل</span></a>
+      <a href="https://github.com/basiliemami1-art/dualsense-studio/blob/main/LICENSE"><span data-l="en">MIT license</span><span data-l="fa">مجوز MIT</span></a>
+    </nav>
+    <p>
+      <span data-l="en">DualSense Studio is a community project and is not affiliated with or endorsed by Sony Interactive Entertainment. PlayStation, DualSense and DualShock are trademarks of Sony Interactive Entertainment Inc.</span>
+      <span data-l="fa">DualSense Studio یک پروژهٔ مستقل است و هیچ ارتباطی با Sony Interactive Entertainment ندارد. PlayStation، DualSense و DualShock نشان‌های تجاری Sony Interactive Entertainment Inc. هستند.</span>
+    </p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const root = document.documentElement;
+
+  // ---- Language: saved choice, else the browser's; Persian is right-to-left.
+  const shots = {
+    controls: { en: "Live preview of every button, stick and trigger, with connection, profile and polling settings.", fa: "نمای زندهٔ همهٔ دکمه‌ها، استیک‌ها و تریگرها، با تنظیمات اتصال، پروفایل و نرخ خواندن." },
+    haptics: { en: "Haptic feedback: HD haptics, Rich or Classic style, frequency sweep and game-audio texture.", fa: "بازخورد هپتیک: هپتیک HD، سبک غنی یا کلاسیک، جاروب فرکانس و بافت صدای بازی." },
+    accuracy: { en: "Stick deadzone, sensitivity, trigger threshold and gyro aiming.", fa: "ددزون و حساسیت استیک، آستانهٔ تریگر و نشانه‌گیری با ژیرو." },
+  };
+  const alts = { controls: "Controls tab", haptics: "Rumble and haptics tab", accuracy: "Accuracy tab" };
+  let current = "controls";
+
+  function showShot(name) {
+    const lang = root.lang;
+    if (lang === "fa" && name === "accuracy") name = "controls";
+    current = name;
+    document.querySelectorAll("[data-shot]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.shot === name)));
+    const img = document.getElementById("shot");
+    img.src = `assets/screen-${name}-${name === "accuracy" ? "en" : lang}.jpg`;
+    img.alt = `DualSense Studio — ${alts[name]}`;
+    document.getElementById("shot-caption").textContent = shots[name][lang];
+  }
+
+  function setLang(lang) {
+    root.lang = lang;
+    root.dir = lang === "fa" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-set]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.set === lang)));
+    document.querySelectorAll('[data-only="en"]').forEach(b => b.hidden = lang !== "en");
+    document.title = lang === "fa" ? "DualSense Studio — هپتیک دستهٔ PS5 در ویندوز" : "DualSense Studio — PS5 controller haptics on Windows";
+    try { localStorage.setItem("lang", lang); } catch (e) {}
+    showShot(current);
+    draw(1);
+  }
+
+  document.querySelectorAll("[data-set]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.set)));
+  document.querySelectorAll("[data-shot]").forEach(b => b.addEventListener("click", () => showShot(b.dataset.shot)));
+  addEventListener("scroll", () => document.getElementById("top").classList.toggle("scrolled", scrollY > 8), { passive: true });
+
+  // ---- Haptic waveform, using the app's own synthesis (RumbleSynth in HapticDsp.cs) at 48 kHz.
+  const canvas = document.getElementById("wave");
+  const ctx = canvas.getContext("2d");
+  let style = "rich";
+
+  // Motor commands over 2.4 s: [start s, end s, low 0-1, high 0-1]
+  const events = [
+    [0.08, 0.12, 0.0, 0.55],
+    [0.70, 1.15, 0.35, 0.10], [1.15, 1.35, 0.6, 0.15],
+    [1.48, 1.53, 0.9, 1.0],
+    [1.80, 1.95, 1.0, 1.0], [1.95, 2.30, 0.55, 0.35],
+  ];
+  const seconds = 2.4, rate = 48000;
+
+  function synth(rich) {
+    const n = Math.round(seconds * rate), out = new Float32Array(n);
+    let low = 0, high = 0, lt = 0, ht = 0, lp = 0, hp = 0, click = 0, cp = 0, grit = 0, noise = 0x9E3779B9 >>> 0;
+    const attack = 0.0045, release = 0.0011, decay = 0.99653, TAU = Math.PI * 2;
+    const block = 480;
+    for (let start = 0; start < n; start += block) {
+      const t = start / rate;
+      const e = events.find(ev => t >= ev[0] && t < ev[1]);
+      const nl = e ? e[2] : 0, nh = e ? e[3] : 0;
+      if (rich && Math.max(nl - lt, nh - ht) >= 0.2) { click = Math.min(1, Math.max(click, Math.max(nl - lt, nh - ht) * 1.1)); cp = 0; }
+      lt = nl; ht = nh;
+      for (let i = start; i < Math.min(n, start + block); i++) {
+        low += (lt - low) * (lt > low ? attack : release);
+        high += (ht - high) * (ht > high ? attack : release);
+        let v;
+        if (!rich) {
+          v = Math.sin(lp) * low * 0.85 + Math.sin(hp) * high * 0.35;
+          lp = (lp + TAU * 60 / rate) % TAU; hp = (hp + TAU * 170 / rate) % TAU;
+        } else {
+          noise = (Math.imul(noise, 1664525) + 1013904223) >>> 0;
+          grit += (((noise >>> 8) / 8388608 - 1) - grit) * 0.0033;
+          const l = (Math.sin(lp) + 0.15 * low * Math.sin(2 * lp)) * low;
+          const h = Math.sin(hp) * high * (1 + 2.5 * grit * high);
+          lp = (lp + TAU * 60 * (0.8 + 0.4 * low) / rate) % TAU;
+          hp = (hp + TAU * 170 * (0.85 + 0.3 * high) / rate) % TAU;
+          let c = 0;
+          if (click > 1e-4) { c = Math.sin(cp) * click; cp += TAU * 230 / rate; click *= decay; }
+          v = l * 0.85 + h * 0.35 + c * 0.7;
+        }
+        out[i] = v;
+      }
+    }
+    return out;
+  }
+  const signals = { classic: synth(false), rich: synth(true) };
+
+  function draw(progress) {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const data = signals[style], mid = h / 2, amp = h * 0.42;
+    const cols = Math.floor(w), per = data.length / cols, shown = Math.floor(cols * progress);
+    const rtl = root.dir === "rtl";
+    // Min/max per pixel column: the true envelope of the signal, as an oscilloscope shows it.
+    const grad = ctx.createLinearGradient(0, mid - amp, 0, mid + amp);
+    grad.addColorStop(0, "#7FD8FF"); grad.addColorStop(0.5, "#53E6B6"); grad.addColorStop(1, "#7FD8FF");
+    ctx.fillStyle = grad;
+    for (let x = 0; x < shown; x++) {
+      let mn = 0, mx = 0;
+      const a = Math.floor(x * per), b = Math.floor((x + 1) * per);
+      for (let i = a; i < b; i++) { const v = data[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+      const px = rtl ? w - 1 - x : x;
+      ctx.fillRect(px, mid - mx * amp, 1, Math.max(1, (mx - mn) * amp));
+    }
+    ctx.fillStyle = "#24314D";
+    for (let k = 1; k < 4; k++) ctx.fillRect(Math.round(w * k / 4), 0, 1, h);
+  }
+
+  document.querySelectorAll("[data-style]").forEach(b => b.addEventListener("click", () => {
+    style = b.dataset.style;
+    document.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    draw(1);
+  }));
+  addEventListener("resize", () => draw(1));
+
+  // One orchestrated moment: the signal is drawn once, left to right, as the page opens.
+  function reveal() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { draw(1); return; }
+    const t0 = performance.now(), dur = 1800;
+    const step = now => { const p = Math.min(1, (now - t0) / dur); draw(1 - Math.pow(1 - p, 3)); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
+  let saved = null;
+  try { saved = localStorage.getItem("lang"); } catch (e) {}
+  const initial = saved || (/^fa\b/i.test(navigator.language || "") ? "fa" : "en");
+  setLang(initial);
+  reveal();
+})();
+</script>
+</body>
+</html>

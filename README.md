@@ -1,0 +1,136 @@
+<p align="center">
+  <img src="src/GenericPad.App/Assets/genericpad-icon-app.png" width="96" height="96" alt="">
+</p>
+
+<h1 align="center">DualSense Studio</h1>
+
+<p align="center">
+  PS5 DualSense haptics, adaptive triggers and gyro for Windows — over USB and Bluetooth.
+</p>
+
+<p align="center">
+  <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/basiliemami1-art/dualsense-studio?color=53E6B6&label=release"></a>
+  <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/basiliemami1-art/dualsense-studio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/basiliemami1-art/dualsense-studio/total?color=7FD8FF"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4">
+</p>
+
+<p align="center">
+  <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe"><b>Download for Windows</b></a> ·
+  <a href="https://basiliemami1-art.github.io/dualsense-studio/">Website</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="README.fa.md">فارسی</a>
+</p>
+
+![DualSense Studio controls tab with a live controller preview](site/assets/screen-controls-en.jpg)
+
+A Windows app that makes the PlayStation 5 DualSense and DualSense Edge feel at home on PC:
+HD haptics from ordinary game rumble, adaptive triggers, gyro aiming, Edge back buttons and profiles,
+and a "native" mode that hands the controller straight to games with real DualSense support — over
+USB *and* over Bluetooth.
+
+The interface is available in **English and Persian** (Status tab › Language; *Automatic* follows the
+Windows display language).
+
+## Features
+
+- **Compatibility mode** for XInput games: DualSense input → virtual Xbox 360 *or* DualShock 4
+  controller (ViGEmBus), with the game's rumble sent back to the DualSense.
+- **HD haptics without USB**: game rumble is synthesised into the DualSense's voice-coil haptics over
+  Bluetooth (report 0x39) or USB (audio channels 3–4).
+  - Every rumble command is placed at its own sample, so pulses shorter than a Bluetooth packet are kept.
+  - *Rich* style: an attack click on sudden hits, pitch that follows strength, and subtle texture.
+  - A 30–400 Hz frequency sweep lets you tune the heavy and light frequencies to your controller.
+  - Optional *game-audio texture* (experimental): the bass of the foreground game's own sound — never
+    other apps — is mixed in, and only while the game is rumbling (per-process loopback, Windows 10 2004+).
+- **Adaptive triggers** in compatibility mode: resistance presets, custom L2/R2 zones, *Weapon*
+  (R2 breaks with a click like a gun trigger) and *trigger rumble* (triggers buzz with game rumble).
+- **Native mode**: games with DualSense support drive the controller themselves (haptics, adaptive
+  triggers, light bar, speaker). On Bluetooth, a virtual wired DualSense (usbip-win2) carries everything the
+  game authored to the real pad. Games are detected and learned automatically, or set per game.
+- **Gyro aiming** (gyro → right stick, with calibration) and a **DSU motion server** (cemuhook protocol on
+  127.0.0.1:26760) for emulators such as Cemu, Dolphin and Switch emulators.
+- **DualSense Edge**: back buttons, four profiles switched with Fn + D-pad, per-profile settings.
+- Battery warnings, idle power-off, PS5-style mute button, controller microphone and headphone routing.
+- Robustness: the input engine restarts itself after an error, settings keep a backup, and errors are logged
+  to `%LocalAppData%\GenericPad\logs\app.log`.
+
+## Install
+
+1. Download `DualSenseStudio-win-Setup.exe` from the [latest release](https://github.com/basiliemami1-art/dualsense-studio/releases/latest) and run it.
+   It installs per user (no admin) to `%LocalAppData%\DualSenseStudio`; uninstall from Settings › Apps.
+2. The app installs **no drivers**. The *Status* tab shows which optional prerequisites are present and
+   links to their official pages:
+   - [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases) — virtual Xbox 360 / DualShock 4 (compatibility mode)
+   - [usbip-win2](https://github.com/vadimgrn/usbip-win2/releases) — virtual wired DualSense for native haptics over Bluetooth
+   - [HidHide](https://github.com/nefarius/HidHide/releases) — hides the Bluetooth pad from games in native mode
+3. Updates come from this repository's GitHub Releases: they download in the background and install on
+   *Install and restart* or when the app closes. `UpdateSource` in `settings.json` can point elsewhere.
+
+> Releases are not code-signed unless the maintainer configures a certificate, so Windows SmartScreen may
+> warn on first run.
+
+## Which mode?
+
+| You play… | Use |
+|---|---|
+| XInput (Xbox-controller) games | Compatibility mode (native haptics **off**), HD haptics on |
+| Games that show PlayStation prompts | Compatibility mode with *Virtual controller: DualShock 4* |
+| Games with DualSense support (haptics/adaptive triggers) | Native mode — over USB directly, over Bluetooth with usbip-win2 + HidHide |
+| Emulators with motion controls | Turn on the DSU server and add `127.0.0.1:26760` in the emulator |
+
+In Steam, turn **Steam Input off** for games you run through this app.
+
+## Customising the game list
+
+Known DualSense games, non-game apps and conflicting tools ship in
+[`src/GenericPad.App/Data/games.json`](src/GenericPad.App/Data/games.json). You can add entries without a
+new build in `%LocalAppData%\GenericPad\known-games.json` (same keys: `nativeGames`, `notGames`, `tools`).
+
+## Build and test
+
+Requires the .NET 10 SDK on Windows. The Velopack packaging tool (`vpk`) is restored from
+`.config/dotnet-tools.json` and needs the .NET 8 runtime.
+
+```powershell
+dotnet build src/GenericPad.App/GenericPad.App.csproj -c Release
+dotnet run --project tests/GenericPad.Tests/GenericPad.Tests.csproj -c Release
+./scripts/build.ps1
+```
+
+- The tests are a console program of regression checks. `-- --ci` skips checks that need local audio devices.
+  Hardware probes are opt-in: `--hardware`, `--bt-haptics`, `--gyro`, `--edge`, `--bridge`, `--attach`, `--mic`.
+- `build.ps1` publishes to `artifacts/publish` and creates Setup.exe, a portable zip and update packages in
+  `artifacts/releases`. Options: `-SkipInstaller`, `-UpdateFeed <folder|https URL|GitHub repo URL>` (default:
+  the GitHub repo of the `origin` remote), `-SignParams "<signtool arguments>"`.
+
+### Releasing
+
+1. Bump `<Version>` in `src/GenericPad.App/GenericPad.App.csproj`.
+2. Push a matching tag, e.g. `git tag v1.7.0 && git push origin v1.7.0`.
+3. The *Release* workflow tests, builds and publishes the GitHub release with delta updates.
+   For code signing, add repository secrets `SIGN_PFX_BASE64` (base64 of a .pfx) and `SIGN_PFX_PASSWORD`.
+
+### Translating
+
+Persian text in the source is the key; [`Localization/en.json`](src/GenericPad.App/Localization/en.json)
+maps it to English (`{0}` placeholders keep values). The UI is translated where text reaches the screen,
+so new strings only need an entry in `en.json`.
+
+## Limitations
+
+- Haptic quality, latency and the DSU axis mapping have not been measured with every game or emulator; reports
+  are welcome.
+- Only one controller is supported at a time.
+- ViGEmBus is retired upstream; the existing driver is used as is.
+
+## Privacy
+
+Settings live in `%LocalAppData%\GenericPad`. The app sends no data; its only network access is checking the
+update feed. Game audio is analysed in memory only when the game-audio texture is enabled and is never recorded.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Third-party components and adapted code are listed in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

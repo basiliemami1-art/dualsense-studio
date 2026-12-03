@@ -1,0 +1,58 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. The error log is at `%LocalAppData%\GenericPad\logs\app.log` (Status tab › Open the error log folder).
+        فارسی هم می‌توانید بنویسید.
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: "1.7.0 (shown on the Status tab)"
+    validations:
+      required: true
+  - type: dropdown
+    id: controller
+    attributes:
+      label: Controller and connection
+      options:
+        - DualSense over Bluetooth
+        - DualSense over USB
+        - DualSense Edge over Bluetooth
+        - DualSense Edge over USB
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - Compatibility (virtual Xbox 360)
+        - Compatibility (virtual DualShock 4)
+        - Native
+        - Not sure
+  - type: input
+    id: game
+    attributes:
+      label: Game or emulator
+      placeholder: "e.g. Cyberpunk 2077 (Steam), Cemu 2.x"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Steps to reproduce help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Relevant lines from app.log
+      render: text
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2"

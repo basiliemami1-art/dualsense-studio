@@ -1,0 +1,24 @@
+# Build output
+bin/
+obj/
+artifacts/
+*.user
+.vs/
+.vscode/
+
+# Local NuGet/AppData sandbox used by scripts/build.ps1
+.appdata/
+
+# Extracted copies of the vendored packages (the original .nupkg/.zip files are kept)
+third_party/*/package/
+third_party/vigem/package.zip
+
+# Old IExpress installer script with machine-specific paths (replaced by Velopack in scripts/build.ps1)
+scripts/make-installer.ps1
+
+# Logs and scratch
+*.log
+TestResults/
+
+# Local editor/agent settings
+.claude/

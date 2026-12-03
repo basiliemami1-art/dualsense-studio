@@ -1,0 +1,18 @@
+{
+  "_comment": "Executable names without .exe. nativeGames: PC games with native DualSense support (haptics/adaptive triggers). notGames: apps that play sound or go full screen without being games. tools: programs that hide or virtualize the controller. Add your own entries in %LocalAppData%\\GenericPad\\games.json with the same keys; they are merged with this list.",
+  "nativeGames": [
+    "RiftApart", "Spider-Man", "MilesMorales", "Spider-Man2", "tlou-i", "tlou-ii", "u4", "tll",
+    "Returnal-Win64-Shipping", "ds", "GhostOfTsushima", "HorizonForbiddenWest", "GoWR", "ffxvi",
+    "ff7rebirth_", "Cyberpunk2077", "HogwartsLegacy", "MonsterHunterWilds", "SHProto-Win64-Shipping",
+    "SB-Win64-Shipping", "Deathloop", "witcher3", "cod", "sp26-cod"
+  ],
+  "notGames": [
+    "audiodg", "explorer", "GenericPad", "steam", "steamwebhelper", "chrome", "msedge", "msedgewebview2",
+    "firefox", "opera", "brave", "vivaldi", "Discord", "Spotify", "vlc", "obs64", "Teams", "ms-teams", "Zoom",
+    "SystemSettings", "ShellExperienceHost", "PhoneExperienceHost", "SndVol", "ApplicationFrameHost",
+    "mpc-hc64", "mpc-be64", "PotPlayerMini64", "mpv", "wmplayer", "Video.UI", "Microsoft.Media.Player", "kodi",
+    "Plex", "POWERPNT", "EpicGamesLauncher", "EADesktop", "UbisoftConnect", "upc", "GalaxyClient", "Battle.net",
+    "XboxPcApp", "Playnite.FullscreenApp", "devenv", "Code", "WindowsTerminal", "claude"
+  ],
+  "tools": ["DS4Windows", "DSX", "DualSenseX", "reWASDEngine", "x360ce", "BetterJoy"]
+}

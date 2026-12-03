@@ -1,0 +1,77 @@
+name: Release
+
+# Push a tag such as v1.7.0 (it must match <Version> in GenericPad.App.csproj). The workflow runs the
+# tests, builds the Velopack installer with this repository's GitHub Releases as the update feed, and
+# publishes Setup.exe, the portable zip and the update packages as a GitHub release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Optional code signing: a base64 .pfx and its password as repository secrets. Unsigned without them.
+      SIGN_PFX_BASE64: ${{ secrets.SIGN_PFX_BASE64 }}
+      SIGN_PFX_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Moving or re-pushing a tag whose release is already published must not rebuild or replace it.
+      - name: Skip if this release is already published
+        id: existing
+        shell: pwsh
+        run: |
+          $release = try { Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:GITHUB_TOKEN" } "https://api.github.com/repos/${{ github.repository }}/releases/tags/${{ github.ref_name }}" } catch { $null }
+          $done = [bool]($release -and ($release.assets | Where-Object name -eq 'DualSenseStudio-win-Setup.exe'))
+          if ($done) { Write-Host "Release ${{ github.ref_name }} already has its installer; nothing to do." }
+          "skip=$($done.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/setup-dotnet@v4
+        if: steps.existing.outputs.skip != 'true'
+        with:
+          global-json-file: global.json
+
+      - name: Check tag against project version
+        if: steps.existing.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content src/GenericPad.App/GenericPad.App.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ("v$version" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} does not match project version $version" }
+
+      - name: Regression tests
+        if: steps.existing.outputs.skip != 'true'
+        run: dotnet run --project tests/GenericPad.Tests/GenericPad.Tests.csproj -c Release -- --ci
+
+      - name: Previous release (for delta updates)
+        if: steps.existing.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          dotnet tool restore
+          New-Item -ItemType Directory -Force artifacts/releases | Out-Null
+          dotnet vpk download github --repoUrl "https://github.com/${{ github.repository }}" --token $env:GITHUB_TOKEN -o artifacts/releases
+          if ($LASTEXITCODE -ne 0) { Write-Host "No earlier release; building a full package only." }
+          exit 0
+
+      - name: Build installer
+        if: steps.existing.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          $sign = ''
+          if ($env:SIGN_PFX_BASE64) {
+            $pfx = Join-Path $env:RUNNER_TEMP 'sign.pfx'
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
+            $sign = "/fd SHA256 /f `"$pfx`" /p $env:SIGN_PFX_PASSWORD /tr http://timestamp.digicert.com /td SHA256"
+          }
+          ./scripts/build.ps1 -UpdateFeed "https://github.com/${{ github.repository }}" -SignParams $sign
+
+      - name: Publish GitHub release
+        if: steps.existing.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          dotnet vpk upload github --repoUrl "https://github.com/${{ github.repository }}" --token $env:GITHUB_TOKEN `
+            -o artifacts/releases --publish --tag "${{ github.ref_name }}" --releaseName "DualSense Studio ${{ github.ref_name }}"

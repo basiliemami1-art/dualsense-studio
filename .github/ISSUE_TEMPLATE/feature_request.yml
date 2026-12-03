@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest an idea or a game that should be supported better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the feature or the game and what you expect the controller to do.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter to you?

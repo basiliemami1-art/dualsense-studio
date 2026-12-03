@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows10.0.19041.0</TargetFramework><WindowsSdkPackageVersion>10.0.19041.57</WindowsSdkPackageVersion><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/GenericPad.App/Models/*.cs" Link="Models/%(Filename)%(Extension)" />
+    <Compile Include="../../src/GenericPad.App/Services/*.cs" Exclude="../../src/GenericPad.App/Services/UpdateService.cs;../../src/GenericPad.App/Services/RawInputGamepadService.cs" Link="Services/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../src/GenericPad.App/Data/games.json" LogicalName="GenericPad.App.Data.games.json" />
+    <EmbeddedResource Include="../../src/GenericPad.App/Localization/en.json" LogicalName="GenericPad.App.Localization.en.json" />
+    <Reference Include="Nefarius.ViGEm.Client"><HintPath>../../src/GenericPad.App/lib/Nefarius.ViGEm.Client.dll</HintPath></Reference>
+    <Reference Include="Concentus"><HintPath>../../src/GenericPad.App/lib/Concentus.dll</HintPath></Reference>
+    <Content Include="../../src/GenericPad.App/runtimes/win-x64/native/SDL3.dll" Link="SDL3.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

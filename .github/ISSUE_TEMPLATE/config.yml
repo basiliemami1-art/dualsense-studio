@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Setup guide and FAQ
+    url: https://basiliemami1-art.github.io/dualsense-studio/#setup
+    about: Driver setup, which mode to use, and common questions.
