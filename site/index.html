@@ -127,6 +127,12 @@ h2 { font: 700 clamp(1.9rem, 3.6vw, 2.8rem)/1.1 var(--display); letter-spacing: 
 html[lang="fa"] h2 { letter-spacing: 0; line-height: 1.35; }
 .intro { color: var(--slate); max-width: 64ch; margin: 0 0 40px; font-size: 1.08rem; }
 
+/* Explainer video */
+.film { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--deep); box-shadow: 0 40px 90px -40px #000c; }
+.film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--deep); }
+.film-meta { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; padding: 14px 18px; border-top: 1px solid var(--line); color: var(--slate); font-size: .95rem; }
+.film-meta a { white-space: nowrap; }
+
 /* Screenshots */
 .window { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--deep); box-shadow: 0 40px 80px -40px #000a; }
 .window-tabs { display: flex; gap: 4px; padding: 10px; border-bottom: 1px solid var(--line); overflow-x: auto; }
@@ -228,6 +234,7 @@ footer nav a:hover { color: var(--mint); }
   <div class="wrap">
     <a class="brand" href="#"><img src="assets/icon.png" alt="" width="30" height="30">DualSense Studio</a>
     <nav aria-label="Sections">
+      <a href="#video"><span data-l="en">Video</span><span data-l="fa">ویدیو</span></a>
       <a href="#screens"><span data-l="en">Screens</span><span data-l="fa">تصاویر</span></a>
       <a href="#features"><span data-l="en">Features</span><span data-l="fa">قابلیت‌ها</span></a>
       <a href="#modes"><span data-l="en">Which mode</span><span data-l="fa">کدام حالت</span></a>
@@ -290,6 +297,27 @@ footer nav a:hover { color: var(--mint); }
       </div>
     </div>
   </div>
+
+  <section id="video">
+    <div class="wrap">
+      <h2><span data-l="en">How it works, in one minute</span><span data-l="fa">چطور کار می‌کند، در یک دقیقه</span></h2>
+      <p class="intro">
+        <span data-l="en">Compatibility mode, HD haptics from game rumble, and how native mode reaches a Bluetooth controller through a virtual USB DualSense.</span>
+        <span data-l="fa">حالت سازگاری، هپتیک HD از لرزش بازی، و اینکه حالت بومی چطور از راه یک DualSense مجازی USB به دستهٔ بلوتوثی می‌رسد.</span>
+      </p>
+      <figure class="film" style="margin:0">
+        <video controls playsinline preload="metadata" poster="assets/promo-poster.jpg" width="1920" height="1080">
+          <source src="assets/dualsense-studio-promo.mp4" type="video/mp4">
+          <a href="assets/dualsense-studio-promo.mp4">DualSense Studio video (MP4)</a>
+        </video>
+        <figcaption class="film-meta">
+          <span data-l="en">Narration in English with on-screen captions · 1:00</span>
+          <span data-l="fa">گفتار به انگلیسی، با زیرنویس روی تصویر · ۱ دقیقه</span>
+          <a href="assets/dualsense-studio-promo.mp4" download><span data-l="en">Download MP4</span><span data-l="fa">دانلود MP4</span></a>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
 
   <section id="screens">
     <div class="wrap">

@@ -23,7 +23,10 @@
   <a href="README.fa.md">فارسی</a>
 </p>
 
-![DualSense Studio controls tab with a live controller preview](site/assets/screen-controls-en.jpg)
+<p align="center">
+  <a href="https://basiliemami1-art.github.io/dualsense-studio/#video"><img src="site/assets/promo-readme.jpg" width="820" alt="Watch the one-minute DualSense Studio video"></a>
+  <br><sub><b><a href="https://basiliemami1-art.github.io/dualsense-studio/#video">Watch the 1-minute video</a></b> · how it works, including native mode through a virtual USB DualSense · <a href="site/assets/dualsense-studio-promo.mp4">MP4</a></sub>
+</p>
 
 A Windows app that makes the PlayStation 5 DualSense and DualSense Edge feel at home on PC:
 HD haptics from ordinary game rumble, adaptive triggers, gyro aiming, Edge back buttons and profiles,
@@ -34,6 +37,8 @@ The interface is available in **English and Persian** (Status tab › Language; 
 Windows display language).
 
 ## Features
+
+![DualSense Studio controls tab with a live controller preview](site/assets/screen-controls-en.jpg)
 
 - **Compatibility mode** for XInput games: DualSense input → virtual Xbox 360 *or* DualShock 4
   controller (ViGEmBus), with the game's rumble sent back to the DualSense.
