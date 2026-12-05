@@ -32,15 +32,6 @@ Get-FileHash .\DualSenseStudio-win-Setup.exe -Algorithm SHA256
 
 یکی بودن چک‌سام یعنی فایل دقیقاً همان است که منتشر شده، اما مثل امضای دیجیتال ثابت نمی‌کند چه کسی آن را ساخته است. هر نسخه از روی کد برچسب‌خورده با [workflow عمومی Release](https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml) ساخته می‌شود. اگر تصمیم به اجرا گرفتید و SmartScreen هشدار داد، More info › Run anyway را بزنید.
 
-## بازی‌های آزمایش‌شده
-
-فقط نتیجهٔ واقعی: کدام قابلیت، روی کدام اتصال، با Steam Input روشن یا خاموش کار کرد.
-
-| بازی | اتصال | Steam Input | شناسایی دسته | هپتیک | تریگر | نسخه |
-|---|---|---|---|---|---|---|
-| *هنوز نتیجهٔ تأییدشده‌ای برای ۱٫۷ ثبت نشده* | | | | | | |
-
-بازی‌ای را آزمایش کرده‌اید؟ [گزارش بازی بفرستید](https://github.com/basiliemami1-art/dualsense-studio/issues/new?template=game_report.yml)؛ فرم دقیقاً همین پرسش‌ها را می‌پرسد.
 
 ## نصب
 

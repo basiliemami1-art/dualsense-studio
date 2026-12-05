@@ -35,8 +35,7 @@
 | Bluetooth | Yes (needs ViGEmBus) | Needs usbip-win2 + HidHide |
 
 Compatibility mode does not create the effects a developer made for the DualSense; only native mode passes
-those through. Details per connection: [What you get](#what-you-get-by-game-and-connection) ·
-real results: [Tested games](#tested-games).
+those through. Details per connection: [What you get](#what-you-get-by-game-and-connection).
 
 <p align="center">
   <a href="https://basiliemami1-art.github.io/dualsense-studio/#video"><img src="site/assets/promo-readme.jpg" width="820" alt="Watch the one-minute DualSense Studio video"></a>
@@ -118,7 +117,7 @@ In Steam, turn **Steam Input off** for games you run through this app.
 
 ### What you get, by game and connection
 
-How the app is designed to work in each case (per-game results are in the next section):
+How the app is designed to work in each case:
 
 | Game | Connection | Haptics | Adaptive triggers | Needs |
 |---|---|---|---|---|
@@ -127,17 +126,6 @@ How the app is designed to work in each case (per-game results are in the next s
 | DualSense game (native) | Bluetooth | The game's own, through a virtual USB DualSense | The game's own, plus its light bar | usbip-win2 + HidHide |
 | DualSense game, without usbip-win2 | Bluetooth | Not the game's own: use compatibility mode for HD haptics from its rumble | The app's presets | ViGEmBus |
 
-## Tested games
-
-Real results only: what worked, on which connection, with Steam Input on or off. A game is listed after
-someone tests it on a real controller.
-
-| Game | Connection | Steam Input | Detected | Haptics | Triggers | Version |
-|---|---|---|---|---|---|---|
-| *No verified results for 1.7 yet* | | | | | | |
-
-Tested a game? [Send a game report](https://github.com/basiliemami1-art/dualsense-studio/issues/new?template=game_report.yml);
-it asks exactly these questions.
 
 ## Customising the game list
 
