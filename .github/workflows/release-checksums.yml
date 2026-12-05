@@ -1,0 +1,33 @@
+name: Release checksums
+
+# Adds SHA256SUMS.txt and the "Before you run it" note (signing, drivers, checksums) to a release.
+# New releases get this from release.yml. Run this by hand for an older release, or it runs once for the
+# latest release whenever this workflow or the script changes.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (empty = latest release)
+        required: false
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-checksums.yml
+      - scripts/release-checksums.ps1
+
+permissions:
+  contents: write
+
+jobs:
+  checksums:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checksums and release note
+        shell: pwsh
+        run: |
+          $tag = '${{ github.event.inputs.tag }}'
+          if (-not $tag) { $tag = gh release view --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName }
+          ./scripts/release-checksums.ps1 -Tag $tag

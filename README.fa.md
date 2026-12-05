@@ -1,6 +1,6 @@
 # GenericPad 1.7.0 — DualSense Studio
 
-[English](README.md) · **فارسی** · [دانلود برای ویندوز](https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe) · [وب‌سایت](https://basiliemami1-art.github.io/dualsense-studio/) · [همهٔ نسخه‌ها](https://github.com/basiliemami1-art/dualsense-studio/releases)
+[English](README.md) · **فارسی** · [دانلود نصب‌کننده](https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe) · [نسخهٔ قابل حمل (zip)](https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Portable.zip) · [وب‌سایت](https://basiliemami1-art.github.io/dualsense-studio/) · [همهٔ نسخه‌ها](https://github.com/basiliemami1-art/dualsense-studio/releases)
 
 <p align="center">
   <a href="https://basiliemami1-art.github.io/dualsense-studio/#video"><img src="site/assets/promo-readme.jpg" width="820" alt="ویدیوی یک‌دقیقه‌ای DualSense Studio"></a>
@@ -10,6 +10,37 @@
 ![نمای برنامه به فارسی](site/assets/screen-controls-fa.jpg)
 
 برنامهٔ ویندوزی برای DualSense و DualSense Edge با حفظ تصویر قبلی دستهٔ PS5.
+
+## دو نوع هپتیک: بازی شما کدام را می‌گیرد؟
+
+| | **حالت سازگاری** | **حالت بومی** |
+|---|---|---|
+| بازی‌ها | بیشتر بازی‌های PC (ساخته‌شده برای دستهٔ Xbox) | بازی‌های سازگار با DualSense |
+| آنچه حس می‌کنید | لرزش معمولی خود بازی که برنامه آن را به هپتیک HD تبدیل کرده | هپتیک و افکت تریگر مخصوص DualSense که خود بازی ساخته |
+| USB | بله (ViGEmBus لازم است) | بله، مستقیم |
+| بلوتوث | بله (ViGEmBus لازم است) | usbip-win2 و HidHide لازم است |
+
+حالت سازگاری افکتی را که سازندهٔ بازی برای DualSense ساخته تولید نمی‌کند؛ این افکت‌ها فقط در حالت بومی به دسته می‌رسند. اگر بازی سازگار با DualSense را روی بلوتوث و بدون usbip-win2 بازی کنید، هپتیک خود بازی را نمی‌گیرید؛ در حالت سازگاری هپتیک HD ساخته‌شده از لرزش آن را حس می‌کنید. در همهٔ حالت‌ها Steam Input را برای آن بازی خاموش کنید.
+
+## دانلود و بررسی فایل
+
+نصب‌کننده **امضای دیجیتال ندارد** و **هیچ درایوری نصب نمی‌کند** (درایورهای اختیاری از صفحهٔ رسمی خودشان نصب می‌شوند). اگر نمی‌خواهید نصب‌کنندهٔ بدون امضا اجرا کنید، [نسخهٔ قابل حمل](https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Portable.zip) را بگیرید. در هر دو حالت، SHA-256 فایل را با مقداری که کنارش در [صفحهٔ انتشار](https://github.com/basiliemami1-art/dualsense-studio/releases/latest) (و در `SHA256SUMS.txt`) آمده مقایسه کنید:
+
+```powershell
+Get-FileHash .\DualSenseStudio-win-Setup.exe -Algorithm SHA256
+```
+
+یکی بودن چک‌سام یعنی فایل دقیقاً همان است که منتشر شده، اما مثل امضای دیجیتال ثابت نمی‌کند چه کسی آن را ساخته است. هر نسخه از روی کد برچسب‌خورده با [workflow عمومی Release](https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml) ساخته می‌شود. اگر تصمیم به اجرا گرفتید و SmartScreen هشدار داد، More info › Run anyway را بزنید.
+
+## بازی‌های آزمایش‌شده
+
+فقط نتیجهٔ واقعی: کدام قابلیت، روی کدام اتصال، با Steam Input روشن یا خاموش کار کرد.
+
+| بازی | اتصال | Steam Input | شناسایی دسته | هپتیک | تریگر | نسخه |
+|---|---|---|---|---|---|---|
+| *هنوز نتیجهٔ تأییدشده‌ای برای ۱٫۷ ثبت نشده* | | | | | | |
+
+بازی‌ای را آزمایش کرده‌اید؟ [گزارش بازی بفرستید](https://github.com/basiliemami1-art/dualsense-studio/issues/new?template=game_report.yml)؛ فرم دقیقاً همین پرسش‌ها را می‌پرسد.
 
 ## نصب
 

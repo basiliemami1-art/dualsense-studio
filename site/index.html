@@ -96,6 +96,34 @@ html[lang="fa"] .hero h1 { letter-spacing: 0; line-height: 1.3; max-width: 22ch;
 .btn-quiet { color: var(--pearl); border: 1px solid var(--line); }
 .btn-quiet:hover { border-color: var(--slate); color: var(--pearl); }
 .fine { color: var(--slate); font-size: .9rem; margin-top: 14px; }
+.fine b { color: var(--pearl); font-weight: 500; }
+
+/* Two kinds of haptics, right under the download */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 30px; max-width: 980px; }
+.kind { background: var(--panel); border-radius: 14px; padding: 18px 20px; border-inline-start: 3px solid; }
+.kind-compat { border-color: var(--mint); }
+.kind-native { border-color: var(--ice); }
+.kind p { margin: 0; color: #C3CDE0; font-size: .98rem; }
+.kind .kind-tag { font: 700 1.08rem var(--display); color: var(--pearl); margin-bottom: 6px; }
+.kind-tag small { font: 400 .88rem var(--body); color: var(--slate); margin-inline-start: 10px; }
+.kind-compat .kind-tag span { color: var(--mint); }
+.kind-native .kind-tag span { color: var(--ice); }
+.kind .kind-needs { margin-top: 10px; color: var(--slate); font-size: .9rem; }
+.two-more { grid-column: 1 / -1; margin: 0; font-size: .95rem; }
+
+/* What works where */
+.works { width: 100%; border-collapse: collapse; font-size: .97rem; margin-top: 18px; }
+.works th, .works td { text-align: start; padding: 14px 16px; vertical-align: top; border-bottom: 1px solid var(--line); }
+.works thead th { color: var(--slate); font-weight: 500; font-size: .9rem; border-bottom-color: var(--slate); }
+.works td:first-child { font-weight: 700; }
+.works td small { display: block; color: var(--slate); font-weight: 400; font-size: .88rem; margin-top: 3px; }
+.yes { color: var(--mint); } .game { color: var(--ice); } .no { color: #FF9AA6; }
+.note { color: var(--slate); font-size: .92rem; margin: 14px 0 0; }
+h3.sub { font: 700 1.35rem var(--display); margin: 56px 0 6px; }
+
+/* Tested games */
+.tested-empty { text-align: center; padding: 26px 16px; color: var(--slate); }
+.verify pre { background: var(--deep); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; color: var(--pearl); font-size: .9rem; direction: ltr; text-align: left; }
 
 /* The waveform: the page's one signature element */
 .scope { margin-top: 48px; position: relative; }
@@ -210,6 +238,12 @@ footer nav a { color: var(--pearl); text-decoration: none; }
 footer nav a:hover { color: var(--mint); }
 
 @media (max-width: 860px) {
+  .two { grid-template-columns: 1fr; }
+  .works thead { display: none; }
+  .works tr { display: block; border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .works td { display: block; border: 0; padding: 3px 0; }
+  html[lang="en"] .works td[data-en]::before { content: attr(data-en) ": "; color: var(--slate); font-weight: 400; }
+  html[lang="fa"] .works td[data-fa]::before { content: attr(data-fa) ": "; color: var(--slate); font-weight: 400; }
   .top nav { display: none; }
   .top .lang { margin-inline-start: auto; }
   .spec { grid-template-columns: 1fr; }
@@ -238,6 +272,7 @@ footer nav a:hover { color: var(--mint); }
       <a href="#screens"><span data-l="en">Screens</span><span data-l="fa">تصاویر</span></a>
       <a href="#features"><span data-l="en">Features</span><span data-l="fa">قابلیت‌ها</span></a>
       <a href="#modes"><span data-l="en">Which mode</span><span data-l="fa">کدام حالت</span></a>
+      <a href="#tested"><span data-l="en">Tested games</span><span data-l="fa">بازی‌های آزمایش‌شده</span></a>
       <a href="#setup"><span data-l="en">Setup</span><span data-l="fa">نصب</span></a>
       <a href="#faq"><span data-l="en">FAQ</span><span data-l="fa">پرسش‌ها</span></a>
     </nav>
@@ -255,26 +290,40 @@ footer nav a:hover { color: var(--mint); }
   <div class="hero">
     <div class="wrap">
       <h1>
-        <span data-l="en">Feel every game through your DualSense.</span>
-        <span data-l="fa">هر بازی را با DualSense حس کنید.</span>
+        <span data-l="en">PS5-style haptics for PC games, over USB and Bluetooth.</span>
+        <span data-l="fa">هپتیک به سبک PS5 برای بازی‌های PC، روی USB و بلوتوث.</span>
       </h1>
       <p class="lede">
-        <span data-l="en">A free Windows app that turns ordinary game rumble into PS5-style HD haptics — even over Bluetooth — and adds adaptive triggers, gyro aiming and Edge profiles. Games with real DualSense support get the controller directly.</span>
-        <span data-l="fa">برنامه‌ای رایگان برای ویندوز که لرزش معمولی بازی‌ها را به هپتیک HD به سبک PS5 تبدیل می‌کند — حتی روی بلوتوث — و تریگر تطبیقی، نشانه‌گیری با ژیرو و پروفایل‌های Edge را اضافه می‌کند. بازی‌هایی که از DualSense پشتیبانی می‌کنند، خود دسته را مستقیم می‌گیرند.</span>
+        <span data-l="en">A free Windows app for the DualSense and DualSense Edge: HD haptics, adaptive triggers, gyro aiming and Edge profiles. What you feel depends on the game: see the two modes below the download.</span>
+        <span data-l="fa">برنامه‌ای رایگان برای ویندوز، برای DualSense و DualSense Edge: هپتیک HD، تریگر تطبیقی، نشانه‌گیری با ژیرو و پروفایل‌های Edge. آنچه حس می‌کنید به بازی بستگی دارد؛ دو حالت را زیر دکمهٔ دانلود ببینید.</span>
       </p>
       <div class="actions">
         <a class="btn btn-main" href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 11l6 6 6-6M5 21h14"/></svg>
-          <span data-l="en">Download for Windows</span><span data-l="fa">دانلود برای ویندوز</span>
+          <span data-l="en">Download installer</span><span data-l="fa">دانلود نصب‌کننده</span>
         </a>
-        <a class="btn btn-quiet" href="https://github.com/basiliemami1-art/dualsense-studio">
-          <span data-l="en">View source on GitHub</span><span data-l="fa">کد منبع در GitHub</span>
+        <a class="btn btn-quiet" href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Portable.zip">
+          <span data-l="en">Portable zip</span><span data-l="fa">نسخهٔ قابل حمل (zip)</span>
         </a>
       </div>
       <p class="fine">
-        <span data-l="en">Windows 10/11 x64 · free and open source (MIT) · installs per user, no admin rights · <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest">portable zip and release notes</a></span>
-        <span data-l="fa">ویندوز ۱۰ و ۱۱ (۶۴ بیتی) · رایگان و متن‌باز (MIT) · نصب برای کاربر فعلی بدون نیاز به مدیر · <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest">نسخهٔ قابل حمل و یادداشت‌های انتشار</a></span>
+        <span data-l="en">Windows 10/11 x64 · free and open source (MIT) · the installer is <b>not code-signed</b> and <b>installs no drivers</b> · <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest">SHA-256 checksums</a> · <a href="#verify">how to check the file</a></span>
+        <span data-l="fa">ویندوز ۱۰ و ۱۱ (۶۴ بیتی) · رایگان و متن‌باز (MIT) · نصب‌کننده <b>امضای دیجیتال ندارد</b> و <b>هیچ درایوری نصب نمی‌کند</b> · <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest">چک‌سام‌های SHA-256</a> · <a href="#verify">روش بررسی فایل</a></span>
       </p>
+
+      <div class="two" aria-label="Two kinds of haptics">
+        <div class="kind kind-compat">
+          <p class="kind-tag"><span data-l="en">Compatibility mode</span><span data-l="fa">حالت سازگاری</span><small data-l="en">most PC games</small><small data-l="fa">بیشتر بازی‌های PC</small></p>
+          <p><span data-l="en">The app turns the game's ordinary rumble into HD haptics. You feel the game's rumble, rebuilt, not effects the developer made for the DualSense.</span><span data-l="fa">برنامه لرزش معمولی بازی را به هپتیک HD تبدیل می‌کند. آنچه حس می‌کنید لرزش خود بازی است که بازسازی شده، نه افکتی که سازندهٔ بازی برای DualSense ساخته است.</span></p>
+          <p class="kind-needs"><span data-l="en">USB or Bluetooth · needs ViGEmBus</span><span data-l="fa">USB یا بلوتوث · ViGEmBus لازم است</span></p>
+        </div>
+        <div class="kind kind-native">
+          <p class="kind-tag"><span data-l="en">Native mode</span><span data-l="fa">حالت بومی</span><small data-l="en">games with DualSense support</small><small data-l="fa">بازی‌های سازگار با DualSense</small></p>
+          <p><span data-l="en">The game makes its own DualSense haptics and adaptive-trigger effects; the app only gets the controller to it.</span><span data-l="fa">خود بازی هپتیک و افکت تریگر مخصوص DualSense را می‌سازد؛ برنامه فقط دسته را به بازی می‌رساند.</span></p>
+          <p class="kind-needs"><span data-l="en">USB: works directly · Bluetooth: needs usbip-win2 and HidHide</span><span data-l="fa">USB: مستقیم کار می‌کند · بلوتوث: usbip-win2 و HidHide لازم است</span></p>
+        </div>
+        <p class="two-more"><a href="#modes"><span data-l="en">What works for your game and connection</span><span data-l="fa">چه چیزی برای بازی و اتصال شما کار می‌کند</span></a></p>
+      </div>
 
       <div class="scope">
         <div class="scope-head">
@@ -430,6 +479,81 @@ footer nav a:hover { color: var(--mint); }
           </tr>
         </tbody>
       </table>
+
+      <h3 class="sub"><span data-l="en">What you get, by game and connection</span><span data-l="fa">چه چیزی می‌گیرید، بر اساس بازی و اتصال</span></h3>
+      <p class="intro" style="margin-bottom:0">
+        <span data-l="en">This is how the app is designed to work in each case. Results for specific games are in the next section.</span>
+        <span data-l="fa">این جدول نشان می‌دهد برنامه در هر حالت قرار است چطور کار کند. نتیجهٔ آزمایش بازی‌های مشخص در بخش بعد است.</span>
+      </p>
+      <table class="works">
+        <thead><tr>
+          <th><span data-l="en">Game</span><span data-l="fa">بازی</span></th>
+          <th><span data-l="en">Connection</span><span data-l="fa">اتصال</span></th>
+          <th><span data-l="en">Haptics</span><span data-l="fa">هپتیک</span></th>
+          <th><span data-l="en">Adaptive triggers</span><span data-l="fa">تریگر تطبیقی</span></th>
+          <th><span data-l="en">Needs</span><span data-l="fa">نیازمندی</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td><span data-l="en">Xbox-controller game</span><span data-l="fa">بازی مخصوص دستهٔ Xbox</span><small data-l="en">Compatibility mode</small><small data-l="fa">حالت سازگاری</small></td>
+            <td data-en="Connection" data-fa="اتصال"><span data-l="en">USB or Bluetooth</span><span data-l="fa">USB یا بلوتوث</span></td>
+            <td data-en="Haptics" data-fa="هپتیک"><span class="yes" data-l="en">HD haptics made from the game's rumble</span><span class="yes" data-l="fa">هپتیک HD ساخته‌شده از لرزش بازی</span></td>
+            <td data-en="Adaptive triggers" data-fa="تریگر تطبیقی"><span class="yes" data-l="en">The app's presets (resistance, Weapon, trigger rumble)</span><span class="yes" data-l="fa">پیش‌تنظیم‌های برنامه (مقاومت، سلاح، لرزش تریگر)</span></td>
+            <td data-en="Needs" data-fa="نیازمندی">ViGEmBus</td>
+          </tr>
+          <tr>
+            <td><span data-l="en">DualSense game</span><span data-l="fa">بازی سازگار با DualSense</span><small data-l="en">Native mode</small><small data-l="fa">حالت بومی</small></td>
+            <td data-en="Connection" data-fa="اتصال">USB</td>
+            <td data-en="Haptics" data-fa="هپتیک"><span class="game" data-l="en">The game's own</span><span class="game" data-l="fa">هپتیک خود بازی</span></td>
+            <td data-en="Adaptive triggers" data-fa="تریگر تطبیقی"><span class="game" data-l="en">The game's own (and its light bar)</span><span class="game" data-l="fa">افکت خود بازی (و نوار نور)</span></td>
+            <td data-en="Needs" data-fa="نیازمندی"><span data-l="en">Nothing extra</span><span data-l="fa">چیز دیگری لازم نیست</span></td>
+          </tr>
+          <tr>
+            <td><span data-l="en">DualSense game</span><span data-l="fa">بازی سازگار با DualSense</span><small data-l="en">Native mode</small><small data-l="fa">حالت بومی</small></td>
+            <td data-en="Connection" data-fa="اتصال"><span data-l="en">Bluetooth</span><span data-l="fa">بلوتوث</span></td>
+            <td data-en="Haptics" data-fa="هپتیک"><span class="game" data-l="en">The game's own, through a virtual USB DualSense</span><span class="game" data-l="fa">هپتیک خود بازی، از راه DualSense مجازی USB</span></td>
+            <td data-en="Adaptive triggers" data-fa="تریگر تطبیقی"><span class="game" data-l="en">The game's own (and its light bar)</span><span class="game" data-l="fa">افکت خود بازی (و نوار نور)</span></td>
+            <td data-en="Needs" data-fa="نیازمندی">usbip-win2 + HidHide</td>
+          </tr>
+          <tr>
+            <td><span data-l="en">DualSense game</span><span data-l="fa">بازی سازگار با DualSense</span><small data-l="en">without usbip-win2</small><small data-l="fa">بدون usbip-win2</small></td>
+            <td data-en="Connection" data-fa="اتصال"><span data-l="en">Bluetooth</span><span data-l="fa">بلوتوث</span></td>
+            <td data-en="Haptics" data-fa="هپتیک"><span class="no" data-l="en">Not the game's own: play it in Compatibility mode for HD haptics from its rumble</span><span class="no" data-l="fa">هپتیک خود بازی نه؛ در حالت سازگاری هپتیک HD از لرزش آن می‌گیرید</span></td>
+            <td data-en="Adaptive triggers" data-fa="تریگر تطبیقی"><span data-l="en">The app's presets</span><span data-l="fa">پیش‌تنظیم‌های برنامه</span></td>
+            <td data-en="Needs" data-fa="نیازمندی">ViGEmBus</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">
+        <span data-l="en">In every case, turn Steam Input off for the game. One controller at a time.</span>
+        <span data-l="fa">در همهٔ حالت‌ها Steam Input را برای آن بازی خاموش کنید. هر بار یک دسته.</span>
+      </p>
+    </div>
+  </section>
+
+  <section id="tested">
+    <div class="wrap">
+      <h2><span data-l="en">Tested games</span><span data-l="fa">بازی‌های آزمایش‌شده</span></h2>
+      <p class="intro">
+        <span data-l="en">Real results only: which features worked, on which connection, with Steam Input on or off. A game is added here after someone tests it on a real controller.</span>
+        <span data-l="fa">فقط نتیجهٔ واقعی: کدام قابلیت، روی کدام اتصال، با Steam Input روشن یا خاموش کار کرد. هر بازی بعد از آزمایش روی دستهٔ واقعی به این فهرست اضافه می‌شود.</span>
+      </p>
+      <table class="works">
+        <thead><tr>
+          <th><span data-l="en">Game</span><span data-l="fa">بازی</span></th>
+          <th><span data-l="en">Connection · Steam Input</span><span data-l="fa">اتصال · Steam Input</span></th>
+          <th><span data-l="en">Detected</span><span data-l="fa">شناسایی دسته</span></th>
+          <th><span data-l="en">Haptics</span><span data-l="fa">هپتیک</span></th>
+          <th><span data-l="en">Triggers</span><span data-l="fa">تریگر</span></th>
+          <th><span data-l="en">Version</span><span data-l="fa">نسخه</span></th>
+        </tr></thead>
+        <tbody>
+          <tr><td colspan="6" class="tested-empty">
+            <span data-l="en">No verified results for 1.7 yet. Tested a game? <a href="https://github.com/basiliemami1-art/dualsense-studio/issues/new?template=game_report.yml">Send a game report</a>; it takes two minutes.</span>
+            <span data-l="fa">هنوز نتیجهٔ تأییدشده‌ای برای نسخهٔ ۱٫۷ ثبت نشده. بازی‌ای را آزمایش کرده‌اید؟ <a href="https://github.com/basiliemami1-art/dualsense-studio/issues/new?template=game_report.yml">گزارش بازی بفرستید</a>؛ دو دقیقه طول می‌کشد.</span>
+          </td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
@@ -443,7 +567,7 @@ footer nav a:hover { color: var(--mint); }
       <ol class="steps">
         <li>
           <h3><span data-l="en">Install DualSense Studio</span><span data-l="fa">DualSense Studio را نصب کنید</span></h3>
-          <p><span data-l="en">Run <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe">DualSenseStudio-win-Setup.exe</a>. It installs for your user only and updates itself from GitHub.</span><span data-l="fa"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe">DualSenseStudio-win-Setup.exe</a> را اجرا کنید. فقط برای کاربر شما نصب می‌شود و خودش از GitHub به‌روز می‌شود.</span></p>
+          <p><span data-l="en">Run <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe">DualSenseStudio-win-Setup.exe</a>. It installs for your user only and updates itself from GitHub. Prefer not to install? Unzip the <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Portable.zip">portable copy</a> instead. <a href="#verify">Check the file first</a> if you like.</span><span data-l="fa"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe">DualSenseStudio-win-Setup.exe</a> را اجرا کنید. فقط برای کاربر شما نصب می‌شود و خودش از GitHub به‌روز می‌شود. نمی‌خواهید نصب کنید؟ <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Portable.zip">نسخهٔ قابل حمل</a> را از حالت فشرده خارج کنید. اگر بخواهید، <a href="#verify">اول فایل را بررسی کنید</a>.</span></p>
         </li>
         <li>
           <h3><span data-l="en">Add the drivers you need</span><span data-l="fa">درایورهای لازم را اضافه کنید</span></h3>
@@ -477,9 +601,11 @@ footer nav a:hover { color: var(--mint); }
         <summary><span data-l="en">Will the controller vibrate with music or videos?</span><span data-l="fa">دسته با موسیقی یا فیلم هم می‌لرزد؟</span></summary>
         <p><span data-l="en">No. It only vibrates when the game commands rumble. The optional game-audio texture listens to the game in front only, and only adds to rumble the game already asked for.</span><span data-l="fa">نه. فقط وقتی بازی فرمان لرزش بدهد. بافت اختیاری صدای بازی فقط صدای بازیِ جلوی صفحه را می‌گیرد و فقط به لرزشی اضافه می‌شود که خود بازی خواسته است.</span></p>
       </details>
-      <details>
-        <summary><span data-l="en">Windows warns me when I run the installer.</span><span data-l="fa">ویندوز هنگام اجرای نصب‌کننده هشدار می‌دهد.</span></summary>
-        <p><span data-l="en">The installer is not code-signed yet, so SmartScreen may show "Windows protected your PC". Choose More info › Run anyway. The full source and the build that produced each release are public on GitHub.</span><span data-l="fa">نصب‌کننده هنوز امضای دیجیتال ندارد، پس SmartScreen ممکن است پیام «Windows protected your PC» نشان دهد. More info › Run anyway را بزنید. کد کامل و فرایند ساخت هر نسخه در GitHub عمومی است.</span></p>
+      <details id="verify" class="verify">
+        <summary><span data-l="en">The installer isn't signed. How do I check the file?</span><span data-l="fa">نصب‌کننده امضا ندارد. چطور فایل را بررسی کنم؟</span></summary>
+        <p><span data-l="en">The installer is not code-signed, and it installs no drivers (the optional ones come from their own official pages). If you'd rather not run an unsigned installer, use the portable zip. Either way, compare the file's SHA-256 with the one shown next to it on the release page:</span><span data-l="fa">نصب‌کننده امضای دیجیتال ندارد و هیچ درایوری نصب نمی‌کند (درایورهای اختیاری از صفحهٔ رسمی خودشان نصب می‌شوند). اگر نمی‌خواهید نصب‌کنندهٔ بدون امضا اجرا کنید، از نسخهٔ قابل حمل استفاده کنید. در هر دو حالت، SHA-256 فایل را با مقداری که کنارش در صفحهٔ انتشار آمده مقایسه کنید:</span></p>
+        <pre>Get-FileHash .\DualSenseStudio-win-Setup.exe -Algorithm SHA256</pre>
+        <p><span data-l="en">A matching checksum shows the file is exactly the one this release published. It does not prove who built it, the way a signature would; every release is built from the tagged source by the public <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml">Release workflow</a>. If you decide to run it and SmartScreen shows "Windows protected your PC", choose More info › Run anyway.</span><span data-l="fa">یکی بودن چک‌سام یعنی فایل دقیقاً همان است که در این انتشار منتشر شده. اما مثل امضای دیجیتال ثابت نمی‌کند چه کسی آن را ساخته است؛ هر نسخه از روی کد برچسب‌خورده با <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml">workflow عمومی Release</a> ساخته می‌شود. اگر تصمیم به اجرا گرفتید و SmartScreen پیام «Windows protected your PC» نشان داد، More info › Run anyway را بزنید.</span></p>
       </details>
       <details>
         <summary><span data-l="en">A game doesn't see the controller.</span><span data-l="fa">بازی دسته را نمی‌بیند.</span></summary>
@@ -561,6 +687,9 @@ footer nav a:hover { color: var(--mint); }
   document.querySelectorAll("[data-set]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.set)));
   document.querySelectorAll("[data-shot]").forEach(b => b.addEventListener("click", () => showShot(b.dataset.shot)));
   addEventListener("scroll", () => document.getElementById("top").classList.toggle("scrolled", scrollY > 8), { passive: true });
+  // A link to a FAQ answer (e.g. #verify) opens it.
+  const openTarget = () => { const el = location.hash && document.querySelector(location.hash); if (el && el.tagName === "DETAILS") el.open = true; };
+  addEventListener("hashchange", openTarget); openTarget();
 
   // ---- Haptic waveform, using the app's own synthesis (RumbleSynth in HapticDsp.cs) at 48 kHz.
   const canvas = document.getElementById("wave");

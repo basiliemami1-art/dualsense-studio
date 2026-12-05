@@ -75,3 +75,10 @@ jobs:
         run: |
           dotnet vpk upload github --repoUrl "https://github.com/${{ github.repository }}" --token $env:GITHUB_TOKEN `
             -o artifacts/releases --publish --tag "${{ github.ref_name }}" --releaseName "DualSense Studio ${{ github.ref_name }}"
+
+      - name: Checksums and "before you run it" note
+        if: steps.existing.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/release-checksums.ps1 -Tag "${{ github.ref_name }}"

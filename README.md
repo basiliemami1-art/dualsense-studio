@@ -17,11 +17,26 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe"><b>Download installer</b></a> ·
+  <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Portable.zip">Portable zip</a> ·
   <a href="https://basiliemami1-art.github.io/dualsense-studio/">Website</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="README.fa.md">فارسی</a>
+  <br><sub>The installer is <b>not code-signed</b> and <b>installs no drivers</b> · SHA-256 checksums on the <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest">release page</a> · <a href="#verifying-the-download">how to check the file</a></sub>
 </p>
+
+### Two kinds of haptics: which one does your game get?
+
+| | **Compatibility mode** | **Native mode** |
+|---|---|---|
+| Games | Most PC games (made for Xbox controllers) | Games with DualSense support |
+| What you feel | The game's ordinary rumble, rebuilt by the app as HD haptics | The game's own DualSense haptics and adaptive-trigger effects |
+| USB | Yes (needs ViGEmBus) | Yes, directly |
+| Bluetooth | Yes (needs ViGEmBus) | Needs usbip-win2 + HidHide |
+
+Compatibility mode does not create the effects a developer made for the DualSense; only native mode passes
+those through. Details per connection: [What you get](#what-you-get-by-game-and-connection) ·
+real results: [Tested games](#tested-games).
 
 <p align="center">
   <a href="https://basiliemami1-art.github.io/dualsense-studio/#video"><img src="site/assets/promo-readme.jpg" width="820" alt="Watch the one-minute DualSense Studio video"></a>
@@ -73,8 +88,22 @@ Windows display language).
 3. Updates come from this repository's GitHub Releases: they download in the background and install on
    *Install and restart* or when the app closes. `UpdateSource` in `settings.json` can point elsewhere.
 
-> Releases are not code-signed unless the maintainer configures a certificate, so Windows SmartScreen may
-> warn on first run.
+Prefer not to install? The [portable zip](https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Portable.zip) runs from any folder.
+
+### Verifying the download
+
+The installer is **not code-signed**, and it **installs no drivers** (the optional ones above come from their
+own pages). If you'd rather not run an unsigned installer, use the portable zip. Either way, compare the file's
+SHA-256 with the one listed for it on the [release page](https://github.com/basiliemami1-art/dualsense-studio/releases/latest) (also in `SHA256SUMS.txt`):
+
+```powershell
+Get-FileHash .\DualSenseStudio-win-Setup.exe -Algorithm SHA256
+```
+
+A matching checksum shows the file is exactly the one the release published; it does not prove who built it
+the way a signature would. Every release is built from the tagged source by the public
+[Release workflow](https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml). If you
+decide to run it and SmartScreen warns, choose *More info › Run anyway*.
 
 ## Which mode?
 
@@ -86,6 +115,29 @@ Windows display language).
 | Emulators with motion controls | Turn on the DSU server and add `127.0.0.1:26760` in the emulator |
 
 In Steam, turn **Steam Input off** for games you run through this app.
+
+### What you get, by game and connection
+
+How the app is designed to work in each case (per-game results are in the next section):
+
+| Game | Connection | Haptics | Adaptive triggers | Needs |
+|---|---|---|---|---|
+| Xbox-controller game (compatibility) | USB or Bluetooth | HD haptics made from the game's rumble | The app's presets (resistance, Weapon, trigger rumble) | ViGEmBus |
+| DualSense game (native) | USB | The game's own | The game's own, plus its light bar | Nothing extra |
+| DualSense game (native) | Bluetooth | The game's own, through a virtual USB DualSense | The game's own, plus its light bar | usbip-win2 + HidHide |
+| DualSense game, without usbip-win2 | Bluetooth | Not the game's own: use compatibility mode for HD haptics from its rumble | The app's presets | ViGEmBus |
+
+## Tested games
+
+Real results only: what worked, on which connection, with Steam Input on or off. A game is listed after
+someone tests it on a real controller.
+
+| Game | Connection | Steam Input | Detected | Haptics | Triggers | Version |
+|---|---|---|---|---|---|---|
+| *No verified results for 1.7 yet* | | | | | | |
+
+Tested a game? [Send a game report](https://github.com/basiliemami1-art/dualsense-studio/issues/new?template=game_report.yml);
+it asks exactly these questions.
 
 ## Customising the game list
 
