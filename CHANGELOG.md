@@ -2,6 +2,32 @@
 
 All notable changes to DualSense Studio. The full Persian history is in [README.fa.md](README.fa.md).
 
+## 2.0.0 — 2026-12-18
+
+### Haptic Studio
+- New Studio page: ADSR envelope, separate left/right frequency and gain, texture, three-band EQ, ceiling and hold, with a live spectrum, presets, A/B compare, a 6-second recording and replay.
+- The patch is saved in the active profile and shapes plain game rumble in compatibility mode and on the Bluetooth bridge.
+
+### Interface
+- Collapsible sidebar, compact view, floating overlay, settings search (Ctrl+F), undo and redo (Ctrl+Z / Ctrl+Y).
+- Stick accuracy plot, 3D gyroscope view, haptic and trigger previews, Vazirmatn font for Persian.
+- Themes: Dark, Light, OLED, High contrast, Mica and Acrylic, a custom accent and an option to follow the controller light.
+- Minimise to the system tray, with a right-click menu; the icon comes back after Explorer restarts.
+- *Stop effects* keeps the profile's settings and offers *Resume effects*.
+
+### Games and controllers
+- A cover image per game; the app keeps its own copy.
+- The game library saves atomically, keeps a backup and sets a damaged file aside.
+- A second DualSense can play as player 2 with its own virtual controller and standard rumble.
+
+### Reliability
+- The Bluetooth haptic queue adds cushion when packets arrive with sustained jitter.
+- USB/IP disconnects no longer race the audio stream; game audio capture runs on its own thread.
+- Status shows CPU use, input rate and processing time with P50/P95/P99; diagnostics export.
+
+### Project
+- WPF interface checks in both languages run in CI; 253 regression checks in total.
+
 ## 1.7.0 — 2026-12-03
 
 ### Haptics

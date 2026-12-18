@@ -6,11 +6,14 @@ namespace GenericPad.App.Services;
 
 public sealed partial class ControllerEngine
 {
-    // Once a second: which game is in front, what to run it in, and what it showed about itself. A game the
+    private long _previousGameTick, _gameElapsed;
+    // Foreground sampling: which game is in front, what to run it in, and what it showed about itself. A game the
     // user asked to try gets a 30 s native trial over the Bluetooth bridge, where everything it sends to the
     // virtual DualSense is visible; it is native if it drives the pad, compatibility if it ignores it.
     private void UpdateGame(AppSettings requested, long now)
     {
+        _gameElapsed = _previousGameTick == 0 ? 0 : Math.Clamp(now - _previousGameTick, 0, 500);
+        _previousGameTick = now;
         var tracked = _tracker.Current;
         var haptics = _haptics.Current;
         // USB native mode: a game that streams haptics to the controller drives it.
@@ -37,7 +40,7 @@ public sealed partial class ControllerEngine
                 // The virtual pad came up for this trial, so everything in its session is this game's.
                 if (_driveGame != exe || _driveBase?.Session != drive.Session) { _driveGame = exe; _driveBase = new GameDrive(drive.Session); }
                 if (GamePolicy.Drove(_driveBase, drive)) decision = Learn(exe, 1, "آزمایش بلوتوث");
-                else if (tracked.Foreground && (_probeRunMs += 1000) >= GamePolicy.ProbeMs) decision = Learn(exe, 2, "");
+                else if (tracked.Foreground && (_probeRunMs += _gameElapsed) >= GamePolicy.ProbeMs) decision = Learn(exe, 2, "");
             }
             else if (now - _probeStarted > GamePolicy.ProbeStartMs && _probeRunMs == 0)
             {
@@ -85,7 +88,7 @@ public sealed partial class ControllerEngine
         if (exe.Length == 0 || tracked.Exe != exe || _applied?.NativeHapticsPassthrough != true || entry is { Learned: 1 }
             || bridge.State != BridgeState.Running || bridge.Drive is not { } drive) return;
         if (_watchGame != exe || _watchBase?.Session != drive.Session) { _watchGame = exe; _watchBase = drive; _watchMs = 0; _watchDone = false; return; }
-        if (_watchDone || !tracked.Foreground || (_watchMs += 1000) < GamePolicy.ProbeMs) return;
+        if (_watchDone || !tracked.Foreground || (_watchMs += _gameElapsed) < GamePolicy.ProbeMs) return;
         _watchDone = true;
         var use = GamePolicy.Use(_watchBase, drive);
         var steam = GameTracker.StartedBy(tracked.Pid, "steam");
@@ -109,7 +112,7 @@ public sealed partial class ControllerEngine
         var entry = _library.Update(exe, e => e with { Learned = verdict, Evidence = evidence });
         _messages.Enqueue(verdict == 1
             ? $"{exe} از DualSense پشتیبانی می‌کند؛ از این پس خودکار در حالت بومی اجرا می‌شود."
-            : $"{exe} در {GamePolicy.ProbeMs / 1000} ثانیه از DualSense استفاده نکرد؛ از این پس خودکار Xbox مجازی برایش به کار می‌رود. در زبانهٔ بازی‌ها می‌توانید عوضش کنید.");
+            : $"{exe} در {GamePolicy.ProbeMs / 1000} ثانیه از DualSense استفاده نکرد؛ از این پس خودکار دستهٔ مجازی برایش به کار می‌رود. در زبانهٔ بازی‌ها می‌توانید عوضش کنید.");
         return GamePolicy.Decide(entry, false, true, false);
     }
 

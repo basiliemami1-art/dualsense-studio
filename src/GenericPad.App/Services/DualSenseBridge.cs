@@ -89,7 +89,8 @@ public sealed record BridgeStatus(BridgeState State = BridgeState.Off, string De
     // The real pad as the bridge reads it: battery (-1 = not read yet) and when a player last touched it.
     int Battery = -1, bool Charging = false, long LastActivity = 0, string PadPath = "",
     // What the pad is feeling right now, and how fresh it is when it leaves for the pad.
-    FeedbackSource Source = FeedbackSource.Waiting, QueueDelay? NativeQueueDelay = null, long Dropped = 0)
+    FeedbackSource Source = FeedbackSource.Waiting, QueueDelay? NativeQueueDelay = null, long Dropped = 0,
+    (float Left, float Right) Peaks = default)
 {
     public QueueDelay? DisplayQueueDelay => Source == FeedbackSource.GameHaptics ? NativeQueueDelay : null;
 }
@@ -113,7 +114,8 @@ public sealed record GameDrive(long Session = 0, long FeatureReads = 0, long Com
 /// the pad's own power reduction, off drops the commands.
 /// </summary>
 public sealed record BridgeOptions(bool HdRumble = true, NativeMapping? Mapping = null, int Vibration = 0, int Trigger = 0,
-    bool Microphone = true, bool MicMuted = false, bool MuteLed = true, bool HeadphoneAuto = true, int HeadphoneVolume = 70)
+    bool Microphone = true, bool MicMuted = false, bool MuteLed = true, bool HeadphoneAuto = true, int HeadphoneVolume = 70,
+    GenericPad.App.Models.StudioPatch? Studio = null)
 {
     /// <summary>reduce_motor_power: low nibble vibration, high nibble triggers, 12.5 % less per step.</summary>
     public byte MotorPower => (byte)(Steps(Vibration) | Steps(Trigger) << 4);

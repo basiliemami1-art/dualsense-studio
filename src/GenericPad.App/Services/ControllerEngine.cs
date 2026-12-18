@@ -4,6 +4,17 @@ using GenericPad.App.Models;
 
 namespace GenericPad.App.Services;
 
+public readonly record struct TimingStats(double P50, double P95, double P99)
+{
+    public static TimingStats Measure(Span<double> values)
+    {
+        if (values.IsEmpty) return default;
+        values.Sort();
+        var n = values.Length;
+        return new(values[(n*50-1)/100], values[(n*95-1)/100], values[(n*99-1)/100]);
+    }
+}
+
 public sealed record DeviceChoice(uint Id, string Name)
 {
     public override string ToString() => Name;
@@ -13,9 +24,23 @@ public sealed record EngineStatus(bool Connected = false, bool Native = false, b
     bool Rumble = false, bool Led = false, long Reports = 0, double PollHz = 0, double ProcessingMs = 0,
     string Error = "", string Feedback = "لرزش: آماده", long FeedbackCount = 0, uint SelectedId = 0,
     DeviceChoice[]? Devices = null, bool Keyboard = false, int PlayerIndex = -1, string Game = "", bool AutoNative = false,
-    bool HdRumble = false, BridgeStatus? Bridge = null, string GameNote = "");
+    bool HdRumble = false, BridgeStatus? Bridge = null, string GameNote = "", VirtualPadKind OutputKind = VirtualPadKind.Xbox360, string TuningKey = "", bool Second = false, TimingStats Timing = default)
+{
+    public bool BluetoothNative => Native && Bridge?.State == BridgeState.Running;
+    public (float Left, float Right) Levels(HapticReport? monitor, ControllerAudioStatus? audio, (float, float) bridge)
+    {
+        if (BluetoothNative) return bridge;
+        if (!Native && (Transport.StartsWith("Bluetooth", StringComparison.OrdinalIgnoreCase)
+            || audio?.Transport.StartsWith("Bluetooth", StringComparison.OrdinalIgnoreCase) == true))
+            return (audio?.PeakLeft ?? 0, audio?.PeakRight ?? 0);
+        if (monitor?.Endpoint?.HasHapticChannels == true) return (monitor.PeakLeft, monitor.PeakRight);
+        return Native ? default : (audio?.PeakLeft ?? 0, audio?.PeakRight ?? 0);
+    }
+    public string OutputName => Native ? "DualSense" : OutputKind == VirtualPadKind.DualShock4 ? "DualShock 4" : "Xbox 360";
+}
 public sealed record EngineFrame(PadState Pad, PadState Raw, EngineStatus Status, HapticReport? Haptics = null, ControllerAudioStatus? Audio = null,
-    GyroState Gyro = GyroState.Off);
+    GyroState Gyro = GyroState.Off, System.Numerics.Vector3? Acceleration = null,
+    (float Left, float Right) BridgePeaks = default);
 
 public sealed partial class ControllerEngine : IDisposable
 {
@@ -50,13 +75,13 @@ public sealed partial class ControllerEngine : IDisposable
     private AppSettings? _lastRequested;
     private AppSettings _effective = new();
     // Per-game mode: the library, the foreground game, and what was decided for it.
-    private readonly GameLibrary _library = new();
+    private readonly GameLibrary _library = new(background: true);
     private readonly GameTracker _tracker;
     private HashSet<string> _knownGames = HapticMonitor.Games("");
     private GamePolicy.Decision _decision, _lastDecision;
     private string _decisionGame = "", _lastDecisionGame = "", _seenGame = "", _profileGame = "";
     private int _profileBefore = -1;
-    private long _nextGameTick, _probeStarted, _probeRunMs, _usbIpCheckedAt;
+    private long _nextPowerTick, _nextGameTick, _probeStarted, _probeRunMs, _usbIpCheckedAt;
     private string _probeGame = "", _driveGame = "";
     private GameDrive? _driveBase;
     private bool _usbIpInstalled;
@@ -74,13 +99,14 @@ public sealed partial class ControllerEngine : IDisposable
     // The mute button, as on a PS5: a tap mutes the microphone (the pad's and Windows' default) and lights up.
     private readonly MuteTap _muteTap = new();
     private bool _micMuted, _windowsMicMutedByUs;
+    internal ControllerAudio StudioAudio => _audio;
     public GameLibrary Games => _library;
     public string TrialRequest => Volatile.Read(ref _trialRequest);
     /// <summary>The next time <paramref name="exe"/> is in front, it gets the pad as a DualSense for a 30 s trial.</summary>
     public void RequestTrial(string exe)
     {
         Volatile.Write(ref _trialRequest, exe);
-        _messages.Enqueue($"آزمایش {exe}: وقتی بازی جلوی صفحه باشد و دسته با بلوتوث وصل است، دسته {GamePolicy.ProbeMs / 1000} ثانیه به‌صورت DualSense به بازی داده می‌شود. بازی‌ای که فقط دستهٔ Xbox را می‌شناسد در این مدت دسته ندارد؛ بعد Xbox مجازی برمی‌گردد.");
+        _messages.Enqueue($"آزمایش {exe}: وقتی بازی جلوی صفحه باشد و دسته با بلوتوث وصل است، دسته {GamePolicy.ProbeMs / 1000} ثانیه به‌صورت DualSense به بازی داده می‌شود. بازی‌ای که فقط دستهٔ Xbox را می‌شناسد در این مدت دسته ندارد؛ بعد دستهٔ مجازی برمی‌گردد.");
     }
     private void EndTrialRequest(string exe)
     {
@@ -117,6 +143,8 @@ public sealed partial class ControllerEngine : IDisposable
         _hdRumble = (low, high, duration) => { _audio.SetRumble(low, high, duration); return true; };
         _hdTimed = (low, high, duration, at) => _audio.PushRumble(low, high, duration, at);
         _virtual.RumbleFeedback += ReceiveFeedback;
+        if (_library.LoadNote.Length > 0) _messages.Enqueue(_library.LoadNote);
+        _library.SaveFailed += error => _notices.Enqueue(("ذخیرهٔ بازی‌ها ناموفق بود", error));
         _tracker = new GameTracker(exe => Volatile.Read(ref _knownGames).Contains(exe) || _library.Contains(exe));
         _thread = new Thread(Run) { IsBackground = true, Name = "DualSense input and feedback" };
         _thread.Start();
@@ -161,6 +189,7 @@ public sealed partial class ControllerEngine : IDisposable
     /// <summary>Plays the built-in haptic pattern straight on the controller's haptic lane.</summary>
     public void TestHdHaptics() => _commands.Enqueue(() =>
     {
+        if (_paused || _applied?.MuteGameRumble == true) return;
         if (!_audio.Ready) { _messages.Enqueue("هپتیک HD آماده نیست؛ دسته را در حالت سازگاری وصل و «هپتیک HD» را روشن کنید."); return; }
         _audio.PlayTest(1);
         _messages.Enqueue("تست هپتیک HD: جاروب چپ به راست و دو ضربان.");
@@ -168,6 +197,7 @@ public sealed partial class ControllerEngine : IDisposable
     /// <summary>The frequency sweep (30-400 Hz) for finding where this controller's actuators feel strongest.</summary>
     public void TestSweep() => _commands.Enqueue(() =>
     {
+        if (_paused || _applied?.MuteGameRumble == true) return;
         if (!_audio.Ready) { _messages.Enqueue("هپتیک HD آماده نیست؛ دسته را در حالت سازگاری وصل و «هپتیک HD» را روشن کنید."); return; }
         _audio.PlayTest(2);
         _messages.Enqueue("جاروب فرکانس: ۱۴ پله از ۳۰ تا ۴۰۰ هرتز، هر پله ۰٫۷ ثانیه. فرکانسی را که قوی‌تر حس می‌شود به خاطر بسپارید.");
@@ -180,12 +210,27 @@ public sealed partial class ControllerEngine : IDisposable
         _messages.Enqueue("کالیبراسیون ژیرو: ۱٫۵ ثانیه دسته را ثابت روی میز نگه دارید…");
     });
     public void FixHidHide() => _bridge.FixHidHide();
-    public void StopEffects() => _commands.Enqueue(() => { StopFeedback(); _sdl.SetAdaptiveTriggers(0); });
+    private volatile bool _paused;
+    private bool _wasPaused;
+    public void StopEffects()
+    {
+        _paused = true;
+        _audio.Cancel();
+        _commands.Enqueue(() =>
+        {
+            StopFeedback();
+            if (_sdl.IsConnected) _sdl.SetAdaptiveTriggers(0);
+            _triggerVibe = (0, 0);
+            _effectDevice = 0;
+        });
+    }
+
+    public void ResumeEffects() => _paused = false;
 
     private void StopFeedback()
     {
         Volatile.Write(ref _acceptFeedback, 0);
-        _audio.SetRumble(0, 0, 0);
+        _audio.Cancel();
         _rumble.Reset((low, high, duration) => _sdl.Rumble(low, high, duration));
     }
 
@@ -203,8 +248,8 @@ public sealed partial class ControllerEngine : IDisposable
             if (!settings.NativeHapticsPassthrough) _sdl.Initialize();
             _effectDevice = 0; _nextConnect = 0;
             _messages.Enqueue(settings.NativeHapticsPassthrough
-                ? "حالت بومی: دسته به بازی واگذار شد؛ هپتیک کامل نیازمند USB و بازی سازگار است."
-                : "حالت سازگاری: ورودی DualSense و خروجی Xbox برای بازی‌ها.");
+                ? "حالت بومی: دسته به بازی واگذار شد؛ هپتیک کامل به بازی سازگار و USB یا پل بلوتوث نیاز دارد."
+                : "حالت سازگاری: ورودی DualSense و خروجی دستهٔ مجازی برای بازی‌ها.");
         }
         _processor.Deadzone = settings.Deadzone;
         _processor.Sensitivity = settings.Sensitivity;
@@ -212,6 +257,7 @@ public sealed partial class ControllerEngine : IDisposable
         _processor.InvertLeftY = settings.InvertLeftY; _processor.InvertRightY = settings.InvertRightY;
         _processor.SwapSticks = settings.SwapSticks; _processor.SwapTriggers = settings.SwapTriggers;
         _processor.ApplyProfile(settings.ProfileIndex, false);
+        if (settings.CurvePower is >= .4 and <= 3) _processor.ResponseCurve = settings.CurvePower;
         _gyroAim.Sensitivity = Math.Clamp(settings.GyroSensitivity, 10, 400) / 100d;
         _gyroAim.AntiDeadzone = Math.Clamp(settings.GyroAntiDeadzone, 0, 40) / 100d;
         _gyroAim.InvertY = settings.GyroInvertY;
@@ -228,8 +274,9 @@ public sealed partial class ControllerEngine : IDisposable
         }
         _haptics.Configure(new(settings.ExtraNativeGames, settings.ManageHapticLevels, settings.HapticLevel, settings.ControllerSpeakerLevel));
         if (previous?.ExtraNativeGames != settings.ExtraNativeGames) Volatile.Write(ref _knownGames, HapticMonitor.Games(settings.ExtraNativeGames));
+        if (settings.MuteGameRumble && previous?.MuteGameRumble != true) _audio.Cancel();
         _audio.Configure(new(settings.HdHaptics, (HapticStyle)Math.Clamp(settings.HapticStyle, 0, 1), settings.HapticLowHz, settings.HapticHighHz,
-            settings.GameAudioHaptics, settings.GameAudioGain / 100f));
+            settings.GameAudioHaptics, settings.GameAudioGain / 100f, settings.Studio?.Safe()));
         // Native mode on Bluetooth: the game gets a virtual wired DualSense, the bridge carries its output.
         if (!settings.MuteButtonMic && _micMuted) SetMuted(false, settings, announce: false);
         _bridge.Configure(BridgeOptionsFor(settings));
@@ -282,7 +329,7 @@ public sealed partial class ControllerEngine : IDisposable
 
     private BridgeOptions BridgeOptionsFor(AppSettings s) => new(s.NativeHdRumble, NativeMapping.From(s),
         Math.Clamp(s.NativeVibration, 0, 3), Math.Clamp(s.NativeTrigger, 0, 3), s.PadMicrophone, _micMuted, s.MuteButtonMic,
-        s.HeadphoneAuto, s.HeadphoneVolume);
+        s.HeadphoneAuto, s.HeadphoneVolume, s.Studio?.Safe());
 
     // Mutes or unmutes, wherever the pad is: its light (SDL in compatibility mode, the bridge in native
     // mode), its own microphone stream, and Windows' default recording device. A microphone Windows
@@ -313,16 +360,20 @@ public sealed partial class ControllerEngine : IDisposable
     private AppSettings EffectiveSettings()
     {
         var requested = Volatile.Read(ref _requested);
-        if (ReferenceEquals(requested, _lastRequested) && _decision == _lastDecision && _decisionGame == _lastDecisionGame) return _effective;
+        var paused = _paused;
+        if (paused == _wasPaused && ReferenceEquals(requested, _lastRequested) && _decision == _lastDecision && _decisionGame == _lastDecisionGame) return _effective;
         var native = _decision.Mode switch { 1 => true, 2 => false, _ => requested.NativeHapticsPassthrough };
         var wasNative = _lastDecision.Mode switch { 1 => true, 2 => false, _ => (_lastRequested ?? requested).NativeHapticsPassthrough };
         // Trials and their verdicts announce themselves; this covers choices, known games and closing.
         if (ReferenceEquals(requested, _lastRequested) && native != wasNative && !_decision.Probe && !_lastDecision.Probe)
             _messages.Enqueue(_decision.Mode != 0
-                ? $"{_decisionGame}: {_decision.Note} · {(native ? "دسته به‌صورت DualSense به بازی واگذار شد." : "Xbox مجازی برای این بازی.")}"
+                ? $"{_decisionGame}: {_decision.Note} · {(native ? "دسته به‌صورت DualSense به بازی واگذار شد." : "دستهٔ مجازی برای این بازی.")}"
                 : $"{(_lastDecisionGame.Length > 0 ? $"بازی {_lastDecisionGame} بسته شد؛ " : "")}حالت انتخابی شما برگشت.");
         _lastRequested = requested; _lastDecision = _decision; _lastDecisionGame = _decisionGame;
         _effective = native == requested.NativeHapticsPassthrough ? requested : requested with { NativeHapticsPassthrough = native };
+        _wasPaused = paused;
+        if (paused) _effective = _effective with { MuteGameRumble = true, AdaptiveTriggerMode = 0,
+            HdHaptics = false, NativeHdRumble = false, NativeVibration = 3, NativeTrigger = 3 };
         return _effective;
     }
 
@@ -331,7 +382,7 @@ public sealed partial class ControllerEngine : IDisposable
     private void ShowProfile(int profile, bool feel)
     {
         _sdl.SetPlayerLights(profile);
-        if (feel && _audio.Ready) _audio.PlayTest(10 + profile + 1);
+        if (feel && !_paused && _applied?.MuteGameRumble != true && _audio.Ready) _audio.PlayTest(10 + profile + 1);
     }
 
     private void ApplyTriggers(AppSettings settings)
@@ -434,6 +485,7 @@ public sealed partial class ControllerEngine : IDisposable
     {
         var metricsStart = Stopwatch.GetTimestamp();
         var nextPublish = 0L;
+        var samples = new double[1024];
         var loops = 0;
         var processingTotal = 0d;
         var status = new EngineStatus();
@@ -449,8 +501,12 @@ public sealed partial class ControllerEngine : IDisposable
                 var now = Environment.TickCount64;
                 if (now >= _nextGameTick)
                 {
-                    _nextGameTick = now + 1000;
+                    _nextGameTick = now + 250;
                     UpdateGame(Volatile.Read(ref _requested), now);
+                }
+                if (now >= _nextPowerTick)
+                {
+                    _nextPowerTick = now + 1000;
                     UpdatePower(Volatile.Read(ref _requested), now);
                 }
                 var settings = EffectiveSettings();
@@ -512,6 +568,7 @@ public sealed partial class ControllerEngine : IDisposable
                     { _nextConnect = now + 5000; _virtual.TryConnect(); }
                     _virtual.Update(pad);
                 }
+                _sdl.UpdateSecond(settings, _processor, connected && !_manualOff, now);
                 UpdateAudioTarget(settings, connected);
                 // HD path: game rumble becomes haptic waveforms, and SDL rumble stays off because its rumble
                 // packets switch the actuators out of audio mode. SDL rumble remains the fallback.
@@ -528,15 +585,18 @@ public sealed partial class ControllerEngine : IDisposable
                 if (connected && settings.AdaptiveTriggerMode == 5 && !settings.NativeHapticsPassthrough) UpdateTriggerRumble(settings, now);
                 else _triggerVibe = (0, 0);
                 loops++;
-                processingTotal += Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                var cost = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                processingTotal += cost;
+                if (loops <= samples.Length) samples[loops - 1] = cost;
                 var elapsed = Stopwatch.GetElapsedTime(metricsStart).TotalSeconds;
                 if (elapsed >= .5)
                 {
                     _virtual.RefreshPlayerIndex();
                     var power = _sdl.GetPowerInfo();
                     // Native over Bluetooth: the bridge reads the real pad's battery.
-                    if (settings.NativeHapticsPassthrough && _bridge.Status is { State: BridgeState.Running, Battery: >= 0 } bridgePad)
-                        power = ($"{bridgePad.Battery}٪{(bridgePad.Charging ? " · شارژ" : "")}", "Bluetooth");
+                    var bridge = _bridge.Status;
+                    if (settings.NativeHapticsPassthrough && bridge.State == BridgeState.Running)
+                        power = (bridge.Battery < 0 ? "—" : $"{bridge.Battery}٪{(bridge.Charging ? " · شارژ" : "")}", "Bluetooth");
                     status = new(connected, settings.NativeHapticsPassthrough, _virtual.IsConnected, _manualOff,
                         _sdl.DeviceName, power.Battery, power.Connection, _sdl.SupportsRumble, _sdl.SupportsLed,
                         _virtual.ReportsSent, loops / elapsed, processingTotal / Math.Max(1, loops),
@@ -545,13 +605,17 @@ public sealed partial class ControllerEngine : IDisposable
                         _sdl.Devices.Select(d => new DeviceChoice(d.Id, d.Name)).ToArray(), keyboard, _virtual.PlayerIndex,
                         _seenGame,
                         _decision.Mode == 1 && !Volatile.Read(ref _requested).NativeHapticsPassthrough, _hdRumbleActive,
-                        _bridge.Status, _decision.Note);
+                        bridge, _decision.Note, _virtual.Kind,
+                        connected && !string.IsNullOrWhiteSpace(_sdl.Serial) ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                            System.Text.Encoding.UTF8.GetBytes(_sdl.Serial)))[..20] : "", _sdl.SecondConnected,
+                        TimingStats.Measure(samples.AsSpan(0, Math.Min(loops, samples.Length))));
                     metricsStart = Stopwatch.GetTimestamp(); loops = 0; processingTotal = 0;
                 }
                 if (now >= nextPublish)
                 {
                     nextPublish = now + 30;
-                    Volatile.Write(ref _frame, new(pad with { }, raw with { }, status, _haptics.Current, _audio.Status, _gyroState));
+                    Volatile.Write(ref _frame, new(pad with { }, raw with { }, status, _haptics.Current, _audio.Status, _gyroState,
+                        _hasMotion && _hasAccel ? new(_accel[0], _accel[1], _accel[2]) : null, _bridge.Status.Peaks));
                 }
                 var hz = connected || keyboard ? Math.Clamp(settings.PollingHz, 60, 500) : settings.NativeHapticsPassthrough ? 10 : 30;
                 var ticksPerFrame = Stopwatch.Frequency / (double)hz;
@@ -567,8 +631,9 @@ public sealed partial class ControllerEngine : IDisposable
     public void Dispose()
     {
         _stop = true;
-        _thread.Join(); // Owner thread releases SDL handles and trigger effects before the window exits.
+        if (!_thread.Join(6000)) AppLog.Warn("Input thread shutdown timed out.");
         _tracker.Dispose();
+        _library.Dispose();
         _virtual.RumbleFeedback -= ReceiveFeedback;
     }
 }

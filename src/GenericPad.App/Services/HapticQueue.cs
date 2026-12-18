@@ -44,6 +44,10 @@ internal sealed class HapticQueue
 
     public int Count { get { lock (_lock) return _count; } }
     /// <summary>Packets the queue must hold before playback starts.</summary>
+    private long _previousArrival;
+    private double _jitter;
+    private int _jitterRun;
+    internal double JitterMs { get { lock (_lock) return _jitter; } }
     public int Cushion { get { lock (_lock) return _cushion; } }
     /// <summary>Oldest packets dropped because the queue was full.</summary>
     public long Overflows { get; private set; }
@@ -73,6 +77,25 @@ internal sealed class HapticQueue
     {
         lock (_lock)
         {
+            // Sustained late packets, not an isolated burst or the first packet after silence.
+            if (_previousArrival > 0 && now > _previousArrival)
+            {
+                var interval = (now - _previousArrival) * 1000d / Stopwatch.Frequency;
+                if (interval > 120) { _jitter = 0; _jitterRun = 0; }
+                else
+                {
+                    _jitter += (Math.Abs(interval - 1000d * OpusSpeaker.InputFrames / 48000) - _jitter) / 16;
+                    if (interval > 30 && _count < 2 && _jitter > 7) _jitterRun++;
+                    else if (interval >= 12 || _count >= 3) _jitterRun = Math.Max(0,_jitterRun-1);
+                    if (_jitterRun >= 5 && _cushion < 3)
+                    {
+                        _cushion = Math.Max(_cushion, 3);
+                        _lastUnderrun = Environment.TickCount64;
+                        _jitterRun = 0;
+                    }
+                }
+            }
+            _previousArrival = now;
             if (_count == Capacity) { Advance(); Overflows++; }
             var slot = _slots[(_head + _count) % Capacity];
             haptics.CopyTo(slot.Haptics);
@@ -139,7 +162,7 @@ internal sealed class HapticQueue
 
     public void Clear()
     {
-        lock (_lock) { _head = _count = 0; _started = false; ResetWindow(); _speedup = false; }
+        lock (_lock) { _previousArrival = _jitterRun = 0; _jitter = 0; _head = _count = 0; _started = false; ResetWindow(); _speedup = false; }
     }
 
     private void Advance() { _head = (_head + 1) % Capacity; _count--; }

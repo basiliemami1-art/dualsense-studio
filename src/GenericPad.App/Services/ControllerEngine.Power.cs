@@ -33,7 +33,7 @@ public sealed partial class ControllerEngine
             // Five short ticks on the pad itself, where GenericPad owns the actuators (a game in front hides notifications).
             if (_applied?.NativeHapticsPassthrough != true && _sdl.IsConnected)
             {
-                if (_audio.Ready) _audio.PlayTest(15);
+                if (_audio.Ready && !_paused && _applied?.MuteGameRumble != true) _audio.PlayTest(15);
                 else if (_sdl.SupportsRumble && _applied?.MuteGameRumble != true) _rumble.Test(true, false, now);
             }
         }

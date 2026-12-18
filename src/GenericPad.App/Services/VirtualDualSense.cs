@@ -16,6 +16,8 @@ public interface IDualSenseLink
     void Audio(ReadOnlySpan<byte> pcm);
     /// <summary>The audio stream stopped (interface set to its zero-bandwidth setting).</summary>
     void AudioStopped();
+    // Reset plain rumble only on disconnect. Closing the speaker does not stop motor commands.
+    void LinkClosed() => AudioStopped();
     /// <summary>The game (or Windows) started or stopped recording from the pad's microphone.</summary>
     void MicrophoneOpened(bool open);
     /// <summary>Fills the next microphone audio: 48 kHz stereo s16le; silence when there is none.</summary>
@@ -111,10 +113,11 @@ public sealed class VirtualDualSense : IUsbIpDevice, IDisposable
     // One packet per millisecond (High-Speed bInterval 4). A stream that paused restarts from now.
     private void Schedule(UsbIpUrb urb, UsbIpConnection connection, ref long clock)
     {
-        var now = Stopwatch.GetTimestamp();
-        var due = Math.Max(Interlocked.Read(ref clock), now) + urb.Iso.Length * Stopwatch.Frequency / 1000;
-        Interlocked.Exchange(ref clock, due);
-        lock (_iso) _iso.Enqueue((urb, connection), due);
+        lock (_iso)
+        {
+            clock = Math.Max(clock, Stopwatch.GetTimestamp()) + urb.Iso.Length * Stopwatch.Frequency / 1000;
+            _iso.Enqueue((urb, connection), clock);
+        }
         _isoWake.Set();
     }
 
@@ -124,22 +127,31 @@ public sealed class VirtualDualSense : IUsbIpDevice, IDisposable
         using var clock = new InputClock();
         while (!_stop)
         {
-            (UsbIpUrb Urb, UsbIpConnection Connection) next = default;
-            long due = 0;
-            bool any;
-            lock (_iso) any = _iso.TryPeek(out next, out due);
-            if (!any) { _isoWake.WaitOne(50); continue; }
-            var wait = (due - Stopwatch.GetTimestamp()) * 1000d / Stopwatch.Frequency;
-            if (wait > 0) { clock.Wait(Math.Min(wait, 5)); continue; }
-            lock (_iso) _iso.Dequeue();
-            try { CompleteIso(next.Urb, next.Connection); } catch (Exception ex) when (ex is IOException or ObjectDisposedException) { }
+            (UsbIpUrb Urb, UsbIpConnection Connection) next;
+            double wait;
+            int length = 0;
+            lock (_iso)
+            {
+                // Peek, remove and feed audio together so a disconnect cannot flush halfway through.
+                wait = _iso.TryPeek(out next, out var due)
+                    ? (due - Stopwatch.GetTimestamp()) * 1000d / Stopwatch.Frequency
+                    : double.PositiveInfinity;
+                if (wait <= 0)
+                {
+                    _iso.Dequeue();
+                    if (!next.Connection.IsPending(next.Urb.Seq)) continue;
+                    length = ProcessIso(next.Urb);
+                }
+            }
+            if (double.IsPositiveInfinity(wait)) _isoWake.WaitOne(50);
+            else if (wait > 0) clock.Wait(Math.Min(wait, 5));
+            else next.Connection.Complete(next.Urb, UsbIpConnection.StatusOk, length);
         }
         InputClock.Restore(mmcss);
     }
 
-    private void CompleteIso(UsbIpUrb urb, UsbIpConnection connection)
+    private int ProcessIso(UsbIpUrb urb)
     {
-        if (!connection.IsPending(urb.Seq)) return;
         var total = 0;
         if (urb.In)
         {
@@ -165,7 +177,7 @@ public sealed class VirtualDualSense : IUsbIpDevice, IDisposable
             }
             AudioPackets += urb.Iso.Length;
         }
-        connection.Complete(urb, UsbIpConnection.StatusOk, total);
+        return total;
     }
 
     private void Control(UsbIpUrb urb, UsbIpConnection connection)
@@ -223,7 +235,7 @@ public sealed class VirtualDualSense : IUsbIpDevice, IDisposable
             2 => alt == 0 ? "game closed the microphone" : "game opened the microphone", _ => $"interface {iface} alternate {alt}" });
         if (iface == 1)
         {
-            if (_speakerAlt != 0 && alt == 0) _link.AudioStopped();
+            if (_speakerAlt != 0 && alt == 0) lock (_iso) _link.AudioStopped();
             _speakerAlt = alt;
         }
         else if (iface == 2)
@@ -236,10 +248,14 @@ public sealed class VirtualDualSense : IUsbIpDevice, IDisposable
     public void Disconnected()
     {
         lock (_lock) { _inputUrbs.Clear(); _inputFresh = true; }
-        lock (_iso) _iso.Clear();
-        if (_micAlt != 0) _link.MicrophoneOpened(false);
-        _speakerAlt = _micAlt = 0;
-        _link.AudioStopped();
+        lock (_iso)
+        {
+            _iso.Clear();
+            _speakerClock = _micClock = 0;
+            if (_micAlt != 0) _link.MicrophoneOpened(false);
+            _speakerAlt = _micAlt = 0;
+            _link.LinkClosed();
+        }
     }
 
     public void Dispose()

@@ -77,4 +77,6 @@ public sealed record AppSettings(
     // Cemuhook/DSU motion server for emulators (Cemu, Yuzu forks, Dolphin…), on 127.0.0.1.
     bool DsuServer = false, int DsuPort = 26760,
     // "" follows Windows (Persian when Windows is Persian, otherwise English), "fa" or "en".
-    string Language = "");
+    string Language = "", StudioPatch? Studio = null, double CurvePower = 0,
+    int Theme = 0, bool ReduceMotion = false, bool SyncLight = false, bool Tray = false,
+    bool ModelView = false, string Accent = "", bool MultiPad = false);

@@ -7,6 +7,50 @@ using Microsoft.Win32;
 
 namespace GenericPad.App.Services;
 
+/// <summary>Timestamp motor changes at ingress, including stops between two Bluetooth packets.</summary>
+internal sealed class BridgeRumble
+{
+    private readonly RumbleTimeline _timeline = new();
+    private readonly RumbleSynth _synth = new();
+    private readonly HapticDecimator _filter = new();
+    private readonly float[] _left = new float[OpusSpeaker.InputFrames], _right = new float[OpusSpeaker.InputFrames];
+    private bool _playing;
+
+    public void Push(byte low, byte high, long at) =>
+        _timeline.Push(low / 255f, high / 255f, long.MaxValue, at);
+
+    public bool Render(long now, bool suppressed, Models.StudioPatch? patch, Span<byte> output)
+    {
+        if (_synth.Patch?.Enabled != patch?.Enabled) _synth.Reset();
+        _synth.Patch = patch;
+        if (!_playing && _timeline.Pending == 0)
+        {
+            _timeline.RestartWindow();
+            return false;
+        }
+        if (suppressed)
+        {
+            _timeline.Clear();
+            _synth.Reset();
+            _filter.Reset();
+            _playing = false;
+            return false;
+        }
+        Array.Clear(_left);
+        Array.Clear(_right);
+        _timeline.Render(_synth, _left, _right, now, Stopwatch.Frequency / 48000d);
+        for (var i = 0; i < _left.Length; i++)
+        {
+            _left[i] = ControllerAudio.SoftClip(_left[i]);
+            _right[i] = ControllerAudio.SoftClip(_right[i]);
+        }
+        _filter.Process(_left, _right, output);
+        _playing = _synth.Active || _timeline.Level > 0;
+        if (!_playing) _filter.Reset();
+        return output.ContainsAnyExcept((byte)0);
+    }
+}
+
 /// <summary>
 /// The game's 4-channel stream to the pad: channels 3-4 become 3 kHz haptics (anti-alias FIR), channels
 /// 1-2 the speaker (Opus). Packets leave at a steady 21.33 ms with a two-packet cushion, because the
@@ -18,13 +62,10 @@ internal sealed class BridgeAudio : IDisposable
     private const int Frames = OpusSpeaker.InputFrames, HoldPackets = 24;
     /// <summary>A game that has written nothing for this long left its rumble behind (exit or crash).</summary>
     private const int AbandonedRumbleMs = 15000;
-    private sealed record RumbleLevels(float Low, float High);
     private readonly BridgeSession _session;
-    private readonly HapticDecimator _decimator = new(), _synthDecimator = new();
-    private readonly RumbleSynth _synth = new();
+    private readonly HapticDecimator _decimator = new();
     private readonly OpusSpeaker _opus = new();
     private readonly float[] _left = new float[Frames], _right = new float[Frames], _speaker = new float[Frames * 2];
-    private readonly float[] _synthLeft = new float[Frames], _synthRight = new float[Frames];
     // Producer buffers (Feed thread) and pacer buffers, each allocated once.
     private readonly byte[] _packHaptics = new byte[Ds5Bluetooth.HapticBytes], _packSpeaker = new byte[Ds5Bluetooth.SpeakerBytes];
     private readonly byte[] _sendHaptics = new byte[Ds5Bluetooth.HapticBytes], _sendSpeaker = new byte[Ds5Bluetooth.SpeakerBytes];
@@ -33,7 +74,34 @@ internal sealed class BridgeAudio : IDisposable
     private readonly AgeStats _ages = new(), _nativeAges = new();
     private readonly Thread _pacer;
     private volatile bool _stop, _producing;
-    private RumbleLevels _rumble = new(0, 0);
+    // Detach the old command timeline on USB/IP disconnect; only the pacer renders it.
+    private BridgeRumble _rumble = new();
+    private int _peaks;
+    public (float Left, float Right) Peaks
+    {
+        get
+        {
+            var pair = Interlocked.Exchange(ref _peaks, 0);
+            return ((pair & 255) / 128f, (pair >> 8) / 128f);
+        }
+    }
+
+    private void MeasurePacket()
+    {
+        int left = 0, right = 0;
+        for (var i = 0; i < _sendHaptics.Length; i += 2)
+        {
+            left = Math.Max(left, Math.Abs((int)(sbyte)_sendHaptics[i]));
+            right = Math.Max(right, Math.Abs((int)(sbyte)_sendHaptics[i + 1]));
+        }
+        // Preserve brief hits between UI snapshots, even if the next packet is silent.
+        int before, after;
+        do
+        {
+            before = Volatile.Read(ref _peaks);
+            after = Math.Max(left, before & 255) | Math.Max(right, before >> 8) << 8;
+        } while (Interlocked.CompareExchange(ref _peaks, after, before) != before);
+    }
     private long _gameHapticsAt = long.MinValue / 2, _synthAt = long.MinValue / 2;
     private int _filled, _quietHaptics = HoldPackets + 1, _quietSpeaker = HoldPackets + 1;
     private long _statStart = Environment.TickCount64, _statFrames, _statSentAt;
@@ -53,7 +121,7 @@ internal sealed class BridgeAudio : IDisposable
     public long Dropped => _queue.Overflows + _queue.Trimmed + _queue.Expired;
 
     /// <summary>The game's plain rumble motors (0-255), held until it sends new levels, as on the pad itself.</summary>
-    public void SetRumble(byte low, byte high) => Volatile.Write(ref _rumble, new(low / 255f, high / 255f));
+    public void SetRumble(byte low, byte high) => Volatile.Read(ref _rumble).Push(low, high, Stopwatch.GetTimestamp());
 
     public BridgeAudio(BridgeSession session)
     {
@@ -95,13 +163,20 @@ internal sealed class BridgeAudio : IDisposable
         }
     }
 
-    public void Flush()
+    public void Flush(bool disconnected)
     {
         _filled = 0;
         _resampler.Reset();
         _decimator.Reset();
         _producing = false;
         _queue.Clear();
+        Interlocked.Exchange(ref _gameHapticsAt, long.MinValue / 2);
+        if (disconnected)
+        {
+            Interlocked.Exchange(ref _rumble, new BridgeRumble());
+            Interlocked.Exchange(ref _synthAt, long.MinValue / 2);
+            Interlocked.Exchange(ref _peaks, 0);
+        }
     }
 
     private void Pack()
@@ -129,20 +204,12 @@ internal sealed class BridgeAudio : IDisposable
     }
 
     /// <summary>One packet of the game's plain rumble as haptics into _rumbleHaptics; false when there is nothing to play.</summary>
-    private bool RenderRumble()
+    private bool RenderRumble(long now, bool nativePacket)
     {
-        var levels = Volatile.Read(ref _rumble);
-        if (GameHapticsActive || _session.Options.Vibration == 3 || Environment.TickCount64 - _session.LastCommand > AbandonedRumbleMs) levels = new(0, 0);
-        if (levels.Low <= 0 && levels.High <= 0 && !_synth.Active) return false;
-        Array.Clear(_synthLeft); Array.Clear(_synthRight);
-        _synth.Render(levels.Low, levels.High, _synthLeft, _synthRight);
-        for (var i = 0; i < Frames; i++)
-        {
-            _synthLeft[i] = ControllerAudio.SoftClip(_synthLeft[i]);
-            _synthRight[i] = ControllerAudio.SoftClip(_synthRight[i]);
-        }
-        _synthDecimator.Process(_synthLeft, _synthRight, _rumbleHaptics);
-        if (!_synth.Active) _synthDecimator.Reset();
+        var options = _session.Options;
+        var suppressed = nativePacket || GameHapticsActive || !options.HdRumble || options.Vibration == 3
+            || Environment.TickCount64 - _session.LastCommand > AbandonedRumbleMs;
+        if (!Volatile.Read(ref _rumble).Render(now, suppressed, options.Studio, _rumbleHaptics)) return false;
         _session.Drive.Synth(Frames);
         Interlocked.Exchange(ref _synthAt, Environment.TickCount64);
         return true;
@@ -174,7 +241,7 @@ internal sealed class BridgeAudio : IDisposable
             var has = popped == HapticQueue.Pop.Sent;
             var nativeHaptics = has && _queue.LastFelt;
             if (next < now - period * 4) next = now + period;
-            if (RenderRumble())
+            if (RenderRumble(now, nativeHaptics))
             {
                 // Only into silence: the game's own haptics always win.
                 if (!has) { has = true; hasSpeaker = false; _rumbleHaptics.CopyTo(_sendHaptics, 0); }
@@ -198,6 +265,7 @@ internal sealed class BridgeAudio : IDisposable
             counter = (counter + 2) & 0xFF;
             if (_session.Write(packet))
             {
+                MeasurePacket();
                 Sent++;
                 if (nativeHaptics) _nativeAges.Add(HapticQueue.Ms(age));
             }

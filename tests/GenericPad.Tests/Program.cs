@@ -471,10 +471,13 @@ try
     var savedGames = new GameLibrary(libraryPath);
     Check(savedGames.Get("GEARS") is { Exe: "Gears", Learned: 1, Profile: 2 } && savedGames.Get("Other") is { Mode: 2 } && changes == 3 && savedGames.All[0].Exe == "Other",
         "Game library is saved, names match case-insensitively, unchanged updates are not written");
+    savedGames.Update("Gears", g => g with { CoverPath = "cover.png" });
+    Check(new GameLibrary(libraryPath).Get("Gears") is { CoverPath: "cover.png", Profile: 2, Learned: 1 },
+        "Choosing a game cover preserves the saved profile and detection");
     savedGames.Forget("Other");
     Check(new GameLibrary(libraryPath).All.Length == 1 && !savedGames.Contains("Other"), "A forgotten game is gone from the saved library");
 }
-finally { File.Delete(libraryPath); }
+finally { File.Delete(libraryPath); File.Delete(Path.ChangeExtension(libraryPath, ".bak.json")); }
 Check(GameTracker.ImagePath(Environment.ProcessId) is { } ownPath && ownPath.EndsWith("GenericPad.Tests.exe", StringComparison.OrdinalIgnoreCase) && File.Exists(ownPath),
     "Game tracker reads a process's executable path without opening it for full access");
 // Battery: the Bluetooth address, the idle clock and the battery byte.

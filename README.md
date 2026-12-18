@@ -50,6 +50,14 @@ USB *and* over Bluetooth.
 The interface is available in **English and Persian** (Status tab › Language; *Automatic* follows the
 Windows display language).
 
+## Using the 2.0 interface
+
+- Use the menu button to collapse the sidebar. The first button next to the window controls switches to a compact controller monitor.
+- **Accuracy** shows raw stick positions and the configured deadzone. **Gyroscope** estimates tilt from the accelerometer while gyro or DSU is active.
+- **Haptics** plots left and right peak levels. **Triggers** previews custom and weapon resistance. **Native mode** contains Bluetooth bridge settings.
+- In **Games**, select the initials on a card to choose a local PNG or JPEG. Right-click the cover to remove it. The app keeps its own copy, so the original can be moved or deleted.
+- **Status** plots app CPU usage, input loop rate and average processing time. The processing graph excludes transport and game latency.
+
 ## Features
 
 ![DualSense Studio controls tab with a live controller preview](site/assets/screen-controls-en.jpg)
@@ -153,7 +161,7 @@ dotnet run --project tests/GenericPad.Tests/GenericPad.Tests.csproj -c Release
 ### Releasing
 
 1. Bump `<Version>` in `src/GenericPad.App/GenericPad.App.csproj`.
-2. Push a matching tag, e.g. `git tag v1.7.0 && git push origin v1.7.0`.
+2. Push a matching tag, e.g. `git tag v2.0.0 && git push origin v2.0.0`.
 3. The *Release* workflow tests, builds and publishes the GitHub release with delta updates.
    For code signing, add repository secrets `SIGN_PFX_BASE64` (base64 of a .pfx) and `SIGN_PFX_PASSWORD`.
 

@@ -147,7 +147,7 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
         LastActivity: Volatile.Read(ref _lastActivity), PadPath: _input.Path,
         Source: _audio.GameHapticsActive ? FeedbackSource.GameHaptics : _audio.SynthActive ? FeedbackSource.ConvertedRumble
             : _plainRumble && Environment.TickCount64 - LastCommand < 15000 ? FeedbackSource.PlainRumble : FeedbackSource.Waiting,
-        NativeQueueDelay: _audio.NativeQueueDelay, Dropped: _audio.Dropped);
+        NativeQueueDelay: _audio.NativeQueueDelay, Dropped: _audio.Dropped, Peaks: _audio.Peaks);
 
     private int _battery = -1;
     private bool _charging;
@@ -378,7 +378,8 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
     }
 
     public void Audio(ReadOnlySpan<byte> pcm) => _audio.Feed(pcm);
-    public void AudioStopped() { _audio.Flush(); BridgeLog.Write("game audio stream stopped"); }
+    public void LinkClosed() { _audio.Flush(true); _plainRumble = false; }
+    public void AudioStopped() { _audio.Flush(false); BridgeLog.Write("game audio stream stopped"); }
 
     // ---------------------------------------------------------------- shared with the audio lane
     internal int NextSeq() => Interlocked.Increment(ref _seq) & 0xF;

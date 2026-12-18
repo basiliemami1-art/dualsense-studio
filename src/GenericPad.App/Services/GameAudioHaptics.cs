@@ -2,31 +2,144 @@ using System.Runtime.InteropServices;
 
 namespace GenericPad.App.Services;
 
-/// <summary>
-/// The low end of one game's own sound, captured with Windows' process loopback (Windows 10 2004 and
-/// later): only the game and the processes it started are heard, never a film, music or a browser.
-/// Haptics made from sound were removed in 1.4 because they made the pad shake for any audio; here the
-/// sound only adds texture while the game itself is commanding vibration (see <see cref="GameAudioGate"/>),
-/// so an explosion feels like its own rumble and silence in the game stays silent in the hands.
-///
-/// Read() is called from the haptic thread (MTA) and pulls whatever Windows has captured; it never blocks.
-/// </summary>
-internal sealed class GameAudioCapture : IDisposable
+/// <summary>A bounded, single-session buffer. No COM calls or filtering under the buffer lock.</summary>
+internal sealed class BassBuffer
 {
-    private const int Rate = 48000, MaxBuffered = Rate / 20; // keep at most 50 ms: older sound is dropped
+    private readonly float[] _ring = new float[48000 / 20];
+    private int _read, _count;
+
+    public void Clear() { lock (_ring) _count = _read = 0; }
+
+    public void Write(ReadOnlySpan<float> samples)
+    {
+        if (samples.Length > _ring.Length) samples = samples[^_ring.Length..];
+        lock (_ring)
+        {
+            var offset = (_read + _count) % _ring.Length;
+            var first = Math.Min(samples.Length, _ring.Length - offset);
+            samples[..first].CopyTo(_ring.AsSpan(offset));
+            samples[first..].CopyTo(_ring);
+            var overflow = Math.Max(0, _count + samples.Length - _ring.Length);
+            _read = (_read + overflow) % _ring.Length;
+            _count += samples.Length - overflow;
+        }
+    }
+
+    public void Read(Span<float> output)
+    {
+        lock (_ring)
+        {
+            var take = Math.Min(output.Length, _count);
+            var first = Math.Min(take, _ring.Length - _read);
+            output[..(output.Length - take)].Clear();
+            _ring.AsSpan(_read, first).CopyTo(output[(output.Length - take)..]);
+            _ring.AsSpan(0, take - first).CopyTo(output[(output.Length - take + first)..]);
+            _read = (_read + take) % _ring.Length;
+            _count -= take;
+        }
+    }
+}
+
+internal interface IGameCapture : IDisposable
+{
+    WaitHandle Available { get; }
+    void Pull(BassBuffer buffer);
+}
+
+/// <summary>Owns WASAPI on a separate MTA thread. A process change immediately detaches the old buffer.</summary>
+internal sealed class GameAudioWorker : IDisposable
+{
+    private readonly AutoResetEvent _changed = new(false);
+    private readonly Thread _thread;
+    private readonly Action<string> _report;
+    private readonly Func<uint, IGameCapture> _open;
+    private sealed record Request(uint Pid, BassBuffer Buffer);
+    private volatile Request? _requested, _active;
+    private volatile bool _stop;
+
+    public GameAudioWorker(Action<string> report, Func<uint, IGameCapture>? open = null)
+    {
+        _report = report;
+        _open = open ?? (pid => new GameAudioCapture(pid));
+        _thread = new Thread(Run) { IsBackground = true, Name = "Game audio capture" };
+        _thread.SetApartmentState(ApartmentState.MTA);
+        _thread.Start();
+    }
+
+    // Only the haptic thread changes the request or consumes the returned buffer.
+    public BassBuffer? Select(uint pid)
+    {
+        if ((_requested?.Pid ?? 0) != pid)
+        {
+            _requested = pid == 0 ? null : new Request(pid, new BassBuffer());
+            _changed.Set();
+        }
+        var current = _active;
+        return ReferenceEquals(current, _requested) ? current?.Buffer : null;
+    }
+
+    private void Run()
+    {
+        // A capture that keeps failing is retried every 5 s, but reported once per game.
+        Request? reported = null;
+        while (!_stop)
+        {
+            // Consume notifications before taking the snapshot so an activation failure backs off
+            // even when a request arrived before this worker started waiting.
+            _changed.WaitOne(0);
+            var request = _requested;
+            if (_stop) break;
+            if (request == null) { _changed.WaitOne(); continue; }
+            try
+            {
+                using var capture = _open(request.Pid);
+                if (_stop || !ReferenceEquals(request, _requested)) continue;
+                WaitHandle[] signals = [_changed, capture.Available];
+                _active = request;
+                _report("بافت صدای بازی فعال شد: صدای بم خود بازی فقط هنگام لرزش به هپتیک اضافه می‌شود.");
+                while (!_stop && ReferenceEquals(request, _requested))
+                    if (WaitHandle.WaitAny(signals) == 1) capture.Pull(request.Buffer);
+            }
+            catch (Exception ex)
+            {
+                _active = null;
+                if (_stop || !ReferenceEquals(request, _requested)) continue;
+                if (!ReferenceEquals(reported, request))
+                {
+                    reported = request;
+                    AppLog.Error("Game audio capture", ex);
+                    _report($"ضبط صدای بازی ممکن نشد: {ex.Message}");
+                }
+                request.Buffer.Clear();
+                _changed.WaitOne(5000);
+            }
+            finally { _active = null; }
+        }
+    }
+
+    public void Dispose()
+    {
+        _stop = true;
+        _changed.Set();
+        if (_thread.Join(3500)) _changed.Dispose();
+        else AppLog.Warn("Capture did not stop in time.");
+    }
+}
+
+internal sealed class GameAudioCapture : IGameCapture
+{
+    private const int Rate = 48000;
+    public WaitHandle Available => _event;
     private readonly Wasapi.IAudioClient _client;
     private readonly IAudioCaptureClient _capture;
     private readonly AutoResetEvent _event = new(false);
-    private readonly float[] _ring = new float[Rate];
-    private int _read, _count;
     private float[] _scratch = new float[2048];
     private readonly Biquad _lowPass = Biquad.LowPass(120, Rate), _dcBlock = Biquad.HighPass(25, Rate);
-    public uint ProcessId { get; }
 
     public GameAudioCapture(uint processId)
     {
-        ProcessId = processId;
-        _client = ProcessLoopback.Activate(processId);
+        try { _client = ProcessLoopback.Activate(processId); }
+        catch { _event.Dispose(); throw; }
         try
         {
             var format = new Wasapi.WaveFormat
@@ -39,29 +152,13 @@ internal sealed class GameAudioCapture : IDisposable
             _capture = Wasapi.Service<IAudioCaptureClient>(_client);
             HapticAudio.Check(_client.Start());
         }
-        catch { HapticAudio.Release(_client); _event.Dispose(); throw; }
+        catch { if (_capture != null) HapticAudio.Release(_capture); HapticAudio.Release(_client); _event.Dispose(); throw; }
     }
 
-    /// <summary>Fills <paramref name="output"/> with the newest bass (mono, 48 kHz); zeros where nothing was captured.</summary>
-    public void Read(Span<float> output)
+    public void Pull(BassBuffer buffer)
     {
-        Pull();
-        var take = Math.Min(output.Length, _count);
-        // Too much waiting means we fell behind; play the newest sound, not old sound.
-        if (_count - take > MaxBuffered) { var drop = _count - take - MaxBuffered; _read = (_read + drop) % _ring.Length; _count -= drop; }
-        output.Clear();
-        var start = output.Length - take;
-        for (var i = 0; i < take; i++)
-        {
-            output[start + i] = _ring[_read];
-            _read = (_read + 1) % _ring.Length;
-        }
-        _count -= take;
-    }
-
-    private void Pull()
-    {
-        while (true)
+        // Return regularly to the request loop even if the producer never falls silent.
+        for (var packets = 0; packets < 32; packets++)
         {
             HapticAudio.Check(_capture.GetNextPacketSize(out var packet));
             if (packet == 0) return;
@@ -70,19 +167,17 @@ internal sealed class GameAudioCapture : IDisposable
             {
                 const uint Silent = 0x2;
                 var silent = (flags & Silent) != 0;
+                if (_scratch.Length < frames * 2) _scratch = new float[frames * 2];
                 if (!silent)
                 {
-                    if (_scratch.Length < frames * 2) _scratch = new float[frames * 2];
                     Marshal.Copy(data, _scratch, 0, (int)frames * 2);
                 }
                 for (var i = 0; i < frames; i++)
                 {
                     var mono = silent ? 0f : (_scratch[i * 2] + _scratch[i * 2 + 1]) * .5f;
-                    var bass = _lowPass.Next(_dcBlock.Next(mono));
-                    if (_count == _ring.Length) { _read = (_read + 1) % _ring.Length; _count--; }
-                    _ring[(_read + _count) % _ring.Length] = bass;
-                    _count++;
+                    _scratch[i] = _lowPass.Next(_dcBlock.Next(mono));
                 }
+                buffer.Write(_scratch.AsSpan(0, (int)frames));
             }
             finally { HapticAudio.Check(_capture.ReleaseBuffer(frames)); }
         }
@@ -113,6 +208,7 @@ internal sealed class GameAudioGate
     private const float Open = .0042f, Close = .00014f; // per sample at 48 kHz
     private float _gate;
     public float Level => _gate;
+    public void Reset() => _gate = 0;
 
     public void Apply(ReadOnlySpan<float> bass, float rumble, float gain, Span<float> left, Span<float> right)
     {

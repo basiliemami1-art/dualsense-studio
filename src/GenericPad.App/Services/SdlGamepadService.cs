@@ -58,9 +58,16 @@ public sealed class SdlGamepadService : IDisposable
             RefreshDevices();
         }
         if (!IsConnected) return false;
-        state.LeftX = Axis(SDL_GetGamepadAxis(_gamepad, 0)); state.LeftY = -Axis(SDL_GetGamepadAxis(_gamepad, 1));
-        state.RightX = Axis(SDL_GetGamepadAxis(_gamepad, 2)); state.RightY = -Axis(SDL_GetGamepadAxis(_gamepad, 3));
-        state.LeftTrigger = Trigger(SDL_GetGamepadAxis(_gamepad, 4)); state.RightTrigger = Trigger(SDL_GetGamepadAxis(_gamepad, 5));
+        ReadPad(_gamepad, state);
+        return true;
+    }
+
+    private static void ReadPad(nint pad, PadState state)
+    {
+        bool Button(int index) => SDL_GetGamepadButton(pad, index);
+        state.LeftX = Axis(SDL_GetGamepadAxis(pad, 0)); state.LeftY = -Axis(SDL_GetGamepadAxis(pad, 1));
+        state.RightX = Axis(SDL_GetGamepadAxis(pad, 2)); state.RightY = -Axis(SDL_GetGamepadAxis(pad, 3));
+        state.LeftTrigger = Trigger(SDL_GetGamepadAxis(pad, 4)); state.RightTrigger = Trigger(SDL_GetGamepadAxis(pad, 5));
         state.A = Button(0); state.B = Button(1); state.X = Button(2); state.Y = Button(3);
         state.Back = Button(4); state.Guide = Button(5); state.Start = Button(6);
         state.LeftThumb = Button(7); state.RightThumb = Button(8);
@@ -69,7 +76,52 @@ public sealed class SdlGamepadService : IDisposable
         state.Touchpad = Button(20);
         state.Mic = Button(15);
         state.RightBack = Button(16); state.LeftBack = Button(17); state.RightFn = Button(18); state.LeftFn = Button(19);
-        return true;
+    }
+
+    // A second player uses the main profile and an independent ViGEm output, never the primary HD lane.
+    private readonly VirtualPadService _playerTwo = new();
+    private readonly RumbleMixer _secondRumble = new();
+    private readonly PadState _secondState = new();
+    private nint _second;
+    private uint _secondId;
+    private long _secondScan, _secondRetry;
+    public bool SecondConnected => _second != 0 && _playerTwo.IsConnected;
+    public SdlGamepadService() => _playerTwo.RumbleFeedback += _secondRumble.Receive;
+
+    private bool RumbleSecond(ushort low, ushort high, uint duration) =>
+        _second != 0 && SDL_RumbleGamepad(_second, low, high, duration);
+
+    public void CloseSecond()
+    {
+        if (_second == 0) return;
+        _playerTwo.Dispose();
+        _secondRumble.Reset((_, _, _) => RumbleSecond(0,0,0));
+        SDL_CloseGamepad(_second);
+        _second = 0;
+        _secondRetry = _secondScan = 0;
+    }
+
+    private Func<ushort, ushort, uint, bool>? _secondSend;
+    public void UpdateSecond(AppSettings config, InputProcessor processor, bool allow, long now)
+    {
+        if (!config.MultiPad || !allow || config.NativeHapticsPassthrough) { CloseSecond(); return; }
+        if (_second != 0 && (_secondId == SelectedId || !SDL_GamepadConnected(_second))) CloseSecond();
+        if (_second == 0)
+        {
+            if (now < _secondScan) return;
+            _secondScan = now + 600;
+            var id = Devices.Find(d => d.Id != SelectedId).Id;
+            if (id == 0 || (_second = SDL_OpenGamepad(id)) == 0) return;
+            _secondId = id;
+        }
+        _playerTwo.Kind = (VirtualPadKind)Math.Clamp(config.VirtualPadType,0,1);
+        if (!_playerTwo.IsConnected && now >= _secondRetry) { _secondRetry = now + 5000; _playerTwo.TryConnect(); }
+        _secondState.Reset();
+        ReadPad(_second, _secondState);
+        processor.Process(_secondState);
+        if (config.TouchpadAsBack) _secondState.Back |= _secondState.Touchpad;
+        _playerTwo.Update(_secondState);
+        _secondRumble.Tick(now, config, _playerTwo.IsConnected, _secondSend ??= RumbleSecond);
     }
 
     public void RefreshDevices()
@@ -99,6 +151,7 @@ public sealed class SdlGamepadService : IDisposable
     {
         if (!_initialized || !Devices.Any(d => d.Id == id)) return false;
         if (SelectedId == id && IsConnected) return true;
+        CloseSecond();
         var pad = SDL_OpenGamepad(id);
         if (pad == 0) { LastError = Error(); return false; }
         CloseDevice();
@@ -225,6 +278,7 @@ public sealed class SdlGamepadService : IDisposable
 
     public void Dispose()
     {
+        CloseSecond();
         CloseDevice();
         if (_initialized) SDL_Quit();
         _initialized = false;
@@ -232,7 +286,6 @@ public sealed class SdlGamepadService : IDisposable
     }
 
     private const int SensorAccel = 1, SensorGyro = 2;
-    private bool Button(int button) => SDL_GetGamepadButton(_gamepad, button);
     private static double Axis(short value) => value >= 0 ? value / 32767d : value / 32768d;
     private static double Trigger(short value) => Math.Clamp(value / 32767d, 0, 1);
     private static string Error() => Marshal.PtrToStringUTF8(SDL_GetError()) ?? "SDL error";

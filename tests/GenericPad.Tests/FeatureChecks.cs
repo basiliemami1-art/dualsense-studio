@@ -4,19 +4,94 @@ using GenericPad.App.Models;
 using GenericPad.App.Services;
 using Nefarius.ViGEm.Client.Targets.DualShock4;
 
-/// <summary>Checks for the 1.7 features: timed rumble, rich synth, trigger effects, DSU, localization, settings backup.</summary>
+/// <summary>Checks for the 1.7 and 1.8 features: timed rumble, rich synth, trigger effects, DSU, localization, settings backup.</summary>
 internal static class FeatureChecks
 {
     public static void Run(Action<bool, string> check)
     {
+        StudioChecks.Run(check);
         Timeline(check);
+        BridgeTiming(check);
+        AudioWorker(check);
+        check(new EngineStatus(OutputKind: VirtualPadKind.DualShock4).OutputName == "DualShock 4"
+            && new EngineStatus().OutputName == "Xbox 360"
+            && new EngineStatus(Native: true, Bridge: new(BridgeState.Running)) is { BluetoothNative: true, OutputName: "DualSense" },
+            "Output status follows the selected emulation and native Bluetooth bridge");
         Synth(check);
         Triggers(check);
+        check(new TriggerZone(9, 0, 15).Normalized(true) == new TriggerZone(7, 8, 8)
+            && new TriggerZone(8, 3, 0).Normalized(false) == new TriggerZone(8, 8, 1),
+            "Trigger preview and HID share force, weapon and resistance limits");
         Dsu(check);
         Localization(check);
         Settings(check);
         Catalog(check);
         Misc(check);
+    }
+
+    private static void BridgeTiming(Action<bool, string> check)
+    {
+        var rumble = new BridgeRumble();
+        var output = new byte[Ds5Bluetooth.HapticBytes];
+        var now = Stopwatch.GetTimestamp();
+        var ms = Stopwatch.Frequency / 1000;
+        rumble.Push(255, 0, now - 15 * ms);
+        rumble.Push(0, 0, now - 10 * ms);
+        check(rumble.Render(now, false, null, output) && output.Take(24).All(b => b == 0) && output.Skip(60).Any(b => b != 0),
+            "Bluetooth bridge preserves a 5 ms pulse and its leading silence");
+        rumble.Push(0, 255, now);
+        check(!rumble.Render(now + 21 * ms, true, null, output) && !rumble.Render(now + 42 * ms, false, null, output),
+            "Native takeover clears synthesized pulses and filter history");
+
+        // A Studio patch shapes the bridge's converted rumble too, and its release outlives the motor stop.
+        var studio = new BridgeRumble();
+        var patch = new GenericPad.App.Models.StudioPatch(true, Release: 300);
+        studio.Push(255, 255, now - 15 * ms);
+        studio.Push(0, 0, now - 5 * ms);
+        check(studio.Render(now, false, patch, output) && studio.Render(now + 21 * ms, false, patch, output) && output.Any(b => b != 0),
+            "Bluetooth bridge plays the Studio patch, including its release tail");
+    }
+
+    private sealed class FakeCapture : IGameCapture
+    {
+        private readonly AutoResetEvent _signal = new(true);
+        public WaitHandle Available => _signal;
+        public void Pull(BassBuffer buffer) => buffer.Write([.5f]);
+        public void Dispose() => _signal.Dispose();
+    }
+
+    private static void AudioWorker(Action<bool, string> check)
+    {
+        var buffer = new BassBuffer();
+        buffer.Write(Enumerable.Range(0, 2500).Select(i => (float)i).ToArray());
+        var samples = new float[2400];
+        buffer.Read(samples);
+        check(samples[0] == 100 && samples[^1] == 2499, "Audio buffer retains only the most recent 50 ms");
+        buffer.Write([1, 2]);
+        buffer.Read(samples);
+        check(samples[^2] == 1 && samples[^1] == 2 && samples[..^2].All(v => v == 0), "Audio underrun pads with silence");
+
+        using var started = new ManualResetEventSlim();
+        using var resume = new ManualResetEventSlim();
+        using var worker = new GameAudioWorker(_ => { }, pid =>
+        {
+            if (pid == 1) { started.Set(); resume.Wait(3000); }
+            return new FakeCapture();
+        });
+        worker.Select(1);
+        var opening = started.Wait(2000);
+        var switched = worker.Select(2);
+        resume.Set();
+        check(opening && switched == null && SpinWait.SpinUntil(() => worker.Select(2) != null, 2000),
+            "A slow activation leaves the render thread free and switching games discards the stale result");
+        check(SpinWait.SpinUntil(() =>
+        {
+            var active = worker.Select(2);
+            if (active == null) return false;
+            active.Read(samples);
+            return samples[^1] == .5f;
+        }, 2000), "Capture events deliver the selected process to the render buffer");
+        check(worker.Select(0) == null, "Disabling game audio detaches the buffer immediately");
     }
 
     private static float Peak(ReadOnlySpan<float> samples)

@@ -9,10 +9,10 @@ namespace GenericPad.App.Services;
 /// </summary>
 public sealed record NativeMapping(int LeftBack = 0, int RightBack = 0, bool InvertLeftY = false, bool InvertRightY = false,
     bool SwapSticks = false, bool SwapTriggers = false, bool Shape = false, double Deadzone = .12, double Sensitivity = 1,
-    int Curve = 0, double TriggerThreshold = .05, bool HideMute = true)
+    int Curve = 0, double TriggerThreshold = .05, bool HideMute = true, double Power = 0)
 {
     public static NativeMapping From(AppSettings s) => new(s.LeftBackButton, s.RightBackButton, s.InvertLeftY, s.InvertRightY,
-        s.SwapSticks, s.SwapTriggers, s.NativeStickShaping, s.Deadzone, s.Sensitivity, s.ProfileIndex, s.TriggerThreshold, s.MuteButtonMic);
+        s.SwapSticks, s.SwapTriggers, s.NativeStickShaping, s.Deadzone, s.Sensitivity, s.ProfileIndex, s.TriggerThreshold, s.MuteButtonMic, s.CurvePower);
 }
 
 /// <summary>A short press of the mute button on its own, as opposed to holding it as the profile modifier.</summary>
@@ -87,6 +87,7 @@ public sealed class NativeInputMapper
     {
         _processor.Deadzone = m.Deadzone; _processor.Sensitivity = m.Sensitivity; _processor.TriggerThreshold = m.TriggerThreshold;
         _processor.ApplyProfile(m.Curve, false);
+        if (m.Power is >= .4 and <= 3) _processor.ResponseCurve = m.Power;
         _shape.LeftX = Axis(usb[1]); _shape.LeftY = Axis(usb[2]); _shape.RightX = Axis(usb[3]); _shape.RightY = Axis(usb[4]);
         _shape.LeftTrigger = usb[5] / 255d; _shape.RightTrigger = usb[6] / 255d;
         _processor.Process(_shape);

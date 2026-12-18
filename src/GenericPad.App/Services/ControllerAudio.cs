@@ -1,3 +1,4 @@
+using GenericPad.App.Models;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 
@@ -5,7 +6,7 @@ namespace GenericPad.App.Services;
 
 /// <param name="GameAudio">Mix the game's own bass in while it commands vibration (process loopback).</param>
 public sealed record ControllerAudioOptions(bool HdHaptics = true, HapticStyle Style = HapticStyle.Rich,
-    double LowHz = RumbleSynth.DefaultLowHz, double HighHz = RumbleSynth.DefaultHighHz, bool GameAudio = false, float GameAudioGain = 1);
+    double LowHz = RumbleSynth.DefaultLowHz, double HighHz = RumbleSynth.DefaultHighHz, bool GameAudio = false, float GameAudioGain = 1, StudioPatch? Studio = null);
 public sealed record ControllerAudioTarget(bool Bluetooth, string HidPath = "", string UsbEndpointId = "");
 public sealed record ControllerAudioStatus(string Transport = "", bool Ready = false, bool Streaming = false, double PacketsPerSecond = 0,
     long WriteErrors = 0, float PeakLeft = 0, float PeakRight = 0, string Error = "", int SweepHz = 0, bool GameAudio = false);
@@ -32,9 +33,34 @@ public sealed class ControllerAudio : IDisposable
     private volatile bool _ready;
     private ControllerAudioOptions _options = new();
     private ControllerAudioTarget? _target;
-    private readonly RumbleTimeline _timeline = new();
+    // Detach pending tests and motor levels together. The render thread owns its DSP history.
+    internal sealed class Session
+    {
+        public readonly RumbleTimeline Timeline = new();
+        public Preview? Request;
+        public readonly StudioVoice Voice = new();
+        public Clip? Recording;
+    }
+    internal sealed class Clip
+    {
+        public readonly float[] Left = new float[48000 * 6], Right = new float[48000 * 6];
+        public volatile int Length;
+        public void Append(ReadOnlySpan<float> l, ReadOnlySpan<float> r)
+        {
+            var n = Math.Min(l.Length, Left.Length - Length);
+            l[..n].CopyTo(Left.AsSpan(Length)); r[..n].CopyTo(Right.AsSpan(Length));
+            Length += n;
+        }
+    }
+    internal sealed record Preview(int Kind, StudioPatch? Patch = null, Clip? Data = null);
+    internal StudioMonitor Monitor { get; } = new();
+    internal void PreviewPatch(StudioPatch patch) => Interlocked.Exchange(ref Volatile.Read(ref _session).Request, new(3, patch.Safe()));
+    internal bool IsRecording => Volatile.Read(ref _session).Recording != null;
+    internal void Record(Clip? clip) => Interlocked.Exchange(ref Volatile.Read(ref _session).Recording, clip);
+    internal void Replay(Clip clip) => Interlocked.Exchange(ref Volatile.Read(ref _session).Request, new(4, Data: clip));
+    private Session _session = new();
+    public void Cancel() => Interlocked.Exchange(ref _session, new Session());
     private ControllerAudioStatus _status = new();
-    private int _testRequest;
     private uint _gameProcess;
 
     public ControllerAudio()
@@ -51,7 +77,7 @@ public sealed class ControllerAudio : IDisposable
     public void Configure(ControllerAudioOptions options) => Volatile.Write(ref _options, options);
     public void SetTarget(ControllerAudioTarget? target) { Volatile.Write(ref _target, target); _wake.Set(); }
     /// <summary>1: haptic test pattern, 2: frequency sweep, 10 + n: n short ticks (profile switch).</summary>
-    public void PlayTest(int kind) => Interlocked.Exchange(ref _testRequest, kind);
+    public void PlayTest(int kind) => Interlocked.Exchange(ref Volatile.Read(ref _session).Request, new Preview(kind));
     /// <summary>The game whose own sound may add texture (0: none).</summary>
     public void SetGameProcess(uint processId) => Volatile.Write(ref _gameProcess, processId);
 
@@ -60,12 +86,14 @@ public sealed class ControllerAudio : IDisposable
 
     /// <summary>A rumble command with the moment the game sent it (Stopwatch ticks); it lands at that point of the waveform.</summary>
     public void PushRumble(ushort low, ushort high, uint durationMs, long at) =>
-        _timeline.Push(low / 65535f, high / 65535f, low == 0 && high == 0 ? 0 : at + durationMs * Stopwatch.Frequency / 1000, at);
+        Volatile.Read(ref _session).Timeline.Push(low / 65535f, high / 65535f, low == 0 && high == 0 ? 0 : at + durationMs * Stopwatch.Frequency / 1000, at);
 
     private void Run()
     {
         var mmcss = InputClock.Prioritize("Pro Audio");
         using var clock = new InputClock();
+        Preview? preview = null;
+        var session = Volatile.Read(ref _session);
         var synth = new RumbleSynth();
         var decimator = new HapticDecimator();
         HidOutput? hid = null;
@@ -85,28 +113,18 @@ public sealed class ControllerAudio : IDisposable
         float peakL = 0, peakR = 0;
         var bass = new float[MaxUsbChunk];
         var gate = new GameAudioGate();
-        GameAudioCapture? capture = null;
-        long nextCaptureTry = 0;
+        using var worker = new GameAudioWorker(_messages.Enqueue);
+        BassBuffer? capture = null;
         var sweepHz = 0;
 
         void Report(string message) { if (message != error) { error = message; _messages.Enqueue(message); } }
 
-        // The game's own sound: opened for the game in front while the option is on, retried every 5 s.
-        void UpdateCapture(ControllerAudioOptions options)
-        {
-            var pid = options.GameAudio && options.HdHaptics ? Volatile.Read(ref _gameProcess) : 0;
-            if (capture != null && capture.ProcessId == pid) return;
-            capture?.Dispose(); capture = null;
-            if (pid == 0 || Environment.TickCount64 < nextCaptureTry) return;
-            nextCaptureTry = Environment.TickCount64 + 5000;
-            try { capture = new GameAudioCapture(pid); _messages.Enqueue("بافت صدای بازی فعال شد: صدای بم خود بازی فقط هنگام لرزش به هپتیک اضافه می‌شود."); }
-            catch (Exception ex) { AppLog.Error("Game audio capture", ex); Report($"ضبط صدای بازی ممکن نشد: {ex.Message}"); }
-        }
         void CloseTransport()
         {
             if (hid != null) Report("ارسال هپتیک بلوتوث متوقف شد.");
             hid?.Dispose(); usb?.Dispose(); hid = null; usb = null;
             laneOpen = false; decimator.Reset(); failures = 0;
+            Cancel();
         }
 
         // Renders `frames` of the game's current vibration (plus a requested test) into left/right.
@@ -114,28 +132,54 @@ public sealed class ControllerAudio : IDisposable
         {
             var l = left.AsSpan(0, frames); var r = right.AsSpan(0, frames);
             l.Clear(); r.Clear();
+            var active = Volatile.Read(ref _session);
+            if (active != session)
+            {
+                session = active;
+                preview = null;
+                testKind = testFrame = sweepHz = 0;
+                peakL = peakR = 0;
+                synth.Reset(); gate.Reset(); decimator.Reset();
+            }
             if (options.HdHaptics)
             {
+                if (synth.Patch?.Enabled != options.Studio?.Enabled) synth.Reset();
+                synth.Patch = options.Studio;
                 synth.Style = options.Style;
                 synth.LowHz = Math.Clamp(options.LowHz, 20, 400);
                 synth.HighHz = Math.Clamp(options.HighHz, 20, 400);
-                _timeline.Render(synth, l, r, Stopwatch.GetTimestamp(), TicksPerFrame);
+                session.Timeline.Render(synth, l, r, Stopwatch.GetTimestamp(), TicksPerFrame);
                 if (capture != null)
                 {
-                    try
-                    {
-                        var b = bass.AsSpan(0, frames);
-                        capture.Read(b);
-                        gate.Apply(b, _timeline.Level, Math.Clamp(options.GameAudioGain, 0, 3) * 2, l, r);
-                    }
-                    catch (Exception ex) { AppLog.Error("Game audio read", ex); capture.Dispose(); capture = null; }
+                    var b = bass.AsSpan(0, frames);
+                    capture.Read(b);
+                    gate.Apply(b, session.Timeline.Level, Math.Clamp(options.GameAudioGain, 0, 3) * 2, l, r);
                 }
             }
-            else _timeline.Clear();
-            var request = Interlocked.Exchange(ref _testRequest, 0);
-            if (request != 0) { testKind = request; testFrame = 0; }
+            else session.Timeline.Clear();
+            if (Interlocked.Exchange(ref session.Request, null) is { } request)
+            {
+                preview = request; testKind = request.Kind; testFrame = 0;
+                session.Voice.Reset();
+            }
             sweepHz = 0;
-            if (testKind != 0)
+            var replaying = testKind == 4;
+            if (testKind == 4 && preview?.Data is { } clip)
+            {
+                int take = Math.Min(frames, clip.Length - testFrame);
+                clip.Left.AsSpan(testFrame, take).CopyTo(l);
+                clip.Right.AsSpan(testFrame, take).CopyTo(r);
+                if ((testFrame += take) >= clip.Length) { testKind = 0; preview = null; }
+            }
+            else if (testKind == 3 && preview?.Patch is { } patch)
+            {
+                int held = Math.Clamp((patch.Attack + patch.Decay + patch.Hold) * 48 - testFrame, 0, frames);
+                l.Clear(); r.Clear();
+                session.Voice.Render(patch, 1, 1, l[..held], r[..held]);
+                session.Voice.Render(patch, 0, 0, l[held..], r[held..]);
+                if ((testFrame += frames) >= (patch.Attack + patch.Decay + patch.Hold + patch.Release) * 48) testKind = 0;
+            }
+            else if (testKind != 0)
             {
                 var length = testKind switch { 1 => HapticPatterns.HapticTestFrames, 2 => HapticPatterns.SweepFrames, _ => HapticPatterns.TickFrames(testKind - 10) };
                 if (testKind == 2) sweepHz = HapticPatterns.SweepFrequency(testFrame);
@@ -151,10 +195,13 @@ public sealed class ControllerAudio : IDisposable
             for (var i = 0; i < frames; i++)
             {
                 // Gentle saturation instead of hard clipping when a test overlaps game vibration.
-                l[i] = SoftClip(l[i]); r[i] = SoftClip(r[i]);
+                if (!replaying) { l[i] = SoftClip(l[i]); r[i] = SoftClip(r[i]); }
                 haptic = Math.Max(haptic, Math.Max(Math.Abs(l[i]), Math.Abs(r[i])));
                 peakL = Math.Max(peakL, Math.Abs(l[i])); peakR = Math.Max(peakR, Math.Abs(r[i]));
             }
+            if (session != Volatile.Read(ref _session)) { l.Clear(); r.Clear(); return false; }
+            Monitor.Feed(l, r);
+            if (!replaying) Volatile.Read(ref session.Recording)?.Append(l, r);
             return haptic >= 1 / 254f;
         }
 
@@ -165,7 +212,10 @@ public sealed class ControllerAudio : IDisposable
                 var options = Volatile.Read(ref _options);
                 var target = Volatile.Read(ref _target);
                 var now = Environment.TickCount64;
-                UpdateCapture(options);
+                var pid = target != null && options.GameAudio && options.HdHaptics ? Volatile.Read(ref _gameProcess) : 0;
+                var current = worker.Select(pid);
+                if (current != capture) gate.Reset();
+                capture = current;
                 if (!Equals(target, opened) || (target != null && hid == null && usb == null && now >= nextOpen))
                 {
                     if (!Equals(target, opened)) { CloseTransport(); opened = target; error = ""; }
@@ -251,7 +301,6 @@ public sealed class ControllerAudio : IDisposable
         {
             _ready = false;
             CloseTransport();
-            capture?.Dispose();
             InputClock.Restore(mmcss);
         }
     }
@@ -263,7 +312,7 @@ public sealed class ControllerAudio : IDisposable
     {
         _stop = true;
         _wake.Set();
-        _thread.Join();
-        _wake.Dispose();
+        if (_thread.Join(4200)) _wake.Dispose();
+        else AppLog.Warn("Audio did not stop in time.");
     }
 }

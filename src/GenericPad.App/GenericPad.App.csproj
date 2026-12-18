@@ -7,7 +7,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>GenericPad</AssemblyName>
     <RootNamespace>GenericPad.App</RootNamespace>
-    <Version>1.7.0</Version>
+    <Version>2.0.0</Version>
     <ApplicationIcon>Assets\genericpad.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
@@ -40,6 +40,7 @@
     <EmbeddedResource Include="Data\games.json" LogicalName="GenericPad.App.Data.games.json" />
     <Resource Include="Assets\genericpad-icon-app.png" />
     <Resource Include="Assets\dualsense-studio-render.png" />
+    <Resource Include="Assets\Vazirmatn-*.ttf" />
     <Resource Include="Assets\genericpad.ico" />
     <Content Include="runtimes\win-x64\native\SDL3.dll" Link="SDL3.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="runtimes\win-x64\native\SDL3-LICENSE.txt" Link="SDL3-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

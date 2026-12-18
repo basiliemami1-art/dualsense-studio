@@ -11,11 +11,12 @@ internal static class UsbIpChecks
     {
         public readonly List<byte[]> Outputs = [];
         public int AudioBytes;
-        public int Stops;
+        public int Stops, Disconnects;
         public byte[]? GetFeature(byte id) => id == 0x05 ? [0x05, .. Enumerable.Range(1, 40).Select(i => (byte)i)] : null;
         public void Output(ReadOnlySpan<byte> report) { lock (Outputs) Outputs.Add(report.ToArray()); }
         public void Audio(ReadOnlySpan<byte> pcm) => Interlocked.Add(ref AudioBytes, pcm.Length);
         public void AudioStopped() => Interlocked.Increment(ref Stops);
+        public void LinkClosed() { Interlocked.Increment(ref Disconnects); AudioStopped(); }
         public int MicOpens, MicCloses;
         public void MicrophoneOpened(bool open) { if (open) Interlocked.Increment(ref MicOpens); else Interlocked.Increment(ref MicCloses); }
         public void ReadMicrophone(Span<byte> pcm) => pcm.Fill(0x11);
@@ -195,7 +196,21 @@ internal static class UsbIpChecks
         check(pad.MicOpens == 1 && pad.MicCloses == 1, "Opening and closing the microphone stream is passed on once each");
         client.Send(0, 0, Setup(0x01, 11, 0, 1, 0));
         client.Receive(false, 0);
-        check(pad.Stops == 1, "Closing the speaker stream flushes the Bluetooth audio lane");
+        check(pad.Stops == 1 && pad.Disconnects == 0, "Closing the speaker stream flushes the Bluetooth audio lane");
+        // Disconnect while both endpoint clocks still have work queued.
+        for (var i = 0; i < 8; i++)
+            client.Send(0, 1, data: new byte[3840], iso: Enumerable.Repeat(384, 10).ToArray());
+        tcp.Close();
+        check(SpinWait.SpinUntil(() => !server.Imported, 2500) && pad.Stops >= 2 && pad.Disconnects == 1,
+            "Disconnect flushes pending isochronous transfers before the device is available again");
+        using var next = new TcpClient("127.0.0.1", port);
+        var reopened = next.GetStream();
+        reopened.ReadTimeout = 2500;
+        reopened.Write([0x01, 0x11, 0x80, 0x03, 0, 0, 0, 0, .. Encoding.ASCII.GetBytes("1-1"), .. new byte[29]]);
+        reopened.ReadExactly(import);
+        var resumed = new Client(reopened);
+        resumed.Send(0, 1, data: new byte[3840], iso: Enumerable.Repeat(384, 10).ToArray());
+        check(resumed.Receive(false, 3840).Status == 0, "Audio resumes after re-import with pending packets discarded");
     }
 
     private static bool ValidConfiguration(byte[] c)

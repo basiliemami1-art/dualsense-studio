@@ -3,6 +3,12 @@ namespace GenericPad.App.Services;
 /// <summary>One trigger's resistance zone: start and end in tenths of its travel (0-9), force 1-8.</summary>
 public readonly record struct TriggerZone(int Start, int End, int Force)
 {
+    public TriggerZone Normalized(bool weapon)
+    {
+        var start = weapon ? Math.Clamp(Start, 2, 7) : Math.Clamp(Start, 0, 9);
+        return new(start, weapon ? Math.Clamp(End, start + 1, 8) : Math.Clamp(End, start, 9), Math.Clamp(Force, 1, 8));
+    }
+
     public static (TriggerZone Left, TriggerZone Right) From(GenericPad.App.Models.AppSettings s) =>
         (new(s.L2ResistStart, s.L2ResistEnd, s.L2ResistForce), new(s.R2ResistStart, s.R2ResistEnd, s.R2ResistForce));
 }
@@ -47,9 +53,8 @@ public static class DualSenseEffects
     internal static void Zone(Span<byte> effect, TriggerZone z)
     {
         effect.Clear();
-        var start = Math.Clamp(z.Start, 0, 9);
-        var end = Math.Clamp(z.End, start, 9);
-        var force = (uint)(Math.Clamp(z.Force, 1, 8) - 1);
+        var (start, end, level) = z.Normalized(false);
+        var force = (uint)(level - 1);
         uint active = 0, forces = 0;
         for (var i = start; i <= end; i++) { active |= 1u << i; forces |= force << (3 * i); }
         effect[0] = 0x21;
@@ -65,12 +70,11 @@ public static class DualSenseEffects
     internal static void Weapon(Span<byte> effect, TriggerZone z)
     {
         effect.Clear();
-        var start = Math.Clamp(z.Start, 2, 7);
-        var end = Math.Clamp(z.End, start + 1, 8);
+        var (start, end, level) = z.Normalized(true);
         var zones = (ushort)((1 << start) | (1 << end));
         effect[0] = 0x25;
         effect[1] = (byte)zones; effect[2] = (byte)(zones >> 8);
-        effect[3] = (byte)(Math.Clamp(z.Force, 1, 8) - 1);
+        effect[3] = (byte)(level - 1);
     }
 
     /// <summary>

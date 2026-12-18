@@ -276,12 +276,19 @@ public sealed class RumbleSynth
     private float _low, _high, _lowTarget, _highTarget, _click, _clickBalance = .5f, _grit;
     private uint _noise = 0x9E3779B9;
 
+    private readonly StudioVoice _voice = new();
+    internal GenericPad.App.Models.StudioPatch? Patch { get; set; }
     public HapticStyle Style { get; set; } = HapticStyle.Classic;
     public double LowHz { get; set; } = DefaultLowHz;
     public double HighHz { get; set; } = DefaultHighHz;
 
     public void Render(float lowTarget, float highTarget, Span<float> left, Span<float> right)
     {
+        if (Patch is { Enabled: true } patch)
+        {
+            _voice.Render(patch, lowTarget, highTarget, left, right);
+            return;
+        }
         var rich = Style == HapticStyle.Rich;
         if (rich)
         {
@@ -339,7 +346,15 @@ public sealed class RumbleSynth
         }
     }
 
-    public bool Active => _low > 0 || _high > 0 || _click > 0;
+    // A Studio patch keeps sounding through its release after the motors stop.
+    public bool Active => _low > 0 || _high > 0 || _click > 0 || (Patch is { Enabled: true } && _voice.Active);
+
+    internal void Reset()
+    {
+        _voice.Reset();
+        _low = _high = _lowTarget = _highTarget = _click = _grit = 0;
+        _lowPhase = _highPhase = _clickPhase = 0;
+    }
 }
 
 /// <summary>
@@ -371,10 +386,14 @@ public sealed class RumbleTimeline
 
     public int Pending { get { lock (_gate) return _pending.Count; } }
 
+    // Render thread only. Skip silent periods without dropping commands racing the idle check.
+    internal void RestartWindow() => _windowEnd = double.NaN;
+
     public void Clear()
     {
         lock (_gate) _pending.Clear();
         _current = default;
+        Level = 0;
         _windowEnd = double.NaN;
     }
 

@@ -28,11 +28,11 @@ public static class UiLocalizer
         Walk(root, watch: true);
     }
 
-    /// <summary>Translates a subtree built in code (game cards, prerequisite lines) and watches it too.</summary>
+    /// <summary>Translates a subtree built in code (game cards, prerequisite lines) without retaining discarded cards.</summary>
     public static void Translate(DependencyObject root)
     {
         if (!Loc.English) return;
-        Walk(root, watch: true);
+        Walk(root, watch: false);
     }
 
     private static void Walk(DependencyObject node, bool watch)

@@ -22,12 +22,43 @@ public partial class MainWindow
     }
     private void Window_StateChanged(object? sender, EventArgs e)
     {
+        if (WindowState == WindowState.Minimized && TrayToggle?.IsChecked == true && TrayNotice.Pin(this, true))
+            ShowInTaskbar = false;
+        else if (WindowState != WindowState.Minimized && !ShowInTaskbar)
+        {
+            TrayNotice.Pin(this, false);
+            ShowInTaskbar = true;
+        }
         // Minimized: no drawing, but profile switches from the controller are still picked up quickly.
         if (_frameTimer != null) _frameTimer.Interval = TimeSpan.FromMilliseconds(WindowState == WindowState.Minimized ? 100 : 33);
         if (MaximizeGlyph != null) MaximizeGlyph.Text = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
         if (MaximizeButton != null) MaximizeButton.ToolTip = Loc.T(WindowState == WindowState.Maximized ? "بازگردانی" : "بزرگ‌کردن");
         if (MaximizeLabel != null) MaximizeLabel.Text = WindowState == WindowState.Maximized ? "بازگردانی" : "بیشینه";
     }
+
+    private void RestoreFromTray()
+    {
+        TrayNotice.Pin(this, false);
+        ShowInTaskbar = true;
+        WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    private void ShowTrayMenu()
+    {
+        var open = new MenuItem { Header = Loc.T("باز کردن DualSense Studio"), FontWeight = FontWeights.SemiBold };
+        open.Click += (_, _) => RestoreFromTray();
+        var exit = new MenuItem { Header = Loc.T("خروج") };
+        exit.Click += (_, _) => Close();
+        var menu = new ContextMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint,
+            FlowDirection = Loc.English ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
+        menu.Items.Add(open); menu.Items.Add(exit);
+        // The menu closes on an outside click only when this process owns the foreground.
+        SetForegroundWindow(new WindowInteropHelper(this).Handle);
+        menu.IsOpen = true;
+    }
+
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
 
     /// <summary>نوار عنوان نباید بیرون صفحه بیفتد؛ پنجره همیشه قابل دسترس باز می‌شود.</summary>
     private void EnsureVisibleOnScreen()
@@ -62,6 +93,16 @@ public partial class MainWindow
     {
         source.AddHook((IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
         {
+            if (msg == TrayNotice.TrayMessage && (int)lParam is 0x202 or 0x205)
+            {
+                if ((int)lParam == 0x202) Dispatcher.InvokeAsync(RestoreFromTray);
+                else Dispatcher.InvokeAsync(ShowTrayMenu);
+                handled = true;
+                return IntPtr.Zero;
+            }
+            // Explorer restarted: put the icon back, or the hidden window would have no way back.
+            if (msg == TrayNotice.TaskbarCreated && TrayNotice.Pinned)
+                Dispatcher.InvokeAsync(() => { if (!TrayNotice.Pin(this, true)) RestoreFromTray(); });
             const int WM_GETMINMAXINFO = 0x0024;
             if (msg == WM_GETMINMAXINFO)
             {

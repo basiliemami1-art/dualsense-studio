@@ -11,69 +11,152 @@ namespace GenericPad.App.Services;
 /// Xbox pad. Profile: the profile slot (0-3) to switch to while it runs, -1 = leave the profile alone.
 /// Learned: 0 = not known yet, 1 = the game drove the DualSense itself, 2 = it ignored the DualSense.
 /// </summary>
-public sealed record GameEntry(string Exe, int Mode = 0, int Profile = -1, int Learned = 0, DateTime LastPlayed = default, string Evidence = "");
+public sealed record GameEntry(string Exe, int Mode = 0, int Profile = -1, int Learned = 0, DateTime LastPlayed = default, string Evidence = "", string CoverPath = "");
 
 /// <summary>%LOCALAPPDATA%\GenericPad\games.json: what was learned and chosen per game. Thread-safe.</summary>
-public sealed class GameLibrary
+public sealed class GameLibrary : IDisposable
 {
     public static string DefaultPath { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GenericPad", "games.json");
     private readonly string _path;
     private readonly object _lock = new();
     private readonly Dictionary<string, GameEntry> _games = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>Raised after any change, on the thread that made it.</summary>
+    private readonly bool _background;
+    private bool _dirty, _writing;
+    private Task _pending = Task.CompletedTask;
+    private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
+    public string BackupPath => Path.ChangeExtension(_path, ".bak.json");
+    public string LoadNote { get; private set; } = "";
+    public string LastError { get; private set; } = "";
     public event Action? Changed;
+    public event Action<string>? SaveFailed;
 
-    public GameLibrary(string? path = null)
+    public GameLibrary(string? path = null, bool background = false)
     {
-        _path = path ?? DefaultPath;
+        _path = Path.GetFullPath(path ?? DefaultPath);
+        _background = background;
+        var games = Read(_path, true);
+        if (games == null && File.Exists(BackupPath))
+        {
+            games = Read(BackupPath, false);
+            if (games != null) LoadNote = "کتابخانهٔ بازی‌ها از پشتیبان بازیابی شد.";
+        }
+        foreach (var game in games ?? []) _games[game.Exe] = game;
+    }
+
+    private GameEntry[]? Read(string path, bool preserve)
+    {
+        if (!File.Exists(path)) return null;
         try
         {
-            if (File.Exists(_path) && JsonSerializer.Deserialize<GameEntry[]>(File.ReadAllText(_path)) is { } saved)
-                foreach (var game in saved) if (!string.IsNullOrWhiteSpace(game.Exe)) _games[game.Exe] = game;
+            var entries = JsonSerializer.Deserialize<GameEntry[]>(File.ReadAllBytes(path));
+            if (entries == null || entries.Any(g => g == null || string.IsNullOrWhiteSpace(g.Exe))) throw new JsonException();
+            return entries;
         }
-        catch { /* a damaged file starts the library afresh */ }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            LoadNote = "خواندن کتابخانهٔ بازی‌ها ممکن نشد.";
+            if (preserve && ex is JsonException)
+            {
+                try { File.Move(path, Path.ChangeExtension(path, $".corrupt-{Guid.NewGuid():N}.json")); }
+                catch (Exception io) when (io is IOException or UnauthorizedAccessException) { LastError = io.Message; }
+            }
+            return null;
+        }
     }
 
     public GameEntry? Get(string exe) { lock (_lock) return _games.GetValueOrDefault(exe); }
     public bool Contains(string exe) { lock (_lock) return _games.ContainsKey(exe); }
-
-    /// <summary>Most recently played first.</summary>
-    public GameEntry[] All { get { lock (_lock) return [.. _games.Values.OrderByDescending(g => g.LastPlayed)]; } }
+    public GameEntry[] All
+    {
+        get
+        {
+            GameEntry[] copy;
+            lock (_lock) copy = [.. _games.Values];
+            return [.. copy.OrderByDescending(g => g.LastPlayed)];
+        }
+    }
 
     public GameEntry Update(string exe, Func<GameEntry, GameEntry> change)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(exe);
         GameEntry updated;
         lock (_lock)
         {
             var current = _games.GetValueOrDefault(exe) ?? new GameEntry(exe);
             updated = change(current) with { Exe = current.Exe };
-            if (updated == current && _games.ContainsKey(exe)) return current;
+            if (updated == current && _games.ContainsKey(exe) && !_dirty) return current;
             _games[exe] = updated;
-            Save();
+            _dirty = true;
         }
-        Changed?.Invoke();
+        Schedule();
         return updated;
     }
 
     public void Forget(string exe)
     {
-        lock (_lock) { if (!_games.Remove(exe)) return; Save(); }
-        Changed?.Invoke();
+        lock (_lock) { if (!_games.Remove(exe)) return; _dirty = true; }
+        Schedule();
     }
 
-    private void Save()
+    // Only the writer touches disk. Mutations arriving during a write become the next snapshot.
+    private void Schedule()
     {
-        try
+        lock (_lock)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            var temporary = _path + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(_games.Values.ToArray(), new JsonSerializerOptions { WriteIndented = true }));
-            File.Move(temporary, _path, overwrite: true);
+            if (_writing || !_dirty) return;
+            _writing = true;
+            if (_background) { _pending = Task.Run(Drain); return; }
         }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        Drain();
     }
+
+    private void Drain()
+    {
+        while (true)
+        {
+            GameEntry[] entries;
+            lock (_lock)
+            {
+                if (!_dirty) { _writing = false; return; }
+                entries = [.. _games.Values];
+                _dirty = false;
+            }
+            var temp = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+                File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(entries, Format));
+                if (File.Exists(_path))
+                {
+                    // Never rotate a broken or inaccessible file over a known good backup.
+                    if (Read(_path, true) != null) File.Replace(temp, _path, BackupPath);
+                    else if (!File.Exists(_path)) File.Move(temp, _path);
+                    else throw new IOException("Library could not be backed up.");
+                }
+                else File.Move(temp, _path);
+                LastError = "";
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                try { File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                lock (_lock) { LastError = ex.Message; _dirty = true; _writing = false; }
+                SaveFailed?.Invoke(ex.Message);
+                return;
+            }
+            Changed?.Invoke();
+        }
+    }
+
+    public bool Flush(int timeoutMs = 3000)
+    {
+        Schedule();
+        Task task;
+        lock (_lock) task = _pending;
+        if (!task.Wait(timeoutMs)) return false;
+        lock (_lock) return !_dirty && !_writing;
+    }
+
+    public void Dispose() { if (!Flush()) AppLog.Warn("Game library still unsaved: " + LastError); }
 }
 
 /// <summary>What to do for a game, from what the user chose, what is known and what was learned.</summary>
@@ -155,7 +238,7 @@ public sealed class GameTracker : IDisposable
 
     private void Run()
     {
-        while (!_stop.Wait(1000))
+        while (!_stop.Wait(300))
         {
             try { Volatile.Write(ref _current, Poll(Current)); }
             catch { /* a process that vanished mid-query is picked up next second */ }
@@ -229,8 +312,8 @@ public sealed class GameTracker : IDisposable
     public void Dispose()
     {
         _stop.Set();
-        _thread.Join();
-        _stop.Dispose();
+        if (_thread.Join(1500)) _stop.Dispose();
+        else AppLog.Warn("Game tracker shutdown timed out.");
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]

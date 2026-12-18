@@ -46,7 +46,9 @@ public partial class MainWindow : Window
     private GyroState? _lastGyro;
     private ProfileSlot?[] _profiles = new ProfileSlot?[ProfileSlot.Count];
     private int _activeProfile;
-    private bool EffectiveNative => _nativeHapticsPassthrough || _autoNativeGame.Length > 0;
+    private bool? _actualNative;
+    private bool EffectiveNative => _actualNative ?? _nativeHapticsPassthrough;
+    private bool _effectsPaused;
     private bool _uiReady;
     private string _updateSource = "";
     private volatile bool _gamesDirty = true;
@@ -65,13 +67,18 @@ public partial class MainWindow : Window
 
     private static readonly int[] HzChoices = HapticPatterns.SweepSteps.Append(170).Distinct().Order().ToArray();
 
-    public MainWindow()
+    public MainWindow() : this(null) { }
+
+    internal MainWindow(AppSettings? initial)
     {
-        var saved = _settings.Load();
+        var saved = initial ?? _settings.Load();
         Loc.Init(saved.Language);
         InitializeComponent();
         if (Loc.English) FlowDirection = FlowDirection.LeftToRight;
+        ProductVersion.Text = $"DualSense Studio   /   {UpdateService.Version}";
         UiLocalizer.Attach(this);
+        SizeChanged += (_, _) => UpdateRail();
+        UpdateRail();
         foreach (var box in new[] { LowHzBox, HighHzBox }) box.ItemsSource = HzChoices.Select(hz => $"{hz} Hz").ToArray();
         ControllerView.DetailChanged += detail =>
         {
@@ -79,8 +86,10 @@ public partial class MainWindow : Window
             PreviewDetailText.Visibility = detail.StartsWith("برای دیدن") ? Visibility.Collapsed : Visibility.Visible;
         };
         foreach (var box in new[] { LeftBackBox, RightBackBox }) box.ItemsSource = EdgeButtons.TargetNames.Select(Loc.T).ToArray();
+        InitWorkspace();
         var config = saved;
         LoadControls(config);
+        _historyState = CaptureSettings();
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); SaveSettings(); };
         _frameTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(33) };
@@ -92,18 +101,22 @@ public partial class MainWindow : Window
         };
         Loaded += (_, _) =>
         {
+            if (initial != null || _engine != null) return;
             EnsureVisibleOnScreen();
             _engine = new(CaptureSettings());
             _engine.Games.Changed += () => _gamesDirty = true;
             _frameTimer.Start();
             RefreshPrerequisites();
+            ApplyTheme();
+            if (App.FirstRun) Welcome_Click(this, new());
             UpdateStatusText.Text = $"نسخهٔ {UpdateService.Version}";
             if (CheckUpdatesToggle.IsChecked == true) _ = CheckUpdatesAsync();
         };
         Deactivated += (_, _) => { _pressed.Clear(); _engine?.SetKeyboard(new()); _lastDrawn = null; };
         _uiReady = true;
+        ApplyTheme();
         RefreshSettingLabels();
-        UpdateConnectionUi(new());
+        UpdateConnectionUi(new(Native: _nativeHapticsPassthrough, OutputKind: (VirtualPadKind)Math.Clamp(config.VirtualPadType,0,1)));
         Log("DualSense Studio آماده است؛ دسته را با USB یا Bluetooth وصل کنید.");
         if (_settings.LoadNote.Length > 0) Log(_settings.LoadNote);
     }
@@ -113,9 +126,12 @@ public partial class MainWindow : Window
     {
         var ready = _uiReady;
         _uiReady = false;
+        MultiToggle.IsChecked = config.MultiPad;
+        LoadPatch(config.Studio ?? new());
         RumbleSlider.Value = config.RumblePercent;
         WeightSlider.Value = config.ResponseWeight;
         ProfileBox.SelectedIndex = Math.Clamp(config.ProfileIndex, 0, 3);
+        LoadWorkspace(config);
         SoundBox.SelectedIndex = Math.Clamp(config.SoundIndex, 0, 2);
         DeadzoneSlider.Value = config.Deadzone * 100;
         SensitivitySlider.Value = config.Sensitivity * 100;
@@ -218,7 +234,9 @@ public partial class MainWindow : Window
         HapticHighHz: HzChoices[Math.Clamp(HighHzBox.SelectedIndex, 0, HzChoices.Length - 1)],
         GameAudioHaptics: GameAudioToggle.IsChecked == true, GameAudioGain: (int)GameAudioSlider.Value,
         VirtualPadType: Math.Max(0, VirtualPadBox.SelectedIndex), DsuServer: DsuToggle.IsChecked == true, DsuPort: _dsuPort,
-        Language: _language);
+        Theme: ThemeBox.SelectedIndex, Accent: _accent, SyncLight: LightSync.IsChecked == true, ModelView: Model.Visibility == Visibility.Visible,
+        Tray: TrayToggle.IsChecked == true, ReduceMotion: ReduceToggle.IsChecked == true, CurvePower: _power,
+        MultiPad: MultiToggle.IsChecked == true, Studio: CapturePatch(), Language: _language);
         // The active profile always mirrors the screen; the other three keep what was saved in them.
         var profiles = (ProfileSlot?[])_profiles.Clone();
         profiles[_activeProfile] = ProfileSlot.From(settings);
@@ -229,9 +247,13 @@ public partial class MainWindow : Window
     {
         if (!_uiReady) return;
         _nativeHapticsPassthrough = NativeHapticsToggle.IsChecked == true;
-        if (KeyboardToggle.IsChecked != true || _nativeHapticsPassthrough) { _pressed.Clear(); _engine?.SetKeyboard(new()); }
+        if (KeyboardToggle.IsChecked != true || EffectiveNative) { _pressed.Clear(); _engine?.SetKeyboard(new()); }
         RefreshSettingLabels();
-        _engine?.Configure(CaptureSettings());
+        var next = CaptureSettings();
+        Remember(next);
+        _engine?.Configure(next);
+        if (_engine == null) return;
+        if (LightSync.IsChecked == true) ApplyTheme();
         _saveTimer.Stop(); _saveTimer.Start();
         _lastStatus = null; _lastGyro = null;
     }
@@ -265,10 +287,13 @@ public partial class MainWindow : Window
             (R2ResistStartSlider, R2ResistEndSlider, R2ResistForceSlider, R2ResistStartValue, R2ResistEndValue, R2ResistForceValue),
         })
         {
-            // Zones are tenths of the travel; the zone ends where the next one would begin.
-            startText.Text = $"{start.Value * 10:0}٪";
-            endText.Text = $"{(Math.Max(end.Value, start.Value) + 1) * 10:0}٪";
-            forceText.Text = $"{force.Value:0} از ۸";
+            var plot = start == R2ResistStartSlider ? RightForce : LeftForce;
+            var weapon = plot == RightForce && AdaptiveTriggerBox.SelectedIndex == 4;
+            var zone = new TriggerZone((int)start.Value, (int)end.Value, (int)force.Value).Normalized(weapon);
+            plot.Set(zone, weapon);
+            startText.Text = $"{zone.Start * 10}٪";
+            endText.Text = $"{(zone.End + (weapon ? 0 : 1)) * 10}٪";
+            forceText.Text = $"{zone.Force} از ۸";
         }
         HeadphoneVolumeSlider.IsEnabled = HeadphoneAutoToggle.IsChecked == true;
         GyroSensitivityValue.Text = $"{GyroSensitivitySlider.Value:0}٪";
@@ -282,14 +307,21 @@ public partial class MainWindow : Window
             3 => "پاسخ تند · مناسب ورودی‌های سریع",
             _ => "پاسخ خطی · حفظ جهت حرکت استیک",
         };
-        NativeModeHint.Text = _nativeHapticsPassthrough
+        RefreshMode();
+    }
+
+    private void RefreshMode()
+    {
+        NativeModeHint.Text = _nativeHapticsPassthrough && !EffectiveNative
+            ? "این بازی از حالت سازگاری استفاده می‌کند."
+            : _nativeHapticsPassthrough
             ? "کنترل در اختیار بازی است: با USB مستقیم، و با بلوتوث از راه DualSense مجازی (اگر روشن باشد). روی بلوتوث، دکمه‌های پشتی، معکوس‌ها و پروفایل‌ها همچنان اعمال می‌شوند؛ لرزش و تریگر برنامه غیرفعال‌اند."
             : _autoNativeGame.Length > 0
             ? $"{_autoNativeGame} شناسایی شد؛ دسته تا بسته شدن بازی در اختیار خود بازی است (هپتیک و تریگر تطبیقی بومی)."
             : "لرزش بازی‌های XInput به DualSense منتقل می‌شود. بازی‌های دارای پشتیبانی DualSense خودکار دسته را مستقیم می‌گیرند.";
         // Profiles, back buttons and stick options also reach a game in native mode (through the bridge).
-        FeedbackControls.IsEnabled = !EffectiveNative;
-        HdControls.IsEnabled = !EffectiveNative;
+        FeedbackControls.IsEnabled = !EffectiveNative && !_effectsPaused;
+        HdControls.IsEnabled = !EffectiveNative && !_effectsPaused;
     }
 
     private void Tick(object? sender, EventArgs e)
@@ -308,15 +340,18 @@ public partial class MainWindow : Window
             _lastStatus = frame.Status;
             UpdateConnectionUi(frame.Status);
         }
-        if (WindowState == WindowState.Minimized) return;
+        UpdateTools(frame);
+        UpdateStudio(frame);
+        if (WindowState == WindowState.Minimized || !IsVisible) return;
         // A trial request that ends without a verdict (the virtual pad never came up) changes no game entry.
         if (_engine != null && _engine.TrialRequest != _shownTrialRequest) _gamesDirty = true;
-        if (_gamesDirty && !_gameBoxes.Any(b => b.IsDropDownOpen)) { _gamesDirty = false; RefreshGames(); }
-        UpdateHaptics(frame.Haptics, frame.Status, frame.Audio);
+        if (_gamesDirty && GamesPanel.IsVisible && !_gameBoxes.Any(b => b.IsDropDownOpen)) { _gamesDirty = false; RefreshGames(); }
+        UpdateHaptics(frame.Haptics, frame.Status, frame.Audio, frame.BridgePeaks);
         UpdateHd(frame.Audio, frame.Status);
         var sweep = frame.Audio?.SweepHz ?? 0;
         SweepText.Text = sweep > 0 ? $"{sweep} Hz" : "—";
         UpdateGyro(frame.Gyro);
+        UpdateCharts(frame);
         var preview = DateTime.UtcNow < _previewTestUntil;
         if (_lastDrawn != _pad || preview || _wasPreview)
         {
@@ -327,6 +362,13 @@ public partial class MainWindow : Window
     private void Window_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.IsRepeat) return;
+        if (SearchLayer.IsVisible && e.Key == Key.Escape) { SearchLayer.Visibility = Visibility.Collapsed; e.Handled = true; return; }
+        if (Keyboard.Modifiers == ModifierKeys.Control && Keyboard.FocusedElement is not System.Windows.Controls.Primitives.TextBoxBase)
+        {
+            if (e.Key == Key.F) { Search_Click(this, e); e.Handled = true; return; }
+            if (e.Key == Key.Z) { Undo_Click(this, e); e.Handled = true; return; }
+            if (e.Key == Key.Y) { Redo_Click(this, e); e.Handled = true; return; }
+        }
         if ((Keyboard.Modifiers & ModifierKeys.Control) != 0 && e.Key == Key.R)
         { RumbleChannel(true, true); e.Handled = true; return; }
         if (e.Key == Key.Escape) { StopEffects_Click(sender, e); e.Handled = true; return; }
@@ -421,6 +463,8 @@ public partial class MainWindow : Window
     {
         if (!_uiReady) return;
         _processor.Deadzone = DeadzoneSlider.Value / 100;
+        _uiReady = false;
+        SetPower(0);
         _processor.ApplyProfile(ProfileBox.SelectedIndex);
         _uiReady = false;
         SensitivitySlider.Value = _processor.Sensitivity * 100;
@@ -435,15 +479,28 @@ public partial class MainWindow : Window
     private void VirtualToggle_Click(object sender, RoutedEventArgs e) => _engine?.ToggleVirtual();
     private void StopEffects_Click(object sender, RoutedEventArgs e)
     {
-        AdaptiveTriggerBox.SelectedIndex = 0;
-        MuteRumbleToggle.IsChecked = true;
+        EndRecording();
+        _effectsPaused = true;
+        ResumeButton.Visibility = Visibility.Visible;
         _engine?.StopEffects();
-        Notice("لرزش متوقف و مقاومت تریگر آزاد شد. برای لرزش مجدد، گزینهٔ توقف لرزش را خاموش کنید.");
+        RefreshMode();
+        Notice("افکت‌های برنامه متوقف شدند. تنظیمات پروفایل حفظ شد.");
+    }
+
+    private void Resume_Click(object sender, RoutedEventArgs e)
+    {
+        _effectsPaused = false;
+        ResumeButton.Visibility = Visibility.Collapsed;
+        _engine?.ResumeEffects();
+        RefreshMode();
+        _noticeUntil = default;
+        _lastStatus = null;
     }
     private void ResetAccuracy_Click(object sender, RoutedEventArgs e)
     {
         _calibrationUntil = default;
         _uiReady = false;
+        SetPower(0);
         ProfileBox.SelectedIndex = 0; DeadzoneSlider.Value = 12; SensitivitySlider.Value = 100;
         TriggerThresholdSlider.Value = 5;
         InvertLeftYToggle.IsChecked = InvertRightYToggle.IsChecked = SwapSticksToggle.IsChecked = SwapTriggersToggle.IsChecked = false;
@@ -461,7 +518,7 @@ public partial class MainWindow : Window
     }
     private void SampleCalibration(EngineFrame frame)
     {
-        if (!frame.Status.Connected || frame.Status.SelectedId != _calibrationDevice || _nativeHapticsPassthrough)
+        if (!frame.Status.Connected || frame.Status.SelectedId != _calibrationDevice || EffectiveNative)
         { _calibrationUntil = default; Notice("اندازه‌گیری لغو شد؛ اتصال دسته تغییر کرد."); return; }
         var p = frame.Raw;
         _calibrationPeak = Math.Max(_calibrationPeak, Math.Max(Math.Sqrt(p.LeftX * p.LeftX + p.LeftY * p.LeftY), Math.Sqrt(p.RightX * p.RightX + p.RightY * p.RightY)));
@@ -481,7 +538,7 @@ public partial class MainWindow : Window
     {
         LogList.Items.Add($"[{DateTime.Now:HH:mm:ss}] {Loc.T(message)}");
         while (LogList.Items.Count > 120) LogList.Items.RemoveAt(0);
-        if (SideTabs.SelectedIndex == 3) LogList.ScrollIntoView(LogList.Items[^1]);
+        if (LogList.IsVisible) LogList.ScrollIntoView(LogList.Items[^1]);
     }
     private void SaveSettings() { if (!_settings.Save(CaptureSettings())) Log("ذخیره تنظیمات انجام نشد؛ دسترسی پوشه را بررسی کنید."); }
     private void ClearLog_Click(object sender, RoutedEventArgs e) => LogList.Items.Clear();
@@ -492,7 +549,9 @@ public partial class MainWindow : Window
     private void Window_Closing(object? sender, CancelEventArgs e)
     {
         _uiReady = false; _frameTimer.Stop(); _saveTimer.Stop();
+        _overlay?.Close();
         SaveSettings(); _engine?.Dispose();
+        TrayNotice.Pin(this,false);
         TrayNotice.Hide(this);
         _updates.ApplyOnExit();
     }

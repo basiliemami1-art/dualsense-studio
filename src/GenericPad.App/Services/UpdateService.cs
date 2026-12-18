@@ -80,7 +80,7 @@ public static class Prerequisites
 {
     public static Prerequisite[] Check() =>
     [
-        new("ViGEmBus", Service("ViGEmBus"), "Xbox 360 مجازی برای بازی‌ها در حالت سازگاری", "https://github.com/nefarius/ViGEmBus/releases"),
+        new("ViGEmBus", Service("ViGEmBus"), "دستهٔ مجازی Xbox 360 یا DualShock 4 برای حالت سازگاری", "https://github.com/nefarius/ViGEmBus/releases"),
         new("usbip-win2", DualSenseBridge.FindUsbIp() != null, "DualSense سیمی مجازی برای هپتیک و تریگر بومی روی بلوتوث", "https://github.com/vadimgrn/usbip-win2/releases"),
         new("HidHide", Service("HidHide"), "پنهان کردن دستهٔ بلوتوث از بازی‌ها در حالت بومی", "https://github.com/nefarius/HidHide/releases"),
     ];

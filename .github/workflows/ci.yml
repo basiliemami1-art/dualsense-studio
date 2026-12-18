@@ -21,3 +21,6 @@ jobs:
       # --ci skips the checks that need this machine's audio devices (runners have none).
       - name: Regression tests
         run: dotnet run --project tests/GenericPad.Tests/GenericPad.Tests.csproj -c Release -- --ci
+
+      - name: WPF interaction and layout checks
+        run: ./scripts/test-ui.ps1

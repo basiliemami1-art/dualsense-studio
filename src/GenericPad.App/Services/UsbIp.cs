@@ -98,21 +98,28 @@ public sealed class UsbIpServer : IDisposable
             var requested = Encoding.ASCII.GetString(busId).TrimEnd('\0');
             var connection = new UsbIpConnection(stream);
             var busy = requested != _device.Info.BusId || Interlocked.CompareExchange(ref _active, connection, null) != null;
-            using (var reply = new MemoryStream())
+            if (busy)
             {
-                WriteOp(reply, RepImport, busy ? 1u : 0u);
-                if (!busy) WriteDevice(reply, _device.Info);
-                stream.Write(reply.ToArray());
+                WriteOp(stream, RepImport, 1);
+                Log?.Invoke($"USB/IP: اتصال دوم یا busid نادرست ({requested}) رد شد.");
+                return;
             }
-            if (busy) { Log?.Invoke($"USB/IP: اتصال دوم یا busid نادرست ({requested}) رد شد."); return; }
 
-            Log?.Invoke($"USB/IP: ویندوز {_device.Info.Name} را وصل کرد.");
-            try { connection.Run(_device, () => _stop); }
+            try
+            {
+                using var reply = new MemoryStream();
+                WriteOp(reply, RepImport, 0);
+                WriteDevice(reply, _device.Info);
+                stream.Write(reply.ToArray());
+                Log?.Invoke($"USB/IP: ویندوز {_device.Info.Name} را وصل کرد.");
+                connection.Run(_device, () => _stop);
+            }
             finally
             {
-                Interlocked.CompareExchange(ref _active, null, connection);
+                // Keep the slot reserved until the previous device's streams have actually stopped.
                 connection.Close();
-                _device.Disconnected();
+                try { _device.Disconnected(); }
+                finally { Interlocked.CompareExchange(ref _active, null, connection); }
                 Log?.Invoke($"USB/IP: {_device.Info.Name} از ویندوز جدا شد.");
             }
         }
