@@ -109,6 +109,9 @@ public static class Loc
                 try { return string.Format(CultureInfo.InvariantCulture, english, values); }
                 catch (FormatException) { return text; }
             }
+            // Parts joined with " · " (a name, a purpose, a state): each on its own.
+            if (text.Contains(" · ", StringComparison.Ordinal))
+                return string.Join(" · ", text.Split(" · ").Select(part => Translate(part, depth + 1)));
             // Several lines or bullet points: each on its own.
             if (text.Contains('\n'))
                 return string.Join("\n", text.Split('\n').Select(line => Translate(line, depth + 1)));

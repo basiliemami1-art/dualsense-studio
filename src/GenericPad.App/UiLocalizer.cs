@@ -71,9 +71,10 @@ public static class UiLocalizer
     {
         if (text.Inlines.Count > 1)
         {
-            foreach (var run in text.Inlines.OfType<Run>()) run.Text = Loc.T(run.Text);
-            foreach (var link in text.Inlines.OfType<Hyperlink>())
-                foreach (var run in link.Inlines.OfType<Run>()) run.Text = Loc.T(run.Text);
+            // Snapshot first: setting Run.Text edits the text container, which ends any live enumeration.
+            var runs = text.Inlines.OfType<Run>()
+                .Concat(text.Inlines.OfType<Hyperlink>().SelectMany(link => link.Inlines.OfType<Run>())).ToList();
+            foreach (var run in runs) run.Text = Loc.T(run.Text);
             return;
         }
         var translated = Loc.T(text.Text);

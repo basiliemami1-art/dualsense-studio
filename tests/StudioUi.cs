@@ -66,6 +66,15 @@ public partial class MainWindow
         Check(SideTabs.Visibility==Visibility.Collapsed && Hero.Visibility==Visibility.Visible,"Compact view");
         Compact_Click(this,new());Draw("restored");
         Check(SideTabs.Visibility==Visibility.Visible,"Restore");
+        // A prerequisite line as built for a missing driver: several translated runs and a link.
+        var line=new TextBlock();
+        line.Inlines.Add(new System.Windows.Documents.Run("✗ "));
+        line.Inlines.Add(new System.Windows.Documents.Run("HidHide"));
+        line.Inlines.Add(new System.Windows.Documents.Run(" · پنهان کردن دستهٔ بلوتوث از بازی‌ها در حالت بومی · نصب نیست "));
+        line.Inlines.Add(new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("صفحهٔ دانلود")));
+        var holder=new StackPanel();holder.Children.Add(line);
+        UiLocalizer.Translate(holder);
+        Check(lang=="fa" || !Loc.HasPersian(new System.Windows.Documents.TextRange(line.ContentStart,line.ContentEnd).Text),"Multi-run lines with a link translate without error");
         for (int i=0;i<6;i++){ThemeBox.SelectedIndex=i;Draw("theme"+i);}
         ThemeBox.SelectedIndex=1;
         static double Lum(string key)=>((SolidColorBrush)Application.Current.Resources[key]).Color is var c?(.2126*c.R+.7152*c.G+.0722*c.B)/255:0;
