@@ -10,10 +10,10 @@
 
 <p align="center">
   <a href="https://basiliemami1-art.github.io/dualsense-studio/#video"><img src="site/assets/promo-readme.jpg" width="820" alt="ویدیوی یک‌دقیقه‌ای DualSense Studio"></a>
-  <br><sub><b><a href="https://basiliemami1-art.github.io/dualsense-studio/#video">تماشای ویدیوی یک‌دقیقه‌ای</a></b> · نحوهٔ کار برنامه و حالت بومی از راه DualSense مجازی USB (گفتار انگلیسی) · <a href="site/assets/dualsense-studio-promo.mp4">فایل MP4</a></sub>
+  <br><sub><b><a href="https://basiliemami1-art.github.io/dualsense-studio/#video">تماشای ویدیوی یک‌دقیقه‌ای</a></b> · نحوهٔ کار برنامه و حالت بومی از راه DualSense مجازی USB (گفتار انگلیسی با زیرنویس فارسی در وب‌سایت) · <a href="site/assets/dualsense-studio-promo.mp4">فایل MP4</a></sub>
 </p>
 
-![نمای برنامه به فارسی](site/assets/screen-controls-fa.jpg)
+![استودیوی هپتیک با پیش‌نمایش سه‌بعدی و ورودی آزمایشی](site/assets/screen-studio-fa.jpg)
 
 برنامهٔ ویندوزی برای DualSense و DualSense Edge با حفظ تصویر قبلی دستهٔ PS5.
 

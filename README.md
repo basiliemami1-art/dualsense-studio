@@ -39,7 +39,7 @@ those through. Details per connection: [What you get](#what-you-get-by-game-and-
 
 <p align="center">
   <a href="https://basiliemami1-art.github.io/dualsense-studio/#video"><img src="site/assets/promo-readme.jpg" width="820" alt="Watch the one-minute DualSense Studio video"></a>
-  <br><sub><b><a href="https://basiliemami1-art.github.io/dualsense-studio/#video">Watch the 1-minute video</a></b> · how it works, including native mode through a virtual USB DualSense · <a href="site/assets/dualsense-studio-promo.mp4">MP4</a></sub>
+  <br><sub><b><a href="https://basiliemami1-art.github.io/dualsense-studio/#video">Watch the 1-minute video</a></b> · 3D preview, Haptic Studio and native mode over Bluetooth · <a href="site/assets/dualsense-studio-promo.mp4">MP4</a></sub>
 </p>
 
 A Windows app that makes the PlayStation 5 DualSense and DualSense Edge feel at home on PC:
@@ -68,7 +68,7 @@ For the optional loopback stress test set `$env:STUDIO_STRESS='1'` in PowerShell
 
 ## Features
 
-![DualSense Studio controls tab with a live controller preview](site/assets/screen-controls-en.jpg)
+![Haptic Studio with the Shooter preset and simulated 3D input](site/assets/screen-studio-en.jpg)
 
 - **Compatibility mode** for XInput games: DualSense input → virtual Xbox 360 *or* DualShock 4
   controller (ViGEmBus), with the game's rumble sent back to the DualSense.
