@@ -26,6 +26,7 @@ New-Item -ItemType Directory -Force $publish, $releases, $build | Out-Null
 dotnet publish $project -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishDir=$publish -p:BaseOutputPath=$build "-p:UpdateFeed=$UpdateFeed" --configfile (Join-Path $root 'NuGet.Config')
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)" }
 Copy-Item (Join-Path $root 'README.md') $publish -Force
+Copy-Item (Join-Path $root 'README.fa.md') $publish -Force
 Copy-Item (Join-Path $root 'LICENSE') $publish -Force
 Copy-Item (Join-Path $root 'THIRD-PARTY-NOTICES.md') $publish -Force
 Copy-Item (Join-Path $root 'third_party\vigem\ViGEmBus_1.22.0_x64_x86_arm64.exe') $publish -Force
@@ -40,7 +41,7 @@ try {
     $sign = @(); if ($SignParams -ne '') { $sign = @('--signParams', $SignParams) }
     dotnet vpk pack --packId DualSenseStudio --packVersion $version --runtime win-x64 --packDir $publish --mainExe GenericPad.exe `
         --packTitle 'DualSense Studio' --packAuthors 'GenericPad contributors' `
-        --icon (Join-Path $root 'src\GenericPad.App\Assets\genericpad.ico') --outputDir $releases @sign
+        --icon (Join-Path $root 'src\GenericPad.App\Assets\dualsense-pulse.ico') --outputDir $releases @sign
     if ($LASTEXITCODE -ne 0) { throw "vpk pack failed ($LASTEXITCODE)" }
 }
 finally { Pop-Location }

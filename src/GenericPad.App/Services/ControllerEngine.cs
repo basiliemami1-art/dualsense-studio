@@ -24,7 +24,7 @@ public sealed record EngineStatus(bool Connected = false, bool Native = false, b
     bool Rumble = false, bool Led = false, long Reports = 0, double PollHz = 0, double ProcessingMs = 0,
     string Error = "", string Feedback = "لرزش: آماده", long FeedbackCount = 0, uint SelectedId = 0,
     DeviceChoice[]? Devices = null, bool Keyboard = false, int PlayerIndex = -1, string Game = "", bool AutoNative = false,
-    bool HdRumble = false, BridgeStatus? Bridge = null, string GameNote = "", VirtualPadKind OutputKind = VirtualPadKind.Xbox360, string TuningKey = "", bool Second = false, TimingStats Timing = default)
+    bool HdRumble = false, BridgeStatus? Bridge = null, string GameNote = "", VirtualPadKind OutputKind = VirtualPadKind.Xbox360, string TuningKey = "", bool Second = false, TimingStats Timing = default, bool MicMuted = false)
 {
     public bool BluetoothNative => Native && Bridge?.State == BridgeState.Running;
     public (float Left, float Right) Levels(HapticReport? monitor, ControllerAudioStatus? audio, (float, float) bridge)
@@ -466,6 +466,9 @@ public sealed partial class ControllerEngine : IDisposable
             _virtual.Dispose(); StopFeedback(); _audio.Dispose(); _bridge.Dispose(); _sdl.Dispose(); _haptics.Dispose();
             _dsu?.Dispose();
             InputClock.Restore(mmcss);
+            _tracker.Dispose();
+            _library.Dispose();
+            _virtual.RumbleFeedback -= ReceiveFeedback;
         }
     }
 
@@ -608,14 +611,23 @@ public sealed partial class ControllerEngine : IDisposable
                         bridge, _decision.Note, _virtual.Kind,
                         connected && !string.IsNullOrWhiteSpace(_sdl.Serial) ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                             System.Text.Encoding.UTF8.GetBytes(_sdl.Serial)))[..20] : "", _sdl.SecondConnected,
-                        TimingStats.Measure(samples.AsSpan(0, Math.Min(loops, samples.Length))));
+                        TimingStats.Measure(samples.AsSpan(0, Math.Min(loops, samples.Length))), _micMuted);
                     metricsStart = Stopwatch.GetTimestamp(); loops = 0; processingTotal = 0;
                 }
                 if (now >= nextPublish)
                 {
                     nextPublish = now + 30;
-                    Volatile.Write(ref _frame, new(pad with { }, raw with { }, status, _haptics.Current, _audio.Status, _gyroState,
-                        _hasMotion && _hasAccel ? new(_accel[0], _accel[1], _accel[2]) : null, _bridge.Status.Peaks));
+                    var last = Frame;
+                    var peaks = _bridge.Status.Peaks;
+                    System.Numerics.Vector3? accel = _hasMotion && _hasAccel ? new(_accel[0], _accel[1], _accel[2]) : null;
+                    var haptics = _haptics.Current;
+                    var audio = _audio.Status;
+                    var output = last.Pad == pad ? last.Pad : pad with { };
+                    var input = last.Raw == raw ? last.Raw : raw with { };
+                    if (!ReferenceEquals(output,last.Pad) || !ReferenceEquals(input,last.Raw) ||
+                        !ReferenceEquals(status,last.Status) || !ReferenceEquals(haptics,last.Haptics) ||
+                        !ReferenceEquals(audio,last.Audio) || _gyroState != last.Gyro || accel != last.Acceleration || peaks != last.BridgePeaks)
+                        Volatile.Write(ref _frame, new(output, input, status, haptics, audio, _gyroState, accel, peaks));
                 }
                 var hz = connected || keyboard ? Math.Clamp(settings.PollingHz, 60, 500) : settings.NativeHapticsPassthrough ? 10 : 30;
                 var ticksPerFrame = Stopwatch.Frequency / (double)hz;
@@ -632,8 +644,5 @@ public sealed partial class ControllerEngine : IDisposable
     {
         _stop = true;
         if (!_thread.Join(6000)) AppLog.Warn("Input thread shutdown timed out.");
-        _tracker.Dispose();
-        _library.Dispose();
-        _virtual.RumbleFeedback -= ReceiveFeedback;
     }
 }

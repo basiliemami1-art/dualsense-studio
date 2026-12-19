@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 using Microsoft.Win32;
 
 namespace GenericPad.App.Services;
@@ -107,7 +109,7 @@ public sealed class HapticMonitor : IDisposable
     {
         var options = Volatile.Read(ref _options);
         if (!ReferenceEquals(options.ExtraGames, _gamesSource)) { _games = Games(options.ExtraGames); _gamesSource = options.ExtraGames; }
-        var processes = Snapshot();
+        var processes = Snapshot(_processes);
         var endpoint = audio.Probe();
         if (endpoint?.HasHapticChannels == true && options.ManageLevels)
         {
@@ -131,7 +133,8 @@ public sealed class HapticMonitor : IDisposable
         Volatile.Write(ref _report, Current with
         {
             Endpoint = endpoint, Game = _game, GameFromAudio = _gameFromAudio, MonoAudio = MonoAudio(),
-            Conflicts = conflicts.ToArray(), Steam = names.Contains("steam"), Error = "",
+            Conflicts = Current.Conflicts is { } previous && conflicts.SequenceEqual(previous) ? previous : conflicts.ToArray(),
+            Steam = names.Contains("steam"), Error = "",
             PeakLeft = endpoint?.HasHapticChannels == true ? Current.PeakLeft : 0,
             PeakRight = endpoint?.HasHapticChannels == true ? Current.PeakRight : 0,
         });
@@ -152,9 +155,41 @@ public sealed class HapticMonitor : IDisposable
             { _gamePid = (int)pid; _game = process; _gameFromAudio = true; return; }
     }
 
-    private static Dictionary<int, string> Snapshot()
+    // Toolhelp reads just process names. Process.GetProcesses also materialises every thread.
+    private readonly Dictionary<int,string> _processes = new();
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct ProcessEntry
     {
-        var result = new Dictionary<int, string>();
+        public uint Size, Usage, Pid;
+        public nuint Heap;
+        public uint Module, Threads, Parent;
+        public int Priority;
+        public uint Flags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Name;
+    }
+    [DllImport("kernel32.dll")]
+    private static extern SafeFileHandle CreateToolhelp32Snapshot(uint flags, uint pid);
+    [DllImport("kernel32.dll", ExactSpelling=true)]
+    private static extern bool Process32FirstW(SafeFileHandle handle, ref ProcessEntry entry);
+    [DllImport("kernel32.dll", ExactSpelling=true)]
+    private static extern bool Process32NextW(SafeFileHandle handle, ref ProcessEntry entry);
+
+    internal static Dictionary<int,string> Snapshot(Dictionary<int,string> result)
+    {
+        result.Clear();
+        using var handle = CreateToolhelp32Snapshot(2, 0);
+        var item = new ProcessEntry { Size = (uint)Marshal.SizeOf<ProcessEntry>(), Name = "" };
+        if (!handle.IsInvalid && Process32FirstW(handle, ref item))
+        {
+            do
+            {
+                string name = item.Name;
+                result[(int)item.Pid] = name.EndsWith(".exe",StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
+            } while (Process32NextW(handle, ref item));
+            return result;
+        }
+        // Fallback for environments that disallow a Toolhelp snapshot.
         foreach (var process in Process.GetProcesses())
         {
             try { result[process.Id] = process.ProcessName; }
@@ -166,7 +201,11 @@ public sealed class HapticMonitor : IDisposable
 
     private static bool MonoAudio()
     {
-        try { return Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Multimedia\Audio")?.GetValue("AccessibilityMonoMixState") is int value && value != 0; }
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Multimedia\Audio");
+            return key?.GetValue("AccessibilityMonoMixState") is int value && value != 0;
+        }
         catch { return false; }
     }
 
@@ -187,7 +226,7 @@ public sealed class HapticMonitor : IDisposable
     {
         _stop = true;
         _wake.Set();
-        _thread.Join();
-        _wake.Dispose();
+        if (_thread.Join(2500)) _wake.Dispose();
+        else AppLog.Warn("Haptic monitor shutdown timed out.");
     }
 }

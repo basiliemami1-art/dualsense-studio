@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/GenericPad.App/Assets/genericpad-icon-app.png" width="96" height="96" alt="">
+  <img src="src/GenericPad.App/Assets/dualsense-pulse-app.png" width="96" height="96" alt="">
 </p>
 
 <h1 align="center">DualSense Studio</h1>
@@ -50,7 +50,15 @@ USB *and* over Bluetooth.
 The interface is available in **English and Persian** (Status tab › Language; *Automatic* follows the
 Windows display language).
 
-## Using the 2.0 interface
+## Using the 2.1 interface
+
+The 3D preview accepts arrow keys while focused. End shows the rear and Home resets the camera. On the status page, RAM is the resident working set including shared pages. GC heap is the managed subset tracked by .NET and may include nonresident data.
+
+Memory saver defaults to on. After an idle startup without active controls, games or haptic streams it compacts managed startup data and makes one soft working-set request to Windows. It never enforces a hard limit. Real usage varies with drivers, display scale and active features. Change the setting and restart to opt out.
+
+Select **3D** and then **Large view** for a live, enlarged controller. Drag to rotate, scroll to zoom and double-click to reset. **Test display** simulates the controls on screen.
+
+For the optional loopback stress test set `$env:STUDIO_STRESS='1'` in PowerShell before running the regression suite. It exercises 1,000 simulated USB/IP reconnects with audio and advances a synthetic 48 kHz packet clock by 24 hours. Run `./scripts/test-ui.ps1` separately for the bilingual WPF checks.
 
 - Use the menu button to collapse the sidebar. The first button next to the window controls switches to a compact controller monitor.
 - **Accuracy** shows raw stick positions and the configured deadzone. **Gyroscope** estimates tilt from the accelerometer while gyro or DSU is active.
@@ -161,7 +169,7 @@ dotnet run --project tests/GenericPad.Tests/GenericPad.Tests.csproj -c Release
 ### Releasing
 
 1. Bump `<Version>` in `src/GenericPad.App/GenericPad.App.csproj`.
-2. Push a matching tag, e.g. `git tag v2.0.0 && git push origin v2.0.0`.
+2. Push a matching tag, e.g. `git tag v2.1.2 && git push origin v2.1.2`.
 3. The *Release* workflow tests, builds and publishes the GitHub release with delta updates.
    For code signing, add repository secrets `SIGN_PFX_BASE64` (base64 of a .pfx) and `SIGN_PFX_PASSWORD`.
 

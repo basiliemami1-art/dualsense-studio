@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>GenericPad</AssemblyName>
     <RootNamespace>GenericPad.App</RootNamespace>
-    <Version>2.0.0</Version>
-    <ApplicationIcon>Assets\genericpad.ico</ApplicationIcon>
+    <Version>2.1.2</Version>
+    <ApplicationIcon>Assets\dualsense-pulse.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -20,6 +20,7 @@
     <UpdateFeed Condition="'$(UpdateFeed)' == ''"></UpdateFeed>
   </PropertyGroup>
   <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="6" />
     <PackageReference Include="Velopack" Version="1.2.161" />
     <ApplicationDefinition Remove="App.xaml" />
     <Page Include="App.xaml" />
@@ -38,10 +39,10 @@
   <ItemGroup>
     <EmbeddedResource Include="Localization\en.json" LogicalName="GenericPad.App.Localization.en.json" />
     <EmbeddedResource Include="Data\games.json" LogicalName="GenericPad.App.Data.games.json" />
-    <Resource Include="Assets\genericpad-icon-app.png" />
+    <Resource Include="Assets\dualsense-pulse-app.png" />
     <Resource Include="Assets\dualsense-studio-render.png" />
     <Resource Include="Assets\Vazirmatn-*.ttf" />
-    <Resource Include="Assets\genericpad.ico" />
+    <Resource Include="Assets\dualsense-pulse.ico" />
     <Content Include="runtimes\win-x64\native\SDL3.dll" Link="SDL3.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="runtimes\win-x64\native\SDL3-LICENSE.txt" Link="SDL3-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

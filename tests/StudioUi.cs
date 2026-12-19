@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using GenericPad.App.Models;
@@ -28,6 +29,42 @@ public partial class MainWindow
             img.Render(root);
             var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(img));
             using var f=File.Create(Path.Combine(path,lang+name+".png"));enc.Save(f);
+        }
+        // Use physical screen coordinates, since Left/Right in a mirrored template are logical.
+        var screen = new Grid { Width=440, Height=112, Background=Shell.Background, FlowDirection=FlowDirection.LeftToRight };
+        var rows = new StackPanel { FlowDirection=FlowDirection, Margin=new Thickness(10) };
+        screen.Children.Add(rows);
+        var switches = new[] { AutoNativeToggle, BridgeToggle }.Select(source => new ToggleButton
+        {
+            Style=source.Style, Content=source.Content, Margin=new Thickness(0,3,0,3)
+        }).ToArray();
+        foreach (var button in switches) rows.Children.Add(button);
+        foreach (var enabled in new[]{true,false})
+        {
+            switches[0].IsChecked=enabled;
+            switches[1].IsChecked=!enabled;
+            screen.Measure(new Size(440,112));
+            screen.Arrange(new Rect(0,0,440,112));
+            screen.UpdateLayout();
+            foreach (var button in switches)
+            {
+                double Center(string name)
+                {
+                    var part=(FrameworkElement)button.Template.FindName(name,button);
+                    return part.TranslatePoint(new Point(part.ActualWidth/2,part.ActualHeight/2),screen).X;
+                }
+                var track=Center("ToggleLamp");
+                var offset=Center("ToggleDot")-track;
+                Check(lang=="fa" ? track<80 : track>360,lang+" switch follows row direction");
+                Check(button.IsChecked==true ? offset>4 : offset< -4,lang+" physical switch position for checked="+button.IsChecked);
+            }
+            if (enabled && path.Length>0)
+            {
+                var img = new RenderTargetBitmap(880,224,192,192,PixelFormats.Pbgra32);
+                img.Render(screen);
+                var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(img));
+                using var f = File.Create(Path.Combine(path,lang+"-switches.png")); enc.Save(f);
+            }
         }
         UpdateVisuals(); UpdateHd(new(),new());
         Draw("home");
@@ -57,7 +94,48 @@ public partial class MainWindow
         _lastEdit=0;PatchLeftHz.Value=300;Undo_Click(this,new());
         Check(PatchLeftHz.Value==85,"Undo");
         Redo_Click(this,new());Check(PatchLeftHz.Value==300,"Redo");
-        ShowModel(true);Draw("model");
+        bool saver = CaptureSettings().MemorySaver;
+        MemoryToggle.IsChecked = false;
+        Check(saver && !CaptureSettings().MemorySaver,"Memory preference is persisted by settings capture");
+        MemoryToggle.IsChecked = saver;
+        ShowModel(true); Model.Display(new()); Draw("model");
+        Model.Display(new() { A=true, Y=true, LeftX=.8, RightTrigger=.9, Touchpad=true });
+        Model.Set(16,-14);Draw("pressed");
+        Check(Model.Children.Count>0 && Model.Visibility==Visibility.Visible,"3D controller responds to input and rotation");
+        Model.Set(0,0);Model.Display(new());
+        var big=BuildLargePreview();
+        big.Measure(new Size(1040,720));big.Arrange(new Rect(0,0,1040,720));big.UpdateLayout();
+        Check(_largeModel is { ActualWidth: > 900 } && _largePreview==null,"Large view preserves 3D mode");
+        var viewer = _largeModel!;
+        double CameraWidth() => ((System.Windows.Media.Media3D.OrthographicCamera)viewer.Camera).Width;
+        var initialWidth = CameraWidth();
+        viewer.ViewAngle(90,0);
+        Check(CameraWidth()>initialWidth,"Camera widens when grips rotate across the short edge");
+        viewer.ViewAngle(0,0);
+        Check(Math.Abs(CameraWidth()-initialWidth)<.0001,"Camera reset restores framing");
+        viewer.SetMuted(true);
+        viewer.Display(new(){Mic=true,LeftTrigger=1,RightTrigger=.4});
+        viewer.SetMuted(false);
+        viewer.Display(new());
+        if(path.Length!=0)
+        {
+            var image=new RenderTargetBitmap(1040,720,96,96,PixelFormats.Pbgra32);
+            image.Render(big);
+            var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(image));
+            using var file=File.Create(Path.Combine(path,lang+"large.png"));png.Save(file);
+        }
+        if (path.Length != 0 && lang == "fa")
+        {
+            foreach (var (name,yaw,pitch) in new[]{("rear",0d,143d),("detail",-24d,14d),("ports",12d,-75d)})
+            {
+                _largeModel!.ViewAngle(yaw,pitch);
+                var image=new RenderTargetBitmap(1040,720,96,96,PixelFormats.Pbgra32);
+                image.Render(big);
+                var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(image));
+                using var file=File.Create(Path.Combine(path,lang+name+".png"));png.Save(file);
+            }
+        }
+        _largeModel=null;
         ShowModel(false);Search_Click(this,new());SearchInput.Text="HD";
         Check(Matches.Children.Count>0,"Search includes nested items");
         SearchLayer.Visibility=Visibility.Collapsed;

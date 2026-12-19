@@ -27,10 +27,11 @@ public partial class MainWindow
             LeftShoulder = true, RightShoulder = true, Guide = true, Touchpad = true,
             Up = true, Down = true, Left = true, Right = true, Start = true, Back = true
         } : _pad;
-        ControllerView.SetState(display);
+        if (Photo.Visibility == Visibility.Visible) ControllerView.SetState(display);
         if (Model.Visibility == Visibility.Visible) Model.Display(display);
         if (Tilt.IsVisible) Tilt.Display(display);
         _largePreview?.SetState(display);
+        _largeModel?.Display(display);
         LtProgress.Value = Math.Clamp(display.LeftTrigger * 100, 0, 100);
         RtProgress.Value = Math.Clamp(display.RightTrigger * 100, 0, 100);
         LtText.Text = $"L2  {LtProgress.Value:0}%";
@@ -207,6 +208,7 @@ public partial class MainWindow
     {
         CurrentGameText.Text = s.Game.Length > 0 ? $"بازی فعلی: {s.Game}" : "بازی‌ای در حال اجرا نیست.";
         CurrentGameNote.Text = s.GameNote.Length > 0 ? s.GameNote : s.Game.Length > 0 ? "حالت انتخابی شما (سراسری)" : "";
+        Model.SetMuted(s.MicMuted); Tilt.SetMuted(s.MicMuted); _largeModel?.SetMuted(s.MicMuted);
         _actualNative = s.Native;
         var autoGame = s.AutoNative ? s.Game : "";
         _autoNativeGame = autoGame;
@@ -278,7 +280,8 @@ public partial class MainWindow
         HapticRightMeter.Value = Math.Sqrt(Math.Clamp(peaks.Item2, 0, 1)) * 100;
         if (r == null) return;
         var e = r.Endpoint;
-        var signature = $"{e}|{(s.BluetoothNative ? s.Bridge?.Detail : null)}|{r.Game}|{r.GameFromAudio}|{r.MonoAudio}|{string.Join(",", r.Conflicts ?? [])}|{r.Steam}|{r.Error}|{s.Transport}|{s.Native}|{s.BluetoothNative}";
+        var signature = new HapticKey(e, s.BluetoothNative ? s.Bridge?.Detail : null, r.Game, r.GameFromAudio,
+            r.MonoAudio, r.Conflicts, r.Steam, r.Error, s.Transport, s.Native, s.BluetoothNative);
         if (signature == _hapticSignature) return;
         _hapticSignature = signature;
         var advice = new List<string>();

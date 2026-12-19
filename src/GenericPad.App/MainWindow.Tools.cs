@@ -122,7 +122,12 @@ public partial class MainWindow
         Photo.Visibility = model ? Visibility.Collapsed : Visibility.Visible;
         Model.Visibility = model ? Visibility.Visible : Visibility.Collapsed;
         Mode3D.Content = model ? "2D" : "3D";
-        if (model) Model.Display(_pad);
+        if (model)
+        {
+            Model.Display(_pad);
+            PreviewDetailText.Visibility = Visibility.Collapsed;
+        }
+        else ControllerView.SetState(_pad);
     }
     private void Model_Click(object sender, RoutedEventArgs e)
     {
@@ -138,6 +143,7 @@ public partial class MainWindow
         ThemeBox.SelectedIndex = Math.Clamp(config.Theme,0,5);
         LightSync.IsChecked = config.SyncLight;
         ReduceToggle.IsChecked = config.ReduceMotion;
+        MemoryToggle.IsChecked = config.MemorySaver;
         TrayToggle.IsChecked = config.Tray;
         ShowModel(config.ModelView);
     }
@@ -200,6 +206,7 @@ public partial class MainWindow
         var paint = led switch {1=>"#2D64FF",2=>"#53E6B6",3=>"#9664FF",_=>_accent};
         if (!System.Text.RegularExpressions.Regex.IsMatch(paint, "^#[a-fA-F0-9]{6}$")) paint = "#387BFF";
         var hue = (Color)ColorConverter.ConvertFromString(paint);
+        Model.SetLight(hue); Tilt.SetLight(hue); _largeModel?.SetLight(hue);
         ApplyPalette(theme == 1);
         var accent = Color.Multiply(hue, Math.Min(1f,.19f/Math.Max(.001f,.2126f*hue.ScR+.7152f*hue.ScG+.0722f*hue.ScB)));
         accent.A = 255;

@@ -40,6 +40,50 @@ public sealed class ControllerAudio : IDisposable
         public Preview? Request;
         public readonly StudioVoice Voice = new();
         public Clip? Recording;
+        private int testKind, testFrame;
+        private Preview? preview;
+        public int SweepHz { get; private set; }
+
+        internal bool Mix(Span<float> l, Span<float> r)
+        {
+            int frames = l.Length;
+            if (Interlocked.Exchange(ref Request, null) is { } request)
+            {
+                preview = request; testKind = request.Kind; testFrame = 0;
+                Voice.Reset();
+            }
+            SweepHz = 0;
+            var replaying = testKind == 4;
+            if (testKind == 4 && preview?.Data is { } clip)
+            {
+                l.Clear(); r.Clear();
+                int take = Math.Min(frames, clip.Length - testFrame);
+                clip.Left.AsSpan(testFrame, take).CopyTo(l);
+                clip.Right.AsSpan(testFrame, take).CopyTo(r);
+                if ((testFrame += take) >= clip.Length) { testKind = 0; preview = null; }
+            }
+            else if (testKind == 3 && preview?.Patch is { } patch)
+            {
+                int held = Math.Clamp((patch.Attack + patch.Decay + patch.Hold) * 48 - testFrame, 0, frames);
+                l.Clear(); r.Clear();
+                Voice.Render(patch, 1, 1, l[..held], r[..held]);
+                Voice.Render(patch, 0, 0, l[held..], r[held..]);
+                if ((testFrame += frames) >= (patch.Attack + patch.Decay + patch.Hold + patch.Release) * 48) testKind = 0;
+            }
+            else if (testKind != 0)
+            {
+                var length = testKind switch { 1 => HapticPatterns.HapticTestFrames, 2 => HapticPatterns.SweepFrames, _ => HapticPatterns.TickFrames(testKind - 10) };
+                if (testKind == 2) SweepHz = HapticPatterns.SweepFrequency(testFrame);
+                for (var i = 0; i < frames && testFrame < length; i++, testFrame++)
+                {
+                    if (testKind == 1) { var (a, b) = HapticPatterns.Haptic(testFrame); l[i] += a; r[i] += b; }
+                    else if (testKind == 2) { var v = HapticPatterns.Sweep(testFrame); l[i] += v; r[i] += v; }
+                    else { var v = HapticPatterns.Tick(testFrame); l[i] += v; r[i] += v; }
+                }
+                if (testFrame >= length) testKind = 0;
+            }
+            return replaying;
+        }
     }
     internal sealed class Clip
     {
@@ -58,6 +102,7 @@ public sealed class ControllerAudio : IDisposable
     internal bool IsRecording => Volatile.Read(ref _session).Recording != null;
     internal void Record(Clip? clip) => Interlocked.Exchange(ref Volatile.Read(ref _session).Recording, clip);
     internal void Replay(Clip clip) => Interlocked.Exchange(ref Volatile.Read(ref _session).Request, new(4, Data: clip));
+    internal Session CurrentSession => Volatile.Read(ref _session);
     private Session _session = new();
     public void Cancel() => Interlocked.Exchange(ref _session, new Session());
     private ControllerAudioStatus _status = new();
@@ -92,7 +137,6 @@ public sealed class ControllerAudio : IDisposable
     {
         var mmcss = InputClock.Prioritize("Pro Audio");
         using var clock = new InputClock();
-        Preview? preview = null;
         var session = Volatile.Read(ref _session);
         var synth = new RumbleSynth();
         var decimator = new HapticDecimator();
@@ -106,7 +150,7 @@ public sealed class ControllerAudio : IDisposable
         var blockTicks = Stopwatch.Frequency * (double)Block / Rate;
         var nextPacket = 0d;
         int seq = 0, counter = 0, quietHaptics = HoldBlocks + 1;
-        int testKind = 0, testFrame = 0, failures = 0;
+        int failures = 0;
         var laneOpen = false;
         long packets = 0, writeErrors = 0, nextSetup = 0, nextOpen = 0, statsStart = Stopwatch.GetTimestamp();
         var error = "";
@@ -124,6 +168,7 @@ public sealed class ControllerAudio : IDisposable
             if (hid != null) Report("ارسال هپتیک بلوتوث متوقف شد.");
             hid?.Dispose(); usb?.Dispose(); hid = null; usb = null;
             laneOpen = false; decimator.Reset(); failures = 0;
+            sweepHz = 0; peakL = peakR = 0;
             Cancel();
         }
 
@@ -136,8 +181,7 @@ public sealed class ControllerAudio : IDisposable
             if (active != session)
             {
                 session = active;
-                preview = null;
-                testKind = testFrame = sweepHz = 0;
+                sweepHz = 0;
                 peakL = peakR = 0;
                 synth.Reset(); gate.Reset(); decimator.Reset();
             }
@@ -157,40 +201,8 @@ public sealed class ControllerAudio : IDisposable
                 }
             }
             else session.Timeline.Clear();
-            if (Interlocked.Exchange(ref session.Request, null) is { } request)
-            {
-                preview = request; testKind = request.Kind; testFrame = 0;
-                session.Voice.Reset();
-            }
-            sweepHz = 0;
-            var replaying = testKind == 4;
-            if (testKind == 4 && preview?.Data is { } clip)
-            {
-                int take = Math.Min(frames, clip.Length - testFrame);
-                clip.Left.AsSpan(testFrame, take).CopyTo(l);
-                clip.Right.AsSpan(testFrame, take).CopyTo(r);
-                if ((testFrame += take) >= clip.Length) { testKind = 0; preview = null; }
-            }
-            else if (testKind == 3 && preview?.Patch is { } patch)
-            {
-                int held = Math.Clamp((patch.Attack + patch.Decay + patch.Hold) * 48 - testFrame, 0, frames);
-                l.Clear(); r.Clear();
-                session.Voice.Render(patch, 1, 1, l[..held], r[..held]);
-                session.Voice.Render(patch, 0, 0, l[held..], r[held..]);
-                if ((testFrame += frames) >= (patch.Attack + patch.Decay + patch.Hold + patch.Release) * 48) testKind = 0;
-            }
-            else if (testKind != 0)
-            {
-                var length = testKind switch { 1 => HapticPatterns.HapticTestFrames, 2 => HapticPatterns.SweepFrames, _ => HapticPatterns.TickFrames(testKind - 10) };
-                if (testKind == 2) sweepHz = HapticPatterns.SweepFrequency(testFrame);
-                for (var i = 0; i < frames && testFrame < length; i++, testFrame++)
-                {
-                    if (testKind == 1) { var (a, b) = HapticPatterns.Haptic(testFrame); l[i] += a; r[i] += b; }
-                    else if (testKind == 2) { var v = HapticPatterns.Sweep(testFrame); l[i] += v; r[i] += v; }
-                    else { var v = HapticPatterns.Tick(testFrame); l[i] += v; r[i] += v; }
-                }
-                if (testFrame >= length) testKind = 0;
-            }
+            var replaying = session.Mix(l, r);
+            sweepHz = session.SweepHz;
             float haptic = 0;
             for (var i = 0; i < frames; i++)
             {
@@ -289,6 +301,13 @@ public sealed class ControllerAudio : IDisposable
                 var elapsed = Stopwatch.GetElapsedTime(statsStart).TotalSeconds;
                 if (elapsed >= .1 || !_ready)
                 {
+                    if (!_ready && _status is { Ready:false, Transport:"", Streaming:false } idle &&
+                        idle.WriteErrors == writeErrors && idle.Error == error && idle.GameAudio == (capture != null))
+                    {
+                        statsStart = Stopwatch.GetTimestamp();
+                        packets = 0;
+                        continue;
+                    }
                     var transport = hid != null ? "Bluetooth 0x39" : usb != null ? "USB · ۴ کانال" : "";
                     Volatile.Write(ref _status, new(transport, _ready, laneOpen || usb != null && peakL + peakR > 0,
                         elapsed >= .1 ? packets / elapsed : 0, writeErrors, peakL, peakR, _ready ? "" : error, sweepHz, capture != null));

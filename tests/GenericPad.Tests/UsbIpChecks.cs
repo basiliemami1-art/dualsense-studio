@@ -211,6 +211,24 @@ internal static class UsbIpChecks
         var resumed = new Client(reopened);
         resumed.Send(0, 1, data: new byte[3840], iso: Enumerable.Repeat(384, 10).ToArray());
         check(resumed.Receive(false, 3840).Status == 0, "Audio resumes after re-import with pending packets discarded");
+        if (Environment.GetEnvironmentVariable("STUDIO_STRESS")=="1")
+        {
+            next.Close();
+            for(int turn=0;turn<1000;turn++)
+            {
+                if(!SpinWait.SpinUntil(()=>!server.Imported,2500)) throw new TimeoutException($"Disconnect {turn}");
+                using var peer = new TcpClient("127.0.0.1",port){NoDelay=true};
+                var channel = peer.GetStream();
+                channel.ReadTimeout=2500;
+                channel.Write([0x01,0x11,0x80,0x03,0,0,0,0,.. Encoding.ASCII.GetBytes("1-1"),.. new byte[29]]);
+                channel.ReadExactly(import);
+                if(BinaryPrimitives.ReadUInt32BigEndian(import.AsSpan(4))!=0) throw new IOException($"Import {turn}");
+                var round = new Client(channel);
+                round.Send(0,1,data:new byte[384],iso:[384]);
+                if(round.Receive(false,384).Status!=0) throw new IOException($"Audio {turn}");
+            }
+            check(SpinWait.SpinUntil(()=>!server.Imported,2500) && pad.Disconnects==1002,"1000 simulated USB/IP reconnects with audio");
+        }
     }
 
     private static bool ValidConfiguration(byte[] c)

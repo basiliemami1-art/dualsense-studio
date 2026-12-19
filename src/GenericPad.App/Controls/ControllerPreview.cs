@@ -17,9 +17,9 @@ namespace GenericPad.App.Controls;
 /// </summary>
 public sealed class ControllerPreview : FrameworkElement
 {
-    private readonly BitmapImage _body;
-    private readonly CroppedBitmap _leftCap;
-    private readonly CroppedBitmap _rightCap;
+    private BitmapImage? _body;
+    private CroppedBitmap? _leftCap, _rightCap;
+    internal bool Large { get; init; }
     private PadState _pad = new();
     private string? _hover;
     private string? _selected;
@@ -59,16 +59,24 @@ public sealed class ControllerPreview : FrameworkElement
         Width = 1536; Height = 1024;
         Focusable = true;
         AutomationProperties.SetName(this, Loc.T("پیش‌نمایش زندهٔ دسته PS5؛ برای مرور دکمه‌ها از کلید Tab و جهت‌ها استفاده کنید"));
+        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
+    }
+
+    private void EnsurePhoto()
+    {
+        if (_body != null) return;
         _body = new BitmapImage();
+        int width = Large ? 1152 : 768;
         _body.BeginInit();
         _body.UriSource = new Uri("pack://application:,,,/Assets/dualsense-studio-render.png", UriKind.Absolute);
+        _body.DecodePixelWidth = width;
         _body.CacheOption = BitmapCacheOption.OnLoad;
         _body.EndInit(); _body.Freeze();
         // Keep the photographic rubber surface when the thumb caps move. These are
         // immutable WPF views into the asset, not new generated bitmap files.
-        _leftCap = new CroppedBitmap(_body, new Int32Rect(457, 438, 164, 164)); _leftCap.Freeze();
-        _rightCap = new CroppedBitmap(_body, new Int32Rect(912, 438, 164, 164)); _rightCap.Freeze();
-        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
+        Int32Rect Crop(int x) => new(x * width / 1536, 438 * width / 1536, 164 * width / 1536, 164 * width / 1536);
+        _leftCap = new CroppedBitmap(_body, Crop(457)); _leftCap.Freeze();
+        _rightCap = new CroppedBitmap(_body, Crop(912)); _rightCap.Freeze();
     }
 
     public void SetState(PadState pad)
@@ -82,12 +90,13 @@ public sealed class ControllerPreview : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
+        EnsurePhoto();
         // The render is a photo on a dark stage; rounded, it reads as a tile on light surfaces too.
         dc.PushClip(new RectangleGeometry(new Rect(0, 0, 1536, 1024), 72, 72));
         dc.DrawImage(_body, new Rect(0, 0, 1536, 1024));
         dc.Pop();
-        DrawStick(dc, new Point(539, 520), _leftCap, _pad.LeftX, _pad.LeftY, _pad.LeftThumb, Cyan);
-        DrawStick(dc, new Point(994, 520), _rightCap, _pad.RightX, _pad.RightY, _pad.RightThumb, Violet);
+        DrawStick(dc, new Point(539, 520), _leftCap!, _pad.LeftX, _pad.LeftY, _pad.LeftThumb, Cyan);
+        DrawStick(dc, new Point(994, 520), _rightCap!, _pad.RightX, _pad.RightY, _pad.RightThumb, Violet);
         foreach (var spot in Spots)
         {
             var active = IsPressed(spot.Id);

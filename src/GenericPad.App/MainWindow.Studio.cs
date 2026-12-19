@@ -22,6 +22,7 @@ public partial class MainWindow
     {
         if (e.OriginalSource != SideTabs || SideTabs.SelectedItem is not TabItem page) return;
         PageHeading.Text = Loc.T(page.Header.ToString() ?? "");
+        if (_uiReady) _lastDrawn = null;
         if (_uiReady && ReduceToggle.IsChecked != true && SystemParameters.ClientAreaAnimation)
             SideTabs.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(.62,1,TimeSpan.FromMilliseconds(150)));
     }
@@ -116,6 +117,7 @@ public partial class MainWindow
         if (!CPUTrace.IsVisible) { _cpuAt = 0; return; }
         if (now - _cpuAt < 1000) return;
         using var process = Process.GetCurrentProcess();
+        RamStats.Text = $"RAM  {process.WorkingSet64 / 1048576d:0.0} MiB    ·    GC heap  {GC.GetTotalMemory(false) / 1048576d:0.0} MiB";
         var total = process.TotalProcessorTime;
         if (_cpuAt > 0)
         {
@@ -232,7 +234,7 @@ public partial class MainWindow
                 });
             }
             finally { DecoderSlots.Release(); }
-            if (_covers.Count >= 72) _covers.Remove(_covers.Keys.First());
+            if (_covers.Count >= 32) _covers.Remove(_covers.Keys.First());
             _covers[path] = image;
             target.Content = null;
             target.Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill };

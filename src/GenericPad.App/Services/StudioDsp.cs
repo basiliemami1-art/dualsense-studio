@@ -69,6 +69,8 @@ internal sealed class StudioVoice
 internal sealed class StudioMonitor
 {
     private const int Size = 4096;
+    private static readonly double[] Hann = Enumerable.Range(0,Size)
+        .Select(i => .5 - .5 * Math.Cos(Math.Tau * i / Size)).ToArray();
     private readonly float[] _window = new float[Size * 2], _copy = new float[Size * 2];
     private int _cursor, _sequence, _seen;
     private readonly Complex[] _fft = new Complex[Size];
@@ -96,12 +98,14 @@ internal sealed class StudioMonitor
         if (Volatile.Read(ref _sequence) != seq) return;
         _seen = seq;
         Array.Clear(output);
+        // Skip both FFTs when the entire stereo analysis window is silent.
+        if (_copy.AsSpan().IndexOfAnyExcept(0f) < 0) return;
         for (int channel = 0; channel < 2; channel++)
         {
             int j = 0;
             for (int i = 0; i < Size; i++)
             {
-                _fft[j] = _copy[channel * Size + ((start + i) % Size)] * (.5 - .5 * Math.Cos(Math.Tau * i / Size));
+                _fft[j] = _copy[channel * Size + ((start + i) % Size)] * Hann[i];
                 int bit = Size >> 1;
                 while ((j & bit) != 0) { j ^= bit; bit >>= 1; }
                 j ^= bit;

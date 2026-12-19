@@ -37,7 +37,9 @@ public partial class MainWindow : Window
     private bool _wasPreview;
     private bool _nativeHapticsPassthrough;
     private string _autoNativeGame = "";
-    private string _hapticSignature = "";
+    private readonly record struct HapticKey(AudioEndpointInfo? Endpoint, string? Bridge, string Game, bool FromAudio,
+        bool Mono, string[]? Conflicts, bool Steam, string Error, string Transport, bool Native, bool Bluetooth);
+    private HapticKey? _hapticSignature;
     /// <summary>What the HD status line was last drawn from; compared field by field, no text built first.</summary>
     private readonly record struct HdKey(string Transport, bool Ready, bool Streaming, string Error, long WriteErrors,
         bool Connected, bool Native, string PadTransport, bool HdRumble, bool On, int Rate,
@@ -106,7 +108,12 @@ public partial class MainWindow : Window
             _engine = new(CaptureSettings());
             _engine.Games.Changed += () => _gamesDirty = true;
             _frameTimer.Start();
-            RefreshPrerequisites();
+            if (saved.MemorySaver) _ = SettleAfterStartupAsync();
+            PrerequisitePanel.IsVisibleChanged += (_, _) =>
+            {
+                if (PrerequisitePanel.IsVisible && PrerequisitePanel.Children.Count == 0) RefreshPrerequisites();
+            };
+            if (PrerequisitePanel.IsVisible) RefreshPrerequisites();
             ApplyTheme();
             if (App.FirstRun) Welcome_Click(this, new());
             UpdateStatusText.Text = $"نسخهٔ {UpdateService.Version}";
@@ -119,6 +126,16 @@ public partial class MainWindow : Window
         UpdateConnectionUi(new(Native: _nativeHapticsPassthrough, OutputKind: (VirtualPadKind)Math.Clamp(config.VirtualPadType,0,1)));
         Log("DualSense Studio آماده است؛ دسته را با USB یا Bluetooth وصل کنید.");
         if (_settings.LoadNote.Length > 0) Log(_settings.LoadNote);
+    }
+
+    // Once after startup, outside any active input session. Never trim on a timer or cap the game.
+    private async Task SettleAfterStartupAsync()
+    {
+        await Task.Delay(2200);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        if (!IsLoaded || _engine?.Frame is not { } frame || !MemoryBudget.CanSettle(frame) ||
+            _recording || IsMouseCaptureWithin || _wasPreview) return;
+        MemoryBudget.ReleaseStartupData();
     }
 
     /// <summary>Puts settings on screen without echoing each control change back to the engine.</summary>
@@ -236,7 +253,7 @@ public partial class MainWindow : Window
         VirtualPadType: Math.Max(0, VirtualPadBox.SelectedIndex), DsuServer: DsuToggle.IsChecked == true, DsuPort: _dsuPort,
         Theme: ThemeBox.SelectedIndex, Accent: _accent, SyncLight: LightSync.IsChecked == true, ModelView: Model.Visibility == Visibility.Visible,
         Tray: TrayToggle.IsChecked == true, ReduceMotion: ReduceToggle.IsChecked == true, CurvePower: _power,
-        MultiPad: MultiToggle.IsChecked == true, Studio: CapturePatch(), Language: _language);
+        MemorySaver: MemoryToggle.IsChecked == true, MultiPad: MultiToggle.IsChecked == true, Studio: CapturePatch(), Language: _language);
         // The active profile always mirrors the screen; the other three keep what was saved in them.
         var profiles = (ProfileSlot?[])_profiles.Clone();
         profiles[_activeProfile] = ProfileSlot.From(settings);
@@ -411,23 +428,42 @@ public partial class MainWindow : Window
 
     private void ExtraGames_Changed(object sender, TextChangedEventArgs e) => PushSettings();
     private void RumbleChannel(bool left, bool right) => _engine?.TestRumble(left, right);
+    private Controls.TiltView? _largeModel;
     private void ExpandPreview_Click(object sender, RoutedEventArgs e)
     {
         if (_previewWindow != null) { _previewWindow.Activate(); return; }
-        _largePreview = new Controls.ControllerPreview { FlowDirection = FlowDirection.LeftToRight };
-        _largePreview.SetState(_pad);
-        var detail = new TextBlock { Text = Loc.T("روی دکمه‌ها کلیک کنید؛ نمایش زنده ادامه دارد."), FontSize = 15,
-            Foreground = Brushes.LightSteelBlue, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(12) };
-        _largePreview.DetailChanged += text => detail.Text = Loc.T(text);
-        var panel = new DockPanel { Background = new SolidColorBrush(Color.FromRgb(16, 24, 39)) };
-        DockPanel.SetDock(detail, Dock.Bottom); panel.Children.Add(detail);
-        panel.Children.Add(new Viewbox { Child = _largePreview, Stretch = Stretch.Uniform, Margin = new Thickness(12) });
+        var panel = BuildLargePreview();
         _previewWindow = new Window { Title = Loc.T("DualSense · نمای بزرگ زنده"), FlowDirection = FlowDirection, Owner = this,
             Width = Math.Min(1050, SystemParameters.WorkArea.Width - 24), Height = Math.Min(780, SystemParameters.WorkArea.Height - 24),
             MinWidth = 540, MinHeight = 400, WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Background = panel.Background, Content = panel };
-        _previewWindow.Closed += (_, _) => { _previewWindow = null; _largePreview = null; };
+        _previewWindow.Closed += (_, _) => { _previewWindow = null; _largePreview = null; _largeModel = null; };
         _previewWindow.Show();
+    }
+    private DockPanel BuildLargePreview()
+    {
+        bool model = Model.Visibility == Visibility.Visible;
+        var detail = new TextBlock { Text = model ? Model.ToolTip?.ToString() : Loc.T("روی دکمه‌ها کلیک کنید؛ نمایش زنده ادامه دارد."), FontSize = 15,
+            Foreground = Brushes.LightSteelBlue, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(12), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
+        var panel = new DockPanel { Background = new SolidColorBrush(Color.FromRgb(16, 24, 39)) };
+        DockPanel.SetDock(detail, Dock.Bottom); panel.Children.Add(detail);
+        if (model)
+        {
+            _largeModel = new Controls.TiltView { FlowDirection = FlowDirection.LeftToRight };
+            _largeModel.Loaded += (view,_) => ((Controls.TiltView)view).Focus();
+            _largeModel.Display(_pad);
+            _largeModel.SetLight(Model.LightColor);
+            _largeModel.SetMuted(_lastStatus?.MicMuted == true);
+            panel.Children.Add(_largeModel);
+        }
+        else
+        {
+            _largePreview = new Controls.ControllerPreview { Large = true, FlowDirection = FlowDirection.LeftToRight };
+            _largePreview.SetState(_pad);
+            _largePreview.DetailChanged += text => detail.Text = Loc.T(text);
+            panel.Children.Add(new Viewbox { Child = _largePreview, Stretch = Stretch.Uniform, Margin = new Thickness(12) });
+        }
+        return panel;
     }
     private void TestRumble_Click(object sender, RoutedEventArgs e) => RumbleChannel(true, true);
     private void HdTest_Click(object sender, RoutedEventArgs e) => _engine?.TestHdHaptics();

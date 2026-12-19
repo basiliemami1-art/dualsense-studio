@@ -38,7 +38,7 @@ internal static class TrayNotice
         if (_icon == IntPtr.Zero && Environment.ProcessPath is { } exe) ExtractIconEx(exe, 0, IntPtr.Zero, out _icon, 1);
         var data = new NotifyIconData
         {
-            Size = Marshal.SizeOf<NotifyIconData>(), Window = window, Id = 1, Flags = FlagIcon | FlagTip, Icon = _icon, Tip = "GenericPad",
+            Size = Marshal.SizeOf<NotifyIconData>(), Window = window, Id = 1, Flags = FlagIcon | FlagTip, Icon = _icon, Tip = "DualSense Studio",
         };
         if (_remove == null) Shell_NotifyIcon(Add, ref data);
         data.Flags = FlagInfo; data.Info = text; data.InfoTitle = title; data.InfoFlags = InfoWarning;

@@ -2,6 +2,28 @@
 
 All notable changes to DualSense Studio. The full Persian history is in [README.fa.md](README.fa.md).
 
+## 2.1.2
+
+- Introduced the Pulse icon for DualSense Studio in the title bar, executable, notification area and installer. Windows can select from 15 sizes between 16 and 256 pixels.
+
+## 2.1.1
+
+- Switches now show on at the right and off at the left in both Persian and English. Row layout follows the language.
+- Added WPF regression checks for physical thumb positions in both languages.
+
+## 2.1.0
+
+- Rebuilt the rotatable controller with layered grips, concave thumbsticks, tapered touch surface, shoulder labels, pivoting triggers, microphone feedback and a rear view.
+- Added keyboard camera controls and automatic framing during rotation.
+- Reduced photo decoding, deferred hidden geometry, reused unchanged input snapshots and replaced thread-heavy process enumeration.
+- Added memory reporting and a one-time, optional soft working-set request while disconnected. The input loop has no hard memory cap.
+
+## 2.0.1
+
+- Redesigned the 3D controller with sculpted grips, marked buttons, accent lighting and live input in the large preview.
+- Fixed the end of short haptic replays mixing in live rumble. Reset the sweep meter on disconnect.
+- Added cancellation, stereo replay, large preview and optional 1,000-cycle USB/IP regression checks.
+
 ## 2.0.0 — 2026-12-18
 
 ### Haptic Studio

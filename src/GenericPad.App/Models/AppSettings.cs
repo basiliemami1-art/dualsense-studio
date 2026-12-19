@@ -79,4 +79,4 @@ public sealed record AppSettings(
     // "" follows Windows (Persian when Windows is Persian, otherwise English), "fa" or "en".
     string Language = "", StudioPatch? Studio = null, double CurvePower = 0,
     int Theme = 0, bool ReduceMotion = false, bool SyncLight = false, bool Tray = false,
-    bool ModelView = false, string Accent = "", bool MultiPad = false);
+    bool ModelView = false, string Accent = "", bool MultiPad = false, bool MemorySaver = true);

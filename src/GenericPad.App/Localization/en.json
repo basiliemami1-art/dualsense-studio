@@ -701,5 +701,8 @@
   "سفارشی": "Custom",
   "باز کردن DualSense Studio": "Open DualSense Studio",
   "خروج": "Exit",
-  "تصویر بازی کپی نشد (حداکثر ۲۰ مگابایت).": "Could not copy the cover image (20 MB at most)."
+  "تصویر بازی کپی نشد (حداکثر ۲۰ مگابایت).": "Could not copy the cover image (20 MB at most).",
+  "صرفه‌جویی در حافظه (پس از راه‌اندازی مجدد)": "Memory saver (restart required)",
+  "پس از بارگذاری اولیه، ویندوز می‌تواند صفحات کم‌استفاده را از حافظهٔ مقیم خارج کند.": "After startup, allow Windows to reclaim cold pages from the working set.",
+  "چرخش با کشیدن یا کلیدهای جهت، زوم با چرخ ماوس، نمای پشت با End و بازنشانی با Home یا دوبار کلیک": "Drag or use arrow keys to rotate, scroll to zoom, End for rear view, Home or double-click to reset"
 }

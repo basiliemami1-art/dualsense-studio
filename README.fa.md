@@ -1,4 +1,10 @@
-# GenericPad 2.0.0 — DualSense Studio
+<p align="center"><img src="src/GenericPad.App/Assets/dualsense-pulse-app.png" width="96" height="96" alt=""></p>
+
+# DualSense Studio 2.1.2
+
+در نمای سه‌بعدی، با کشیدن ماوس یا کلیدهای جهت دسته را بچرخانید. چرخ ماوس اندازهٔ نما را تغییر می‌دهد. کلید End پشت دسته را نشان می‌دهد و کلید Home یا دوبار کلیک زاویه و بزرگ‌نمایی را بازنشانی می‌کند.
+
+در صفحهٔ وضعیت، مقدار RAM حافظهٔ مقیم فرایند و GC heap حافظهٔ مدیریت‌شدهٔ دات‌نت را نشان می‌دهد. صرفه‌جویی در حافظه به‌طور پیش‌فرض روشن است. در شروع برنامه، اگر بازی و ورودی و پخش هپتیک فعال نباشند، برنامه یک بار داده‌های موقت را آزاد می‌کند و از ویندوز می‌خواهد حافظهٔ مقیم را کاهش دهد. این گزینه سقف اجباری تعیین نمی‌کند.
 
 [English](README.md) · **فارسی** · [دانلود نصب‌کننده](https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe) · [نسخهٔ قابل حمل (zip)](https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Portable.zip) · [وب‌سایت](https://basiliemami1-art.github.io/dualsense-studio/) · [همهٔ نسخه‌ها](https://github.com/basiliemami1-art/dualsense-studio/releases)
 
