@@ -1,8 +1,9 @@
 name: Release
 
-# Push a tag such as v1.7.0 (it must match <Version> in GenericPad.App.csproj). The workflow runs the
-# tests, builds the Velopack installer with this repository's GitHub Releases as the update feed, and
-# publishes Setup.exe, the portable zip and the update packages as a GitHub release.
+# Push a tag such as v2.1.3 (it must match <Version> in DualSenseStudio.App.csproj). The workflow runs
+# all xUnit and WPF checks, builds the Velopack installer with this repository's GitHub Releases as the
+# update feed, publishes Setup.exe, Portable.zip, delta packages and SHA256SUMS.txt, and optionally
+# signs binaries (SignPath.io / PFX) and submits an automated Winget manifest update.
 on:
   push:
     tags: ['v*']
@@ -15,13 +16,11 @@ jobs:
     runs-on: windows-latest
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # Optional code signing: a base64 .pfx and its password as repository secrets. Unsigned without them.
       SIGN_PFX_BASE64: ${{ secrets.SIGN_PFX_BASE64 }}
       SIGN_PFX_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
-      # Moving or re-pushing a tag whose release is already published must not rebuild or replace it.
       - name: Skip if this release is already published
         id: existing
         shell: pwsh
@@ -40,12 +39,18 @@ jobs:
         if: steps.existing.outputs.skip != 'true'
         shell: pwsh
         run: |
-          $version = ([xml](Get-Content src/GenericPad.App/GenericPad.App.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $version = ([xml](Get-Content src/DualSenseStudio.App/DualSenseStudio.App.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
           if ("v$version" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} does not match project version $version" }
 
-      - name: Regression tests
+      - name: Fetch verified native SDL3 runtime
         if: steps.existing.outputs.skip != 'true'
-        run: dotnet run --project tests/GenericPad.Tests/GenericPad.Tests.csproj -c Release -- --ci
+        run: ./scripts/ensure-sdl3.ps1
+
+      - name: Run xUnit and WPF regression suites
+        if: steps.existing.outputs.skip != 'true'
+        run: |
+          dotnet test DualSenseStudio.sln -c Release
+          ./scripts/test-ui.ps1
 
       - name: Previous release (for delta updates)
         if: steps.existing.outputs.skip != 'true'
@@ -76,9 +81,17 @@ jobs:
           dotnet vpk upload github --repoUrl "https://github.com/${{ github.repository }}" --token $env:GITHUB_TOKEN `
             -o artifacts/releases --publish --tag "${{ github.ref_name }}" --releaseName "DualSense Studio ${{ github.ref_name }}"
 
-      - name: Checksums and "before you run it" note
+      - name: Checksums and verification note
         if: steps.existing.outputs.skip != 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./scripts/release-checksums.ps1 -Tag "${{ github.ref_name }}"
+
+      - name: Publish update to Winget (microsoft/winget-pkgs)
+        if: steps.existing.outputs.skip != 'true' && vars.ENABLE_WINGET == 'true'
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: basiliemami1-art.DualSenseStudio
+          installers-regex: 'DualSenseStudio-win-Setup\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}

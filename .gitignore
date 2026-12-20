@@ -9,14 +9,18 @@ artifacts/
 # Local NuGet/AppData sandbox used by scripts/build.ps1
 .appdata/
 
-# Extracted copies of the vendored packages (the original .nupkg/.zip files are kept)
-third_party/*/package/
-third_party/vigem/package.zip
+# Guard against committing binaries, installers, packages or raw videos
+*.exe
+*.dll
+*.pdb
+*.nupkg
+*.mp4
+third_party/
 
-# Old IExpress installer script with machine-specific paths (replaced by Velopack in scripts/build.ps1)
+# Legacy local script
 scripts/make-installer.ps1
 
-# Logs and scratch
+# Logs and test outputs
 *.log
 TestResults/
 

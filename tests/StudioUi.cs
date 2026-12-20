@@ -4,10 +4,10 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using GenericPad.App.Models;
-using GenericPad.App.Services;
+using DualSenseStudio.App.Models;
+using DualSenseStudio.App.Services;
 
-namespace GenericPad.App;
+namespace DualSenseStudio.App;
 
 public partial class MainWindow
 {

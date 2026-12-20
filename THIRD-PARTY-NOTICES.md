@@ -1,6 +1,6 @@
 # Third-party notices
 
-GenericPad includes SDL 3.4.20 from the official SDL project. SDL is distributed under the zlib license.
+DualSense Studio includes SDL 3.4.20 from the official SDL project. SDL is distributed under the zlib license.
 
 Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>
 
@@ -16,7 +16,7 @@ Official project: https://github.com/libsdl-org/SDL
 
 ---
 
-GenericPad includes Nefarius.ViGEm.Client 1.21.256, distributed under the MIT License.
+DualSense Studio includes Nefarius.ViGEm.Client 1.21.256, distributed under the MIT License.
 
 Copyright (c) Nefarius Software Solutions e.U. and contributors.
 
@@ -46,7 +46,7 @@ Official project: https://github.com/nefarius/ViGEmBus
 
 ---
 
-GenericPad includes Velopack 1.2.161 (the installer, Update.exe and the Velopack library the app uses to update itself), distributed under the MIT License. On .NET 10 the library has no further dependencies.
+DualSense Studio includes Velopack 1.2.161 (the installer, Update.exe and the Velopack library the app uses to update itself), distributed under the MIT License. On .NET 10 the library has no further dependencies.
 
 Copyright (c) Velopack Ltd. and contributors.
 
@@ -76,7 +76,7 @@ Services/Ds5Bluetooth.cs and HapticDsp.cs are an independent implementation. No 
 
 ---
 
-GenericPad includes Concentus 2.2.2 (a C# port of the Opus codec), used to carry a game's own speaker sound to a Bluetooth DualSense. Distributed under the BSD 3-Clause License.
+DualSense Studio includes Concentus 2.2.2 (a C# port of the Opus codec), used to carry a game's own speaker sound to a Bluetooth DualSense. Distributed under the BSD 3-Clause License.
 
 Copyright (c) by various holding parties, including (but not limited to): Skype Limited, Xiph.Org Foundation, CSIRO, Microsoft Corporation, Jean-Marc Valin, Gregory Maxwell, Mark Borgerding, Timothy B. Terriberry, Logan Stromberg. All rights are reserved by their respective holders.
 

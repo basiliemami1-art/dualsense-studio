@@ -1,0 +1,270 @@
+<Application x:Class="DualSenseStudio.App.App"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ ThemeMode="Dark" StartupUri="MainWindow.xaml">
+ <Application.Resources>
+  <SolidColorBrush x:Key="StudioAccent" Color="#2867DB"/>
+  <!-- Text on accent and red surfaces: white in every theme. -->
+  <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF"/>
+  <!-- Palette: swapped as a whole for the light theme (MainWindow.Tools ApplyPalette). -->
+  <SolidColorBrush x:Key="P_080D18" Color="#080D18"/>
+  <SolidColorBrush x:Key="P_0A1220" Color="#0A1220"/>
+  <SolidColorBrush x:Key="P_0A1324" Color="#0A1324"/>
+  <SolidColorBrush x:Key="P_0C1422" Color="#0C1422"/>
+  <SolidColorBrush x:Key="P_10192B" Color="#10192B"/>
+  <SolidColorBrush x:Key="P_111B2B" Color="#111B2B"/>
+  <SolidColorBrush x:Key="P_111B2D" Color="#111B2D"/>
+  <SolidColorBrush x:Key="P_111C2D" Color="#111C2D"/>
+  <SolidColorBrush x:Key="P_12213A" Color="#12213A"/>
+  <SolidColorBrush x:Key="P_122933" Color="#122933"/>
+  <SolidColorBrush x:Key="P_142337" Color="#142337"/>
+  <SolidColorBrush x:Key="P_142E50" Color="#142E50"/>
+  <SolidColorBrush x:Key="P_152135" Color="#152135"/>
+  <SolidColorBrush x:Key="P_162235" Color="#162235"/>
+  <SolidColorBrush x:Key="P_162840" Color="#162840"/>
+  <SolidColorBrush x:Key="P_172640" Color="#172640"/>
+  <SolidColorBrush x:Key="P_182842" Color="#182842"/>
+  <SolidColorBrush x:Key="P_18385F" Color="#18385F"/>
+  <SolidColorBrush x:Key="P_1A2A3F" Color="#1A2A3F"/>
+  <SolidColorBrush x:Key="P_1B2F50" Color="#1B2F50"/>
+  <SolidColorBrush x:Key="P_1C2037" Color="#1C2037"/>
+  <SolidColorBrush x:Key="P_1D2C47" Color="#1D2C47"/>
+  <SolidColorBrush x:Key="P_1E2A3A" Color="#1E2A3A"/>
+  <SolidColorBrush x:Key="P_202C40" Color="#202C40"/>
+  <SolidColorBrush x:Key="P_203A50" Color="#203A50"/>
+  <SolidColorBrush x:Key="P_203B46" Color="#203B46"/>
+  <SolidColorBrush x:Key="P_22314A" Color="#22314A"/>
+  <SolidColorBrush x:Key="P_223857" Color="#223857"/>
+  <SolidColorBrush x:Key="P_233149" Color="#233149"/>
+  <SolidColorBrush x:Key="P_233451" Color="#233451"/>
+  <SolidColorBrush x:Key="P_23364A" Color="#23364A"/>
+  <SolidColorBrush x:Key="P_243550" Color="#243550"/>
+  <SolidColorBrush x:Key="P_26344A" Color="#26344A"/>
+  <SolidColorBrush x:Key="P_26354B" Color="#26354B"/>
+  <SolidColorBrush x:Key="P_263752" Color="#263752"/>
+  <SolidColorBrush x:Key="P_263756" Color="#263756"/>
+  <SolidColorBrush x:Key="P_27344A" Color="#27344A"/>
+  <SolidColorBrush x:Key="P_283957" Color="#283957"/>
+  <SolidColorBrush x:Key="P_284354" Color="#284354"/>
+  <SolidColorBrush x:Key="P_29394F" Color="#29394F"/>
+  <SolidColorBrush x:Key="P_2A3A55" Color="#2A3A55"/>
+  <SolidColorBrush x:Key="P_2A4268" Color="#2A4268"/>
+  <SolidColorBrush x:Key="P_2B394F" Color="#2B394F"/>
+  <SolidColorBrush x:Key="P_2B3D5A" Color="#2B3D5A"/>
+  <SolidColorBrush x:Key="P_2C2948" Color="#2C2948"/>
+  <SolidColorBrush x:Key="P_315362" Color="#315362"/>
+  <SolidColorBrush x:Key="P_31E6D2" Color="#31E6D2"/>
+  <SolidColorBrush x:Key="P_33425C" Color="#33425C"/>
+  <SolidColorBrush x:Key="P_33435D" Color="#33435D"/>
+  <SolidColorBrush x:Key="P_33445E" Color="#33445E"/>
+  <SolidColorBrush x:Key="P_387BFF" Color="#387BFF"/>
+  <SolidColorBrush x:Key="P_3A4B67" Color="#3A4B67"/>
+  <SolidColorBrush x:Key="P_3A4D68" Color="#3A4D68"/>
+  <SolidColorBrush x:Key="P_3B3555" Color="#3B3555"/>
+  <SolidColorBrush x:Key="P_50E6DB" Color="#50E6DB"/>
+  <SolidColorBrush x:Key="P_51E7D4" Color="#51E7D4"/>
+  <SolidColorBrush x:Key="P_57E0D2" Color="#57E0D2"/>
+  <SolidColorBrush x:Key="P_59708F" Color="#59708F"/>
+  <SolidColorBrush x:Key="P_5A6F8F" Color="#5A6F8F"/>
+  <SolidColorBrush x:Key="P_5FE2C8" Color="#5FE2C8"/>
+  <SolidColorBrush x:Key="P_633140" Color="#633140"/>
+  <SolidColorBrush x:Key="P_68E2FF" Color="#68E2FF"/>
+  <SolidColorBrush x:Key="P_69F1DB" Color="#69F1DB"/>
+  <SolidColorBrush x:Key="P_75E9C3" Color="#75E9C3"/>
+  <SolidColorBrush x:Key="P_78879D" Color="#78879D"/>
+  <SolidColorBrush x:Key="P_8BE4FC" Color="#8BE4FC"/>
+  <SolidColorBrush x:Key="P_8DAEDB" Color="#8DAEDB"/>
+  <SolidColorBrush x:Key="P_8EA7CE" Color="#8EA7CE"/>
+  <SolidColorBrush x:Key="P_8FA0B9" Color="#8FA0B9"/>
+  <SolidColorBrush x:Key="P_8FA9BD" Color="#8FA9BD"/>
+  <SolidColorBrush x:Key="P_9DF5D9" Color="#9DF5D9"/>
+  <SolidColorBrush x:Key="P_A69BFF" Color="#A69BFF"/>
+  <SolidColorBrush x:Key="P_A6B5CB" Color="#A6B5CB"/>
+  <SolidColorBrush x:Key="P_A6EBFF" Color="#A6EBFF"/>
+  <SolidColorBrush x:Key="P_A991FF" Color="#A991FF"/>
+  <SolidColorBrush x:Key="P_A9B4C7" Color="#A9B4C7"/>
+  <SolidColorBrush x:Key="P_AAB5C8" Color="#AAB5C8"/>
+  <SolidColorBrush x:Key="P_AC030815" Color="#AC030815"/>
+  <SolidColorBrush x:Key="P_ADC2E0" Color="#ADC2E0"/>
+  <SolidColorBrush x:Key="P_ADC5E7" Color="#ADC5E7"/>
+  <SolidColorBrush x:Key="P_AFC2DE" Color="#AFC2DE"/>
+  <SolidColorBrush x:Key="P_B20D1523" Color="#B20D1523"/>
+  <SolidColorBrush x:Key="P_B4C5DD" Color="#B4C5DD"/>
+  <SolidColorBrush x:Key="P_B50B111D" Color="#B50B111D"/>
+  <SolidColorBrush x:Key="P_B699FF" Color="#B699FF"/>
+  <SolidColorBrush x:Key="P_B8C4D7" Color="#B8C4D7"/>
+  <SolidColorBrush x:Key="P_B8C8E0" Color="#B8C8E0"/>
+  <SolidColorBrush x:Key="P_B9C8DE" Color="#B9C8DE"/>
+  <SolidColorBrush x:Key="P_B9D9FF" Color="#B9D9FF"/>
+  <SolidColorBrush x:Key="P_BEABFF" Color="#BEABFF"/>
+  <SolidColorBrush x:Key="P_C3B2FF" Color="#C3B2FF"/>
+  <SolidColorBrush x:Key="P_CBD3E1" Color="#CBD3E1"/>
+  <SolidColorBrush x:Key="P_CDE3FF" Color="#CDE3FF"/>
+  <SolidColorBrush x:Key="P_D2E5FF" Color="#D2E5FF"/>
+  <SolidColorBrush x:Key="P_D5DFEF" Color="#D5DFEF"/>
+  <SolidColorBrush x:Key="P_D8E1EF" Color="#D8E1EF"/>
+  <SolidColorBrush x:Key="P_D94B64" Color="#D94B64"/>
+  <SolidColorBrush x:Key="P_DEE8FA" Color="#DEE8FA"/>
+  <SolidColorBrush x:Key="P_E6EDF8" Color="#E6EDF8"/>
+  <SolidColorBrush x:Key="P_E9FFF8" Color="#E9FFF8"/>
+  <SolidColorBrush x:Key="P_EAF0FA" Color="#EAF0FA"/>
+  <SolidColorBrush x:Key="P_EFF6FF" Color="#EFF6FF"/>
+  <SolidColorBrush x:Key="P_FFB454" Color="#FFB454"/>
+  <SolidColorBrush x:Key="P_FFC67A" Color="#FFC67A"/>
+  <SolidColorBrush x:Key="P_FFE1E7" Color="#FFE1E7"/>
+  <SolidColorBrush x:Key="P_FFFFFF" Color="#FFFFFF"/>
+  <Color x:Key="BgColor">#080D18</Color><Color x:Key="SurfaceColor">#111B2D</Color><Color x:Key="Surface2Color">#192941</Color>
+  <Color x:Key="TextColor">#F1F5FC</Color><Color x:Key="MutedColor">#A6B5CB</Color><Color x:Key="AccentColor">#31E6D2</Color><Color x:Key="PurpleColor">#9475FF</Color>
+  <SolidColorBrush x:Key="BackgroundBrush" Color="{StaticResource BgColor}"/><SolidColorBrush x:Key="PanelBrush" Color="{StaticResource SurfaceColor}"/><SolidColorBrush x:Key="PanelAltBrush" Color="{StaticResource Surface2Color}"/>
+  <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}"/><SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}"/><SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/><SolidColorBrush x:Key="PurpleBrush" Color="{StaticResource PurpleColor}"/>
+  <LinearGradientBrush x:Key="PreviewSurface" StartPoint="0,0" EndPoint="1,1">
+   <GradientStop Color="#132746" Offset="0"/>
+   <GradientStop Color="#0C1528" Offset="0.46"/>
+   <GradientStop Color="#191A38" Offset="1"/>
+  </LinearGradientBrush>
+  <Style x:Key="MetricTile" TargetType="Border">
+   <Setter Property="Background" Value="{DynamicResource P_111B2D}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource P_263756}"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="CornerRadius" Value="10"/>
+   <Setter Property="Padding" Value="12,7"/>
+  </Style>
+  <Style TargetType="Window"><Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI, ./Assets/#Vazirmatn, Tahoma"/><Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="TextOptions.TextFormattingMode" Value="Display"/><Setter Property="TextOptions.TextRenderingMode" Value="ClearType"/></Style>
+  <Style TargetType="TextBlock"><Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI, ./Assets/#Vazirmatn, Tahoma"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
+  <Style x:Key="SectionTitle" TargetType="TextBlock"><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
+  <Style x:Key="Caption" TargetType="TextBlock"><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/></Style>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/><Setter Property="Background" Value="{DynamicResource StudioAccent}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="18,11"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="13"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" CornerRadius="11" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.88"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="ButtonBorder" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="0.98" ScaleY="0.98"/></Setter.Value></Setter></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="{DynamicResource P_EAF0FA}"/><Setter Property="Background" Value="{DynamicResource P_162235}"/><Setter Property="Padding" Value="11,8"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Style.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter Property="Background" Value="{DynamicResource P_263752}"/><Setter Property="Foreground" Value="{DynamicResource P_FFFFFF}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource P_18385F}"/><Setter Property="Foreground" Value="{DynamicResource P_CDE3FF}"/></Trigger></Style.Triggers></Style>
+  <Style TargetType="ComboBox">
+   <Setter Property="HorizontalAlignment" Value="Stretch"/>
+   <Setter Property="Padding" Value="12,9"/><Setter Property="Background" Value="{DynamicResource P_152135}"/><Setter Property="Foreground" Value="{DynamicResource P_EAF0FA}"/><Setter Property="BorderBrush" Value="{DynamicResource P_33435D}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="FontSize" Value="13"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid>
+    <ToggleButton x:Name="Toggle" HorizontalAlignment="Stretch" Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border x:Name="ComboBorder" Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ComboBox}}" BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ComboBox}}" BorderThickness="1" CornerRadius="10" Padding="12,9"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/></Grid.ColumnDefinitions><ContentPresenter Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType=ComboBox}}" TextElement.Foreground="{DynamicResource P_EAF0FA}" VerticalAlignment="Center"/><Path Grid.Column="1" Data="M 2 4 L 7 9 L 12 4" Stroke="{DynamicResource P_8FA0B9}" StrokeThickness="1.8" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ComboBorder" Property="BorderBrush" Value="{DynamicResource P_59708F}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template></ToggleButton>
+    <Popup x:Name="Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade"><Border Background="{DynamicResource P_111B2B}" BorderBrush="{DynamicResource P_3A4B67}" BorderThickness="1" CornerRadius="10" Margin="0,5,0,0" Padding="4" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"><ScrollViewer MaxHeight="250"><ItemsPresenter/></ScrollViewer></Border></Popup>
+   </Grid></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="Slider"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/><Setter Property="IsSnapToTickEnabled" Value="True"/><Setter Property="TickFrequency" Value="1"/><Setter Property="SmallChange" Value="1"/><Setter Property="LargeChange" Value="5"/><Setter Property="AutoToolTipPlacement" Value="TopLeft"/><Setter Property="AutoToolTipPrecision" Value="0"/><Setter Property="Margin" Value="0,3,0,3"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
+    <Grid x:Name="TrackArea" Height="22">
+     <Border CornerRadius="2" Height="4" Background="{DynamicResource P_2B3D5A}" Margin="6,0"/>
+     <Track x:Name="PART_Track">
+      <Track.DecreaseRepeatButton><RepeatButton HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Command="Slider.DecreaseLarge" Focusable="False">
+       <RepeatButton.Template><ControlTemplate TargetType="RepeatButton">
+        <Grid Background="Transparent"><Border CornerRadius="2" Height="4" Background="{DynamicResource StudioAccent}"/></Grid>
+       </ControlTemplate></RepeatButton.Template>
+      </RepeatButton></Track.DecreaseRepeatButton>
+      <Track.Thumb><Thumb Width="16" Cursor="Hand">
+       <Thumb.Template><ControlTemplate TargetType="Thumb">
+        <Ellipse x:Name="Knob" Fill="{DynamicResource P_EFF6FF}" Stroke="{DynamicResource StudioAccent}" StrokeThickness="4" Height="16"/>
+        <ControlTemplate.Triggers><Trigger Property="IsDragging" Value="True"><Setter TargetName="Knob" Property="Stroke" Value="{DynamicResource P_31E6D2}"/></Trigger></ControlTemplate.Triggers>
+       </ControlTemplate></Thumb.Template>
+      </Thumb></Track.Thumb>
+      <Track.IncreaseRepeatButton><RepeatButton HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Command="Slider.IncreaseLarge" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
+     </Track>
+    </Grid>
+    <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="TrackArea" Property="Opacity" Value="0.46"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ScrollBar">
+   <Setter Property="Width" Value="7"/><Setter Property="MinWidth" Value="7"/><Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Grid Background="Transparent"><Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value}" ViewportSize="{TemplateBinding ViewportSize}" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{DynamicResource P_3A4D68}" CornerRadius="4" Margin="1"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton></Track></Grid></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="CaptionButton" TargetType="Button">
+   <Setter Property="Width" Value="48"/><Setter Property="Height" Value="36"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="2,0"/><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource P_AAB5C8}"/><Setter Property="FontFamily" Value="Segoe UI Symbol"/><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="Normal"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="CaptionSurface" Background="{TemplateBinding Background}" CornerRadius="9"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CaptionSurface" Property="Background" Value="{DynamicResource P_26344A}"/><Setter Property="Foreground" Value="{DynamicResource P_FFFFFF}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="CaptionSurface" Property="Background" Value="{DynamicResource P_33445E}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="WinChromeButton" TargetType="Button">
+   <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource P_D8E1EF}"/><Setter Property="Padding" Value="13,8"/><Setter Property="Margin" Value="3,0"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI, ./Assets/#Vazirmatn, Tahoma"/><Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="WinBtnSurface" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}" BorderBrush="{DynamicResource P_2A3A55}" BorderThickness="1"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="WinBtnSurface" Property="Background" Value="{DynamicResource P_22314A}"/><Setter Property="Foreground" Value="{DynamicResource P_FFFFFF}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="WinBtnSurface" Property="Background" Value="{DynamicResource P_33445E}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="WinCloseButton" TargetType="Button" BasedOn="{StaticResource WinChromeButton}"><Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource P_D94B64}"/><Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/></Trigger></Style.Triggers></Style>
+  <Style x:Key="CloseCaptionButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}"><Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource P_D94B64}"/><Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/></Trigger></Style.Triggers></Style>
+  <!-- Mirror the row with the locale, but keep the physical switch travel identical. -->
+  <Style x:Key="PillToggle" TargetType="ToggleButton">
+   <Setter Property="Foreground" Value="{DynamicResource P_AAB5C8}"/><Setter Property="Background" Value="{DynamicResource P_111C2D}"/><Setter Property="BorderBrush" Value="{DynamicResource P_33425C}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Padding" Value="12,8"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton"><Border x:Name="ToggleSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" TextWrapping="Wrap" VerticalAlignment="Center"/><Border x:Name="ToggleLamp" FlowDirection="LeftToRight" Grid.Column="1" Width="28" Height="16" CornerRadius="8" Background="{DynamicResource P_2B394F}" Margin="10,0,0,0"><Ellipse x:Name="ToggleDot" Width="10" Height="10" Fill="{DynamicResource P_78879D}" HorizontalAlignment="Left" Margin="3,0"/></Border></Grid></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ToggleSurface" Property="BorderBrush" Value="{DynamicResource P_5A6F8F}"/></Trigger><Trigger Property="IsChecked" Value="True"><Setter TargetName="ToggleSurface" Property="Background" Value="{DynamicResource P_142E50}"/><Setter TargetName="ToggleSurface" Property="BorderBrush" Value="{DynamicResource P_387BFF}"/><Setter Property="Foreground" Value="{DynamicResource P_D2E5FF}"/><Setter TargetName="ToggleLamp" Property="Background" Value="{DynamicResource P_387BFF}"/><Setter TargetName="ToggleDot" Property="Fill" Value="{DynamicResource P_E9FFF8}"/><Setter TargetName="ToggleDot" Property="HorizontalAlignment" Value="Right"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="WorkspaceTabs" TargetType="TabControl">
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="TabControl">
+     <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource P_283957}" BorderThickness="1" CornerRadius="18" Padding="18,14,12,14">
+      <Grid>
+       <TabPanel IsItemsHost="True" Visibility="Collapsed"/>
+       <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
+      </Grid>
+     </Border>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
+  <Style x:Key="StudioPage" TargetType="ListBoxItem">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Foreground" Value="{DynamicResource P_AFC2DE}"/>
+   <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}}"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="ListBoxItem">
+     <Border x:Name="Item" CornerRadius="10" Background="Transparent" Margin="0,2" Height="36" BorderThickness="1" BorderBrush="Transparent">
+      <StackPanel Orientation="Horizontal">
+       <TextBlock Text="{TemplateBinding Tag}" Width="44" VerticalAlignment="Center" TextAlignment="Center"
+         FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{TemplateBinding Foreground}" FontSize="17"/>
+       <TextBlock x:Name="Label" VerticalAlignment="Center" Text="{TemplateBinding Content}" FontSize="13" FontWeight="SemiBold"
+         Foreground="{TemplateBinding Foreground}" Width="92"/>
+      </StackPanel>
+     </Border>
+     <ControlTemplate.Triggers>
+      <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True">
+       <Setter TargetName="Label" Property="Visibility" Value="Collapsed"/>
+      </DataTrigger>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Item" Property="Background" Value="{DynamicResource P_1D2C47}"/></Trigger>
+      <Trigger Property="IsSelected" Value="True">
+       <Setter TargetName="Item" Property="Background" Value="{DynamicResource StudioAccent}"/>
+       <Setter TargetName="Item" Property="BorderBrush" Value="{DynamicResource P_387BFF}"/>
+       <Setter Property="Foreground" Value="White"/>
+      </Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Item" Property="BorderBrush" Value="White"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Inset" TargetType="Border">
+   <Setter Property="Background" Value="{DynamicResource P_0A1324}"/>
+   <Setter Property="CornerRadius" Value="12"/>
+   <Setter Property="Padding" Value="12"/>
+   <Setter Property="Margin" Value="0,10,0,4"/>
+  </Style>
+  <Style TargetType="Expander">
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="Background" Value="{DynamicResource P_172640}"/>
+   <Setter Property="Padding" Value="8,6"/>
+   <Setter Property="Margin" Value="0,9,0,0"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Expander">
+    <StackPanel>
+     <ToggleButton HorizontalAlignment="Stretch" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Cursor="Hand"
+                   Content="{TemplateBinding Header}" Background="{TemplateBinding Background}">
+      <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+       <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="9" Padding="12,9">
+        <DockPanel>
+         <TextBlock DockPanel.Dock="Right" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{DynamicResource P_8DAEDB}" VerticalAlignment="Center" x:Name="Chevron"/>
+         <TextBlock Text="{TemplateBinding Content}" FontSize="13" Foreground="{DynamicResource P_DEE8FA}"/>
+        </DockPanel>
+       </Border>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chevron" Property="Text" Value="&#xE70E;"/></Trigger>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource P_223857}"/></Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate></ToggleButton.Template>
+     </ToggleButton>
+     <ContentPresenter x:Name="Details" Visibility="Collapsed"/>
+    </StackPanel>
+    <ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="Details" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  </Style>
+  <Style x:Key="LogList" TargetType="ListBox">
+   <Setter Property="Background" Value="{DynamicResource P_0A1220}"/><Setter Property="BorderBrush" Value="{DynamicResource P_243550}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Foreground" Value="{DynamicResource P_8FA0B9}"/><Setter Property="FontSize" Value="10"/><Setter Property="FontFamily" Value="Consolas"/><Setter Property="Padding" Value="8"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBox"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}"><ScrollViewer><ItemsPresenter/></ScrollViewer></Border></ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Application.Resources>
+</Application>

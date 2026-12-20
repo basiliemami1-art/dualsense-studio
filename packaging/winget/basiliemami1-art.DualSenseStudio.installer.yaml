@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+
+PackageIdentifier: basiliemami1-art.DualSenseStudio
+PackageVersion: 2.1.2
+InstallerType: exe
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+InstallerSwitches:
+  Silent: --silent
+  SilentWithProgress: --silent
+UpgradeBehavior: install
+ReleaseDate: 2026-12-19
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.1.2/DualSenseStudio-win-Setup.exe
+    InstallerSha256: 73C6C1D1D3062E77E0ABDC9EE4F440606AE673DB5D306ADB492884D0898BB2FB
+ManifestType: installer
+ManifestVersion: 1.9.0

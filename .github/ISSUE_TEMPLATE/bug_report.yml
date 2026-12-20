@@ -5,13 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the report. The error log is at `%LocalAppData%\GenericPad\logs\app.log` (Status tab › Open the error log folder).
+        Thanks for the report! The error log is at `%AppData%\DualSenseStudio\logs\app.log` (or `%LocalAppData%\GenericPad\logs\app.log` on older builds — use **Status tab › Open log**).
         فارسی هم می‌توانید بنویسید.
   - type: input
     id: version
     attributes:
       label: App version
-      placeholder: "1.7.0 (shown on the Status tab)"
+      placeholder: "2.1.2 (shown on the Status tab)"
     validations:
       required: true
   - type: dropdown
@@ -23,6 +23,7 @@ body:
         - DualSense over USB
         - DualSense Edge over Bluetooth
         - DualSense Edge over USB
+        - Two DualSense controllers (Player 1 + Player 2)
     validations:
       required: true
   - type: dropdown
@@ -32,13 +33,15 @@ body:
       options:
         - Compatibility (virtual Xbox 360)
         - Compatibility (virtual DualShock 4)
-        - Native
+        - Native (direct USB)
+        - Native over Bluetooth (usbip-win2 + HidHide)
+        - DSU motion server (emulator)
         - Not sure
   - type: input
     id: game
     attributes:
       label: Game or emulator
-      placeholder: "e.g. Cyberpunk 2077 (Steam), Cemu 2.x"
+      placeholder: "e.g. Cyberpunk 2077 (Steam), Returnal, Cemu 2.x"
   - type: textarea
     id: what
     attributes:
@@ -49,7 +52,7 @@ body:
   - type: textarea
     id: log
     attributes:
-      label: Relevant lines from app.log
+      label: Relevant lines from app.log or exported diagnostics
       render: text
   - type: input
     id: windows

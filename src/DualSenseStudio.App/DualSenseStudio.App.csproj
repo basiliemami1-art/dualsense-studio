@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>DualSenseStudio</AssemblyName>
+    <RootNamespace>DualSenseStudio.App</RootNamespace>
+    <Version>2.1.2</Version>
+    <ApplicationIcon>Assets\dualsense-pulse.ico</ApplicationIcon>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <StartupObject>DualSenseStudio.App.App</StartupObject>
+    <UpdateFeed Condition="'$(UpdateFeed)' == ''"></UpdateFeed>
+    <RepoRoot Condition="'$(RepoRoot)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..'))</RepoRoot>
+    <Sdl3Dir>$(RepoRoot)\artifacts\native\win-x64</Sdl3Dir>
+  </PropertyGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="6" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+    <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
+    <PackageReference Include="Concentus" Version="2.2.2" />
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+    <AssemblyMetadata Include="UpdateFeed" Value="$(UpdateFeed)" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\en.json" LogicalName="DualSenseStudio.App.Localization.en.json" />
+    <EmbeddedResource Include="Data\games.json" LogicalName="DualSenseStudio.App.Data.games.json" />
+    <Resource Include="Assets\dualsense-pulse-app.png" />
+    <Resource Include="Assets\dualsense-studio-render.png" />
+    <Resource Include="Assets\Vazirmatn-*.ttf" />
+    <Resource Include="Assets\dualsense-pulse.ico" />
+    <Content Include="$(Sdl3Dir)\SDL3.dll" Link="SDL3.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(Sdl3Dir)\SDL3-LICENSE.txt" Link="SDL3-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="EnsureSdl3" BeforeTargets="AssignTargetPaths;BeforeBuild" Condition="!Exists('$(Sdl3Dir)\SDL3.dll')">
+    <Exec Command='powershell -NoProfile -ExecutionPolicy Bypass -File "$(RepoRoot)\scripts\ensure-sdl3.ps1" -OutDir "$(Sdl3Dir)"' />
+  </Target>
+</Project>
