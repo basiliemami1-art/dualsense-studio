@@ -1,17 +1,17 @@
 {
-  "version": "2.1.2",
+  "version": "2.1.3",
   "description": "PS5 DualSense and DualSense Edge HD haptics, adaptive triggers, Haptic Studio DSP, native Bluetooth bridge and DSU motion server for Windows.",
   "homepage": "https://basiliemami1-art.github.io/dualsense-studio/",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.1.2/DualSenseStudio-win-Portable.zip",
-      "hash": "a6e878f87972af845eec8a88dab46da6ab3c1315dc9bbdf04e5c15c7862569d6"
+      "url": "https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.1.3/DualSenseStudio-win-Portable.zip",
+      "hash": "cea959d2106cc783af9df7f0da0c54f34bc05755fdbb2c27e8eb99b36f189025"
     }
   },
   "shortcuts": [
     [
-      "DualSenseStudio.exe",
+      "DualSense Studio.exe",
       "DualSense Studio"
     ]
   ],

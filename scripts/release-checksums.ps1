@@ -29,62 +29,57 @@ $rows = foreach ($f in $files) { [pscustomobject]@{ Name = $f.Name; Hash = (Get-
 $sums = Join-Path $dir 'SHA256SUMS.txt'
 ($rows | ForEach-Object { "$($_.Hash)  $($_.Name)" }) -join "`n" | Set-Content -NoNewline -Encoding ascii $sums
 gh release upload $Tag $sums --repo $Repo --clobber
-if ($LASTEXITCODE -ne 0) { throw "Could not upload SHA256SUMS.txt" }
+if ($LASTEXITCODE -ne 0) { throw 'Could not upload SHA256SUMS.txt' }
 
 $ver = $Tag -replace '^v', ''
 $changelogPath = Join-Path $root 'CHANGELOG.md'
 $changelogBlock = ''
 if (Test-Path $changelogPath) {
   $rawChangelog = (Get-Content $changelogPath -Raw -Encoding utf8) -replace "`r`n", "`n"
-  $pattern = "(?ms)^##\s+v?$([regex]::Escape($ver))(?:\s+[^`n]*)?`n(.*?)(?=^##\s+|\z)"
+  $escapedVer = [regex]::Escape($ver)
+  $pattern = '(?ms)^##\s+v?' + $escapedVer + '(?:\s+[^\n]*)?\n(.*?)(?=^##\s+|\z)'
   $m = [regex]::Match($rawChangelog, $pattern)
   if ($m.Success) {
     $changes = $m.Groups[1].Value.Trim()
     if ($changes) {
-      $changelogBlock = @"
-<!-- changelog -->
-## What's Changed in $Tag
-
-$changes
-
-Full history: [CHANGELOG.md](https://github.com/$Repo/blob/main/CHANGELOG.md)
-<!-- /changelog -->
-"@
+      $changelogBlock = "<!-- changelog -->`n## What's Changed in $Tag`n`n" + $changes + "`n`nFull history: [CHANGELOG.md](https://github.com/$Repo/blob/main/CHANGELOG.md)`n<!-- /changelog -->"
     }
   }
 }
 
 $setup = ($rows | Where-Object Name -like '*-Setup.exe' | Select-Object -First 1).Name
-$table = ($rows | ForEach-Object { "| ``$($_.Name)`` | ``$($_.Hash)`` |" }) -join "`n"
-$block = @"
+$table = ($rows | ForEach-Object { '| `' + $_.Name + '` | `' + $_.Hash + '` |' }) -join "`n"
+$template = @'
 <!-- verify -->
 ### Verification & Checksums
 
 **Before you run it:** the installer is **not yet Authenticode code-signed** and **installs no drivers** (`ViGEmBus`, `usbip-win2` and `HidHide` are optional external prerequisites). If you prefer not to run an unsigned installer, extract the portable zip instead.
 
-1. **Verify SHA-256 integrity** (also published in [`SHA256SUMS.txt`](https://github.com/$Repo/releases/download/$Tag/SHA256SUMS.txt)):
+1. **Verify SHA-256 integrity** (also published in [`SHA256SUMS.txt`](https://github.com/__REPO__/releases/download/__TAG__/SHA256SUMS.txt)):
 
-``````powershell
-Get-FileHash .\$setup -Algorithm SHA256
-``````
+```powershell
+Get-FileHash .\__SETUP__ -Algorithm SHA256
+```
 
 | File | SHA-256 |
 |---|---|
-$table
+__TABLE__
 
-2. **Verify cryptographic SLSA build provenance** ([GitHub Artifact Attestations](https://github.com/$Repo/attestations) — proves the binary was built unaltered from tagged source on GitHub-hosted runners by the public [`Release` workflow](https://github.com/$Repo/actions/workflows/release.yml)):
+2. **Verify cryptographic SLSA build provenance** ([GitHub Artifact Attestations](https://github.com/__REPO__/attestations) — proves the binary was built unaltered from tagged source on GitHub-hosted runners by the public [`Release` workflow](https://github.com/__REPO__/actions/workflows/release.yml)):
 
-``````powershell
-gh attestation verify .\$setup --repo $Repo
-``````
+```powershell
+gh attestation verify .\__SETUP__ --repo __REPO__
+```
 
 If Windows SmartScreen warns on an unsigned build, choose **More info &rsaquo; Run anyway**.
 <!-- /verify -->
-"@
+'@
+$block = ($template -replace "`r`n", "`n").Replace('__REPO__', $Repo).Replace('__TAG__', $Tag).Replace('__SETUP__', $setup).Replace('__TABLE__', $table)
 
-$body = gh release view $Tag --repo $Repo --json body --jq .body
+$rawBody = gh release view $Tag --repo $Repo --json body --jq '.body // ""'
 if ($LASTEXITCODE -ne 0) { throw "Could not read the notes of $Tag" }
-$body = (($body -join "`n") -replace "`r`n", "`n").Trim()
+$body = (($rawBody -join "`n") -replace "`r`n", "`n").Trim()
+if ($body -eq 'null') { $body = '' }
 
 if ($body -match '(?s)<!-- verify -->.*?<!-- /verify -->') {
   $body = [regex]::Replace($body, '(?s)<!-- verify -->.*?<!-- /verify -->', [Text.RegularExpressions.MatchEvaluator] { param($m) $block })

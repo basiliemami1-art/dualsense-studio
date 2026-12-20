@@ -17,8 +17,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all" />
     <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
     <PackageReference Include="Concentus" Version="2.2.3" />
-    <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
-    <PackageReference Include="Concentus" Version="2.2.3" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../src/DualSenseStudio.App/Models/*.cs" Link="Models/%(Filename)%(Extension)" />
