@@ -1,17 +1,14 @@
 <div dir="rtl">
 
-<p align="center">
-  <img src="src/DualSenseStudio.App/Assets/dualsense-pulse-app.png" width="96" height="96" alt="آیکون DualSense Studio">
-</p>
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="site/assets/banner-fa-light.jpg">
+  <img src="site/assets/banner-fa-dark.jpg" width="100%" alt="DualSense Studio • Windows • USB + Bluetooth">
+</picture>
 
-<h1 align="center">DualSense Studio</h1>
-
-<p align="center">
-  هپتیک HD، تریگرهای تطبیقی و ژیروسکوپ دستهٔ PS5 DualSense و DualSense Edge برای ویندوز — روی USB و بلوتوث.
-</p>
+<p align="center"><strong>هپتیک دو سمت دسته، مقاومت تریگرها و نشانه‌گیری با ژیروسکوپ را روی DualSense و DualSense Edge تنظیم کنید.</strong></p>
 
 <p align="center" dir="ltr">
-  <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/basiliemami1-art/dualsense-studio?color=53E6B6&label=release"></a>
+<a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/basiliemami1-art/dualsense-studio?color=53E6B6&label=release"></a>
   <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/codeql.yml/badge.svg"></a>
   <a href="https://github.com/basiliemami1-art/dualsense-studio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/basiliemami1-art/dualsense-studio/total?color=7FD8FF"></a>
@@ -19,46 +16,41 @@
   <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4">
 </p>
 
-<p align="center">
-  <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe"><b>دانلود نصب‌کننده</b></a> ·
-  <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Portable.zip">نسخهٔ قابل حمل (Portable)</a> ·
-  <a href="https://basiliemami1-art.github.io/dualsense-studio/">وب‌سایت</a> ·
-  <a href="https://github.com/basiliemami1-art/dualsense-studio/discussions">پرسش‌وپاسخ (Discussions)</a> ·
-  <a href="CHANGELOG.md">تاریخچهٔ تغییرات</a> ·
-  <a href="README.md">English</a>
-  <br><sub>نصب‌کننده <b>امضای دیجیتال ندارد</b> و <b>هیچ درایوری نصب نمی‌کند</b> · چک‌سام‌های SHA-256 در <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest">صفحهٔ انتشار</a> · <a href="#بررسی-اصالت-فایل-دانلودشده">روش بررسی فایل</a></sub>
+<p align="center" dir="ltr">
+  <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe"><img width="258" src="site/assets/get-fa.svg" alt="دانلود نصب‌کننده"></a>
+  <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Portable.zip"><img width="258" src="site/assets/zip-fa.svg" alt="نسخهٔ قابل حمل"></a>
 </p>
 
-نرم‌افزار رایگان و متن‌باز ویندوز برای کنترلرهای **PlayStation 5 DualSense** و **DualSense Edge**: تبدیل لرزش معمولی بازی‌ها به هپتیک صوتی (Voice-coil HD) روی بلوتوث و USB، طراحی موج در **استودیوی هپتیک**، تریگرهای تطبیقی، نشانه‌گیری با ژیروسکوپ، سرور حرکتی DSU برای شبیه‌سازها، پروفایل‌ها و دکمه‌های پشتی Edge، و **حالت بومی (Native)** برای رساندن مستقیم افکت‌های اصلی بازی‌های سازگار با DualSense — هم روی USB و هم روی بلوتوث.
-
-رابط کاربری برنامه کاملاً به **فارسی و انگلیسی** در دسترس است (تب *وضعیت* › *زبان*؛ حالت *خودکار* از زبان نمایش ویندوز پیروی می‌کند).
-
-### دو نوع هپتیک: بازی شما کدام را دریافت می‌کند؟
-
-| | **حالت سازگاری (Compatibility)** | **حالت بومی (Native)** |
-|---|---|---|
-| **بازی‌ها** | بیشتر بازی‌های PC (ساخته‌شده برای کنترلر Xbox / XInput) | بازی‌های دارای پشتیبانی داخلی از DualSense |
-| **آنچه حس می‌کنید** | لرزش استاندارد بازی که توسط برنامه به هپتیک HD بازسازی می‌شود | هپتیک، صدای بلندگو و افکت تریگر اصلیِ طراحی‌شده توسط سازندهٔ بازی |
-| **اتصال USB** | بله (نیازمند ViGEmBus) | بله، مستقیم (بدون نیاز به درایور) |
-| **اتصال بلوتوث** | بله (نیازمند ViGEmBus) | بله، با DualSense سیمی مجازی (`usbip-win2` + `HidHide`) |
-
 <p align="center">
-  <a href="https://basiliemami1-art.github.io/dualsense-studio/#video"><img src="site/assets/promo-readme.jpg" width="820" alt="تماشای ویدیوی یک‌دقیقه‌ای DualSense Studio"></a>
-  <br><sub><b><a href="https://basiliemami1-art.github.io/dualsense-studio/#video">تماشای ویدیوی معرفی یک‌دقیقه‌ای</a></b> · پیش‌نمایش سه‌بعدی، استودیوی هپتیک و حالت بومی روی بلوتوث (با زیرنویس فارسی در وب‌سایت) · <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.1.2/dualsense-studio-promo.mp4">دانلود مستقیم MP4</a></sub>
+  <a href="README.md">English</a> · <a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=fa">وب‌سایت</a> · <a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=fa#verify">بررسی اصالت فایل</a> · <a href="CHANGELOG.md">تغییرات</a> · <a href="https://github.com/basiliemami1-art/dualsense-studio/discussions">گفت‌وگو</a>
+  <br><sub>ویندوز ۱۰ و ۱۱ نسخهٔ ۶۴ بیتی · رایگان با مجوز MIT · فعلاً بدون امضا · درایورها جداگانه نصب می‌شوند</sub>
 </p>
 
-## مقایسه با ابزارهای مشابه
+<a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=fa#video"><img width="100%" src="site/assets/promo-fa.jpg" alt="تماشای معرفی یک‌دقیقه‌ای با زیرنویس فارسی"></a>
 
-| قابلیت | **DualSense Studio** | **DS4Windows** | **DSX (Steam)** | **Steam Input** |
-|---|---|---|---|---|
-| **مجوز و قیمت** | رایگان و متن‌باز (MIT) | رایگان و متن‌باز (بایگانی‌شده) | پولی و متن‌بسته | رایگان (وابسته به کلاینت Steam) |
-| **هپتیک HD روی بلوتوث از لرزش XInput** | بله (زمان‌بندی دقیق نمونه‌ای `0x39` + سبک غنی) | شبیه‌سازی موتور معمولی | DLC پولی / تبدیل صدا | لرزش استاندارد |
-| **هپتیک، بلندگو و تریگر بومی بازی روی بلوتوث** | بله (پل داخلی USB مجازی با `usbip-win2`) | خیر | DLC جداگانهٔ پولی | جزئی (بدون بلندگو / وابسته به بازی) |
-| **استودیوی هپتیک (ADSR، اکولایزر ۳ بانده، طیف زنده، مقایسهٔ A/B)** | داخلی و رایگان | خیر | خیر | خیر |
-| **حالت‌های تریگر تطبیقی (سلاح، لرزش تریگر، ناحیهٔ جداگانهٔ L2/R2)** | داخلی | پایه | داخلی | تنظیمات Steam |
-| **تله‌متری، تبلیغات یا نصب خودکار درایور هسته** | هیچ‌کدام (صفر تله‌متری، بدون نصب درایور مخفی) | نصب درایور هنگام راه‌اندازی | سرویس‌های پس‌زمینه / Steam | اجرا درون کلاینت Steam |
+## راه‌اندازی در سه گام
 
-## تصاویر محیط برنامه
+![نصب · اتصال · آزمون](site/assets/guide-fa.svg)
+
+۱. نصب‌کننده را اجرا کنید یا فایل ZIP را از حالت فشرده خارج کرده و `DualSense Studio.exe` را باز کنید.
+
+۲. دسته را با کابل یا بلوتوث وصل کنید. برای بازی دارای پشتیبانی دوال‌سنس، حالت بومی USB ساده‌ترین راه است. برای بازی‌های Xbox ابتدا [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases) را نصب و حالت سازگاری را انتخاب کنید.
+
+۳. در بخش کنترل، ورودی زنده را بررسی کنید. در حالت سازگاری، هپتیک HD را فعال کنید و در استودیو «تست الگو» را بزنید.
+
+## استودیوی هپتیک
+
+از نسخهٔ ۲٫۱٫۴، ابتدا تنظیم فعلی را در A نگه دارید. یکی از فایل‌ها را بگیرید و «ورود الگو» را بزنید. با A/B مقایسه کنید و با «خروجی الگو» فقط مقادیر تنظیم را به اشتراک بگذارید.
+
+[Coast](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/coast.json) · [Snap](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/snap.json) · [Drizzle](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/drizzle.json) · [Undertow](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/undertow.json) · **[دانلود الگوها](https://basiliemami1-art.github.io/dualsense-studio/?lang=fa#patches)**
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="site/assets/screen-studio-fa.jpg">
+  <img src="site/assets/studio.gif" width="100%" alt="نمایش متحرک تنظیم دو کانال هپتیک">
+</picture>
+
+<details>
+<summary><b>مشاهدهٔ چهار تصویر برنامه</b></summary>
 
 <table>
   <tr>
@@ -68,8 +60,52 @@
   <tr>
     <td width="50%"><img src="site/assets/screen-controls-fa.jpg" alt="پایش زندهٔ کنترل‌ها و مدیریت پروفایل‌ها"><br><sub><b>کنترل‌ها و پروفایل‌ها</b> — دستهٔ مجازی Xbox 360 / DualShock 4، نشانه‌گیری ژیرو و اسلات‌های DualSense Edge</sub></td>
     <td width="50%"><img src="site/assets/screen-accuracy-fa.jpg" alt="نمودار دقت استیک‌ها، ددزون دایره‌ای و زاویهٔ ژیروسکوپ"><br><sub><b>دقت و عیب‌یابی</b> — دایره‌ای بودن مسیر استیک، منحنی ددزون و نمایشگر سه‌بعدی زاویهٔ دسته</sub></td>
-  </tr>
-</table>
+  </tr></table>
+
+</details>
+
+## انتخاب حالت بازی
+
+- **حالت بومی با USB** افکت‌های هپتیک و تریگر خود بازی را در عناوین سازگار، بدون درایور اضافی منتقل می‌کند.
+- **حالت بومی با بلوتوث** از [usbip-win2](https://github.com/vadimgrn/usbip-win2/releases) و [HidHide](https://github.com/nefarius/HidHide/releases) برای ایجاد دستهٔ سیمی مجازی استفاده می‌کند. مخصوص بازیکن اول است.
+- **حالت سازگاری** لرزش معمولی را به هپتیک HD تبدیل می‌کند. خروجی Xbox 360 یا DualShock 4 را انتخاب کنید. توسعهٔ بالادستی ViGEmBus متوقف شده است.
+
+[سازگاری بازی‌ها](docs/GAMES.md) · [نتایج اندازه‌گیری](docs/PERFORMANCE.md) · [مقایسهٔ ابزارها](docs/COMPARE.md) · [نقشهٔ راه](docs/ROADMAP.md)
+
+## پرسش‌های متداول
+
+<details>
+<summary><b>چگونه زبان را عوض کنم؟</b></summary>
+
+در بخش **وضعیت ← زبان**، فارسی، انگلیسی یا خودکار را انتخاب کنید.
+
+</details>
+
+<details>
+<summary><b>چرا دو دسته می‌بینم؟</b></summary>
+
+تنظیم Steam Input همان بازی را بررسی کنید. در حالت بومی بلوتوث، HidHide باید دستهٔ فیزیکی را از بازی پنهان کند و به برنامه دسترسی بدهد.
+
+</details>
+
+<details>
+<summary><b>اصالت فایل را چگونه بررسی کنم؟</b></summary>
+
+مقدار SHA-256 را با [صفحهٔ انتشار](https://github.com/basiliemami1-art/dualsense-studio/releases/latest) مقایسه کنید. گواهی منشأ ساخت از نسخهٔ ۲٫۱٫۳ موجود است.
+
+<div dir="ltr">
+
+```powershell
+Get-FileHash .\DualSenseStudio-win-Setup.exe -Algorithm SHA256
+gh attestation verify .\DualSenseStudio-win-Setup.exe --repo basiliemami1-art/dualsense-studio
+```
+
+</div>
+
+</details>
+
+<details>
+<summary><b>امکانات و راهنمای رابط</b></summary>
 
 ## امکانات کلیدی
 
@@ -85,7 +121,21 @@
 - پشتیبانی کامل از **DualSense Edge** (دکمه‌های پشتی و تغییر ۴ پروفایل با `Fn + D-pad`) و پشتیبانی از دستهٔ دوم (بازیکن ۲ با کنترلر مجازی و لرزش مستقل).
 - هشدار باتری، خاموشی خودکار بلوتوث در بیکاری، چراغ بی‌صدا کردن میکروفون به سبک PS5، کوچک شدن در System Tray و بازیابی خودکار موتور ورودی پس از خطا.
 
-## نصب و راه‌اندازی
+## راهنمای رابط کاربری نسخهٔ ۲٫۱
+
+- **نمای سه‌بعدی دسته**: گزینهٔ **3D** (و برای بزرگ‌نمایی **نمای بزرگ**) را انتخاب کنید. با کشیدن ماوس یا کلیدهای جهت بچرخانید، با چرخ ماوس بزرگ‌نمایی کنید، با کلید `End` پشت دسته را ببینید و با `Home` یا دوبار کلیک نما را بازنشانی کنید.
+- **جست‌وجو و بهره‌وری**: با دکمهٔ منو نوار کناری را جمع کنید، از نوار عنوان وارد حالت پایشگر فشرده شوید، با `Ctrl+F` هر تنظیمی را جست‌وجو کنید و با `Ctrl+Z` / `Ctrl+Y` تغییرات را بازگردانید.
+- **کاور بازی‌ها**: در تب **بازی‌ها** روی حروف اول کارت کلیک کنید تا تصویر PNG یا JPEG دلخواه انتخاب شود (کلیک راست برای حذف کاور).
+- **وضعیت و صرفه‌جویی در حافظه**: تب *وضعیت* مصرف پردازنده، نرخ حلقهٔ ورودی و زمان پردازش (P50/P95/P99) را رسم می‌کند. گزینهٔ *صرفه‌جویی در حافظه* هنگام شروعِ بیکار، حافظهٔ موقت را بدون تحمیل سقف اجباری در حین بازی آزاد می‌کند.
+
+## سفارشی‌سازی فهرست بازی‌ها
+
+فهرست پیش‌فرض بازی‌های سازگار با DualSense در [`src/DualSenseStudio.App/Data/games.json`](src/DualSenseStudio.App/Data/games.json) قرار دارد. برای افزودن بازی بدون ساخت مجدد برنامه، فایل `%AppData%\DualSenseStudio\known-games.json` را با کلیدهای `nativeGames`، `notGames` و `tools` ویرایش کنید. تنظیمات و کاورهای نسخه‌های قبلی (`%LocalAppData%\GenericPad`) در اولین اجرا به‌طور خودکار منتقل می‌شوند. تاریخچهٔ کامل تغییرات نسخه‌ها در [`CHANGELOG.md`](CHANGELOG.md) ثبت شده است.
+
+</details>
+
+<details>
+<summary><b>نصب، Scoop و درایورها</b></summary>
 
 ### روش اول — نصب‌کنندهٔ کاربری (پیشنهادی)
 
@@ -106,7 +156,7 @@ scoop install https://raw.githubusercontent.com/basiliemami1-art/dualsense-studi
 
 </div>
 
-- **Winget:** مانیفست‌های رسمی بستهٔ `basiliemami1-art.DualSenseStudio` در پوشهٔ [`packaging/winget/`](packaging/winget/) قرار دارند.
+- **Winget:** مانیفست‌های بستهٔ `basiliemami1-art.DualSenseStudio` در پوشهٔ [`packaging/winget/`](packaging/winget/) قرار دارند.
 
 ### پیش‌نیازهای اختیاری درایور
 
@@ -115,51 +165,10 @@ scoop install https://raw.githubusercontent.com/basiliemami1-art/dualsense-studi
 - [usbip-win2](https://github.com/vadimgrn/usbip-win2/releases) — ساخت DualSense سیمی مجازی برای هپتیک و بلندگوی بومی روی بلوتوث
 - [HidHide](https://github.com/nefarius/HidHide/releases) — پنهان کردن دستهٔ بلوتوث از بازی‌ها هنگام فعال بودن پل بومی
 
-### بررسی اصالت فایل دانلودشده
+</details>
 
-نصب‌کننده در حال حاضر **امضای دیجیتال ندارد** (نقشهٔ راه امضای رایگان متن‌باز در [`packaging/README.md`](packaging/README.md) مستند شده است). پیش از اجرا می‌توانید چک‌سام SHA-256 فایل دانلودشده را با مقدار مندرج در `SHA256SUMS.txt` در [صفحهٔ انتشار](https://github.com/basiliemami1-art/dualsense-studio/releases/latest) مقایسه کنید:
-
-<div dir="ltr">
-
-```powershell
-Get-FileHash .\DualSenseStudio-win-Setup.exe -Algorithm SHA256
-gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualsense-studio
-```
-
-</div>
-
-تمامی نسخه‌ها به‌صورت شفاف از روی سورس تگ‌خورده توسط [ورک‌فلوی عمومی Release](https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml) ساخته می‌شوند و دارای گواهی رمزنگاری‌شدهٔ اصالت ساخت SLSA ([GitHub Artifact Attestations](https://github.com/basiliemami1-art/dualsense-studio/attestations)) هستند. در صورت نمایش هشدار ویندوز SmartScreen، گزینهٔ **More info › Run anyway** را بزنید (یا از نسخهٔ قابل حمل استفاده کنید).
-
-## کدام حالت برای بازی شما مناسب است؟
-
-| نوع بازی | تنظیم پیشنهادی |
-|---|---|
-| بازی‌های XInput (ساخته‌شده برای دستهٔ Xbox) | حالت سازگاری (هپتیک بومی **خاموش**)، هپتیک HD **روشن** |
-| بازی‌هایی که نماد دکمه‌های PlayStation نشان می‌دهند | حالت سازگاری با انتخاب *دستهٔ مجازی: DualShock 4* |
-| بازی‌های دارای پشتیبانی بومی DualSense | حالت بومی — روی USB مستقیم، یا روی بلوتوث همراه با `usbip-win2` و `HidHide` |
-| شبیه‌سازهای دارای کنترل حرکتی (Cemu، Dolphin و غیره) | روشن کردن سرور DSU و افزودن آدرس `127.0.0.1:26760` در شبیه‌ساز |
-
-در استیم، گزینهٔ **Steam Input** را برای بازی‌هایی که با DualSense Studio اجرا می‌کنید خاموش کنید.
-
-### جدول قابلیت‌ها بر اساس نوع بازی و اتصال
-
-| بازی | اتصال | هپتیک | تریگر تطبیقی | پیش‌نیاز |
-|---|---|---|---|---|
-| بازی سازگار با Xbox (حالت سازگاری) | USB یا بلوتوث | هپتیک HD بازسازی‌شده از لرزش بازی | حالت‌های برنامه (مقاومت، سلاح، لرزش تریگر) | ViGEmBus |
-| بازی سازگار با DualSense (حالت بومی) | USB | هپتیک اصلی خود بازی | تریگر، چراغ و بلندگوی خود بازی | بدون پیش‌نیاز |
-| بازی سازگار با DualSense (حالت بومی) | بلوتوث | هپتیک اصلی بازی از راه DualSense مجازی USB | تریگر، چراغ و بلندگوی خود بازی | usbip-win2 + HidHide |
-| بازی DualSense بدون usbip-win2 | بلوتوث | استفاده از حالت سازگاری برای هپتیک HD از لرزش | حالت‌های برنامه | ViGEmBus |
-
-## راهنمای رابط کاربری نسخهٔ ۲٫۱
-
-- **نمای سه‌بعدی دسته**: گزینهٔ **3D** (و برای بزرگ‌نمایی **نمای بزرگ**) را انتخاب کنید. با کشیدن ماوس یا کلیدهای جهت بچرخانید، با چرخ ماوس بزرگ‌نمایی کنید، با کلید `End` پشت دسته را ببینید و با `Home` یا دوبار کلیک نما را بازنشانی کنید.
-- **جست‌وجو و بهره‌وری**: با دکمهٔ منو نوار کناری را جمع کنید، از نوار عنوان وارد حالت پایشگر فشرده شوید، با `Ctrl+F` هر تنظیمی را جست‌وجو کنید و با `Ctrl+Z` / `Ctrl+Y` تغییرات را بازگردانید.
-- **کاور بازی‌ها**: در تب **بازی‌ها** روی حروف اول کارت کلیک کنید تا تصویر PNG یا JPEG دلخواه انتخاب شود (کلیک راست برای حذف کاور).
-- **وضعیت و صرفه‌جویی در حافظه**: تب *وضعیت* مصرف پردازنده، نرخ حلقهٔ ورودی و زمان پردازش (P50/P95/P99) را رسم می‌کند. گزینهٔ *صرفه‌جویی در حافظه* هنگام شروعِ بیکار، حافظهٔ موقت را بدون تحمیل سقف اجباری در حین بازی آزاد می‌کند.
-
-## سفارشی‌سازی فهرست بازی‌ها
-
-فهرست پیش‌فرض بازی‌های سازگار با DualSense در [`src/DualSenseStudio.App/Data/games.json`](src/DualSenseStudio.App/Data/games.json) قرار دارد. برای افزودن بازی بدون ساخت مجدد برنامه، فایل `%AppData%\DualSenseStudio\known-games.json` را با کلیدهای `nativeGames`، `notGames` و `tools` ویرایش کنید. تنظیمات و کاورهای نسخه‌های قبلی (`%LocalAppData%\GenericPad`) در اولین اجرا به‌طور خودکار منتقل می‌شوند. تاریخچهٔ کامل تغییرات نسخه‌ها در [`CHANGELOG.md`](CHANGELOG.md) ثبت شده است.
+<details>
+<summary><b>ساخت و مشارکت</b></summary>
 
 ## ساخت و آزمایش از روی سورس
 
@@ -178,6 +187,10 @@ dotnet test DualSenseStudio.sln -c Release
 
 - برای اجرای آزمون فشار اختیاری (۱۰۰۰ بار قطع‌ووصل شبیه‌سازی‌شدهٔ USB/IP با صدا و پیشروی ۲۴ ساعتهٔ ساعت بستهٔ ۴۸ کیلوهرتز)، پیش از اجرای تست‌ها متغیر `$env:STUDIO_STRESS='1'` را در PowerShell تنظیم کنید.
 - کاوشگرهای سخت‌افزاری اختیاری با `dotnet run --project tests/DualSenseStudio.Tests/DualSenseStudio.Tests.csproj -c Release -- --hardware` (و پرچم‌های `--bt-haptics`، `--gyro`، `--edge`، `--bridge`، `--attach`، `--mic`) اجرا می‌شوند.
+
+</details>
+
+[Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Conduct](CODE_OF_CONDUCT.md) · [Issues](https://github.com/basiliemami1-art/dualsense-studio/issues)
 
 ## حریم خصوصی، امنیت و مجوز
 

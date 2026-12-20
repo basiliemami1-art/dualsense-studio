@@ -1,0 +1,21 @@
+{
+  "Format": "DualSenseStudio/patch/1",
+  "Patch": {
+    "Enabled": true,
+    "LeftHz": 54,
+    "RightHz": 124,
+    "LeftGain": 54,
+    "RightGain": 42,
+    "Attack": 34,
+    "Decay": 130,
+    "Sustain": 72,
+    "Release": 195,
+    "Balance": 0,
+    "Texture": 14,
+    "Bass": 1,
+    "Mid": 0,
+    "Treble": -2,
+    "Ceiling": 72,
+    "Hold": 720
+  }
+}

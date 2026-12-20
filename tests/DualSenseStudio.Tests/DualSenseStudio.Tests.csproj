@@ -19,6 +19,7 @@
     <PackageReference Include="Concentus" Version="2.2.3" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="../../site/assets/patches/*.json" Link="patches/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../src/DualSenseStudio.App/Models/*.cs" Link="Models/%(Filename)%(Extension)" />
     <Compile Include="../../src/DualSenseStudio.App/Services/*.cs" Exclude="../../src/DualSenseStudio.App/Services/UpdateService.cs;../../src/DualSenseStudio.App/Services/RawInputGamepadService.cs" Link="Services/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../src/DualSenseStudio.App/Data/games.json" LogicalName="DualSenseStudio.App.Data.games.json" />

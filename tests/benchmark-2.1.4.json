@@ -1,0 +1,59 @@
+{
+  "startupMs": 1602.3553,
+  "rows": [
+    {
+      "mode": "controls",
+      "seconds": 10.749125,
+      "samples": 50,
+      "meanMiB": 173.156484375,
+      "maxMiB": 177.15625,
+      "cpuPct": 0.8234659635127618,
+      "Connected": true,
+      "Transport": "Bluetooth",
+      "VirtualConnected": true,
+      "Reports": 1,
+      "PollHz": 120.07162567729746,
+      "Timing": {
+        "P50": 0.0513,
+        "P95": 0.1558,
+        "P99": 0.1628
+      }
+    },
+    {
+      "mode": "3d-preview",
+      "seconds": 10.7867826,
+      "samples": 50,
+      "meanMiB": 190.196171875,
+      "maxMiB": 191.51953125,
+      "cpuPct": 0.8811880172638361,
+      "Connected": true,
+      "Transport": "Bluetooth",
+      "VirtualConnected": true,
+      "Reports": 1,
+      "PollHz": 120.04140444507416,
+      "Timing": {
+        "P50": 0.045,
+        "P95": 0.1339,
+        "P99": 0.156
+      }
+    },
+    {
+      "mode": "studio",
+      "seconds": 10.756429,
+      "samples": 50,
+      "meanMiB": 189.7178125,
+      "maxMiB": 196.66015625,
+      "cpuPct": 0.3934171163798598,
+      "Connected": true,
+      "Transport": "Bluetooth",
+      "VirtualConnected": true,
+      "Reports": 1,
+      "PollHz": 120.0197225852327,
+      "Timing": {
+        "P50": 0.0472,
+        "P95": 0.1133,
+        "P99": 0.1569
+      }
+    }
+  ]
+}

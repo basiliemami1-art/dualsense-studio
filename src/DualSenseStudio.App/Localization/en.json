@@ -1,4 +1,10 @@
 {
+  "ورود الگو": "Import patch",
+  "خروجی الگو": "Export patch",
+  "الگو وارد شد.": "Patch imported.",
+  "فایل الگو معتبر یا خواندنی نیست.": "Invalid or unreadable patch file.",
+  "فایل الگو ذخیره شد.": "Patch saved.",
+  "ذخیرهٔ فایل الگو ممکن نیست.": "Could not save the patch file.",
   "DualSense Studio در حال اجراست. پنجرهٔ باز برنامه را استفاده کنید.": "DualSense Studio is already running. Use the window that is already open.",
   "خطای پیش‌بینی‌نشده‌ای رخ داد و در فایل گزارش ثبت شد:": "An unexpected error occurred and was written to the log file:",
   "بالا": "Up",

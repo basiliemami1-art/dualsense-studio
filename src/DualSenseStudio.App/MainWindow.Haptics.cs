@@ -145,6 +145,37 @@ public partial class MainWindow
             frame.Status.Native ? "Native" : audio.Ready ? "HD  /  48 kHz" : "HD  /  —";
     }
 
+    private void ImportPatch_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Haptic Studio (*.json)|*.json" };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            var patch = StudioPatchFile.Read(dialog.FileName);
+            LoadPatch(patch);
+            PushSettings();
+            Notice("الگو وارد شد.");
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
+        { Notice("فایل الگو معتبر یا خواندنی نیست."); }
+    }
+
+    private void ExportPatch_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "Haptic Studio (*.json)|*.json", FileName = "studio-patch.json", DefaultExt = ".json"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            File.WriteAllBytes(dialog.FileName, StudioPatchFile.Encode(CapturePatch()));
+            Notice("فایل الگو ذخیره شد.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { Notice("ذخیرهٔ فایل الگو ممکن نیست."); }
+    }
+
     private void Tuning_Click(object sender, RoutedEventArgs e)
     {
         if (_engine?.Frame.Status.TuningKey is not { Length: > 0 } id) { Notice("شناسهٔ پایدار در دسترس نیست."); return; }

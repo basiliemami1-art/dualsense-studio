@@ -91,7 +91,13 @@ internal static class HardwareProbe
         Console.WriteLine($"BT 0x39: {timings.Count - failures}/{timings.Count} accepted, {timings.Count / seconds:0.0} packets/s, write avg {timings.Average():0.00} ms, max {timings.Max():0.00} ms");
         if (failures > 0) throw new Exception($"{failures} Bluetooth audio packets were rejected");
         Console.WriteLine("HARDWARE PASS Bluetooth haptic packets accepted at the 21.33 ms pace (feel: ~1 s of 150 Hz)");
-        hid.Dispose();
+        hid.Dispose(); // Release before the engine opens its own handle. The using scope disposes again.
+        try
+        {
+            hid.Write(packet, 50, out _);
+            throw new Exception("Closed output accepted a write");
+        }
+        catch (ObjectDisposedException) { Console.WriteLine("HARDWARE PASS disposed HID output rejects writes"); }
 
         // The real engine thread: opens the lane itself, plays the built-in haptic test, closes it again.
         using var audio = new ControllerAudio();

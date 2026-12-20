@@ -15,8 +15,8 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path $PSScriptRoot -Parent
-$dir = Join-Path ([IO.Path]::GetTempPath()) "checksums-$Tag"
-if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+if ($Tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected a stable vX.Y.Z tag' }
+$dir = Join-Path ([IO.Path]::GetTempPath()) "checksums-$Tag-$([guid]::NewGuid())"
 New-Item -ItemType Directory -Force $dir | Out-Null
 
 gh release download $Tag --repo $Repo --dir $dir --pattern '*-Setup.exe' --pattern '*-Portable.zip' --pattern '*-full.nupkg'
@@ -49,11 +49,17 @@ if (Test-Path $changelogPath) {
 
 $setup = ($rows | Where-Object Name -like '*-Setup.exe' | Select-Object -First 1).Name
 $table = ($rows | ForEach-Object { '| `' + $_.Name + '` | `' + $_.Hash + '` |' }) -join "`n"
+$signature = if ([version]$ver -ge [version]'2.1.3') {
+  & "$PSScriptRoot/verify-signatures.ps1" -Directory $dir
+} else { 'unsigned' }
+$notice = if ($signature -eq 'signed') {
+  'Setup and the packaged application have verified timestamped Authenticode signatures.'
+} else { 'The installer is **not Authenticode signed**. Check the verification information before running it.' }
 $template = @'
 <!-- verify -->
 ### Verification & Checksums
 
-**Before you run it:** the installer is **not yet Authenticode code-signed** and **installs no drivers** (`ViGEmBus`, `usbip-win2` and `HidHide` are optional external prerequisites). If you prefer not to run an unsigned installer, extract the portable zip instead.
+__NOTICE__ No drivers are installed. ViGEmBus, usbip-win2 and HidHide are separate optional components.
 
 1. **Verify SHA-256 integrity** (also published in [`SHA256SUMS.txt`](https://github.com/__REPO__/releases/download/__TAG__/SHA256SUMS.txt)):
 
@@ -71,10 +77,12 @@ __TABLE__
 gh attestation verify .\__SETUP__ --repo __REPO__
 ```
 
-If Windows SmartScreen warns on an unsigned build, choose **More info &rsaquo; Run anyway**.
 <!-- /verify -->
 '@
-$block = ($template -replace "`r`n", "`n").Replace('__REPO__', $Repo).Replace('__TAG__', $Tag).Replace('__SETUP__', $setup).Replace('__TABLE__', $table)
+$block = ($template -replace "`r`n", "`n").Replace('__REPO__', $Repo).Replace('__TAG__', $Tag).Replace('__SETUP__', $setup).Replace('__TABLE__', $table).Replace('__NOTICE__', $notice)
+if ([version]$ver -lt [version]'2.1.3') {
+    $block = $block.Substring(0, $block.IndexOf('2. **Verify')) + '<!-- /verify -->'
+}
 
 $rawBody = gh release view $Tag --repo $Repo --json body --jq '.body // ""'
 if ($LASTEXITCODE -ne 0) { throw "Could not read the notes of $Tag" }

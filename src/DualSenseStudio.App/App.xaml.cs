@@ -24,7 +24,8 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        _instance = new Mutex(true, @"Local\GenericPad.DualSenseStudio", out var created);
+        // Creation is the single-instance guard. No thread needs to own or release the mutex.
+        _instance = new Mutex(false, @"Local\GenericPad.DualSenseStudio", out var created);
         if (!created)
         {
             Loc.Init(new SettingsStore().Load().Language);
@@ -32,7 +33,7 @@ public partial class App : Application
             _instance.Dispose(); _instance = null;
             Shutdown(); return;
         }
-        // Nothing unexpected is lost silently: it goes to %LocalAppData%\GenericPad\logs\app.log.
+        // Nothing unexpected is lost silently: it goes to %AppData%\DualSenseStudio\logs\app.log.
         DispatcherUnhandledException += (_, args) =>
         {
             AppLog.Error("UI thread", args.Exception);
@@ -47,7 +48,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        _instance?.ReleaseMutex(); _instance?.Dispose();
+        _instance?.Dispose();
         base.OnExit(e);
     }
 }

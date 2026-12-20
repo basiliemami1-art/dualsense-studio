@@ -16,6 +16,7 @@ internal sealed class HidOutput : IDisposable
     private readonly byte[] _staging;
     private readonly ManualResetEvent _done = new(false);
     private readonly object _lock = new();
+    private bool _disposed;
 
     public string Path { get; }
     public int ReportLength { get; }
@@ -45,6 +46,7 @@ internal sealed class HidOutput : IDisposable
     {
         lock (_lock)
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
             error = 0;
             Array.Clear(_staging);
             report[..Math.Min(report.Length, ReportLength)].CopyTo(_staging);
@@ -72,9 +74,11 @@ internal sealed class HidOutput : IDisposable
 
     public void Dispose()
     {
-        if (!_handle.IsInvalid && !_handle.IsClosed) HidNative.CancelIoEx(_handle, 0);
+        // Write waits for completion (or cancels and drains on timeout) under this lock.
         lock (_lock)
         {
+            if (_disposed) return;
+            _disposed = true;
             _handle.Dispose();
             _done.Dispose();
             Marshal.FreeHGlobal(_buffer);
@@ -89,6 +93,7 @@ internal sealed class HidOutput : IDisposable
 internal sealed class HidInput : IDisposable
 {
     private readonly SafeFileHandle _read, _feature;
+    private int _disposed;
     private readonly nint _buffer, _overlapped;
     private readonly ManualResetEvent _done = new(false);
     private readonly int _inputLength, _featureLength;
@@ -144,6 +149,7 @@ internal sealed class HidInput : IDisposable
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         if (!_read.IsInvalid && !_read.IsClosed) HidNative.CancelIoEx(_read, 0);
         _read.Dispose(); _feature.Dispose();
         _done.Dispose();

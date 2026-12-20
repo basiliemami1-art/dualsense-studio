@@ -1,0 +1,19 @@
+{
+  "name": "dualsense-studio-promo",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render Promo out/pulse214-silent.mp4 && ffmpeg -nostdin -y -i out/pulse214-silent.mp4 -i public/tour.m4a -map 0:v -map 1:a -c:v copy -c:a copy -movflags +faststart -t 60 out/promo.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.380",
+    "@remotion/google-fonts": "4.0.380",
+    "remotion": "4.0.380",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "typescript": "5.9.3"
+  }
+}

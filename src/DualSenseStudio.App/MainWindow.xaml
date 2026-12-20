@@ -346,6 +346,10 @@
        </ComboBox>
        <ToggleButton x:Name="PatchOn" Style="{StaticResource PillToggle}" Content="اعمال روی لرزش بازی (سازگاری و پل بلوتوث)" ToolTip="حالت استودیو جایگزین بافت معمولی لرزش HD می‌شود." Checked="OptionsToggle_Changed" Unchecked="OptionsToggle_Changed"/>
        <UniformGrid Rows="1" Margin="0,6,0,0"><Button Content="تست الگو" Click="StudioPlay_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/><Button Content="ذخیره A" Click="StoreA_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/><Button x:Name="SwapButton" IsEnabled="False" Content="مقایسه A/B" Click="SwapA_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/></UniformGrid>
+       <UniformGrid Columns="2">
+        <Button x:Name="ImportPatch" Content="ورود الگو" Click="ImportPatch_Click" Margin="2" Padding="5,8" FontSize="12"/>
+        <Button x:Name="ExportPatch" Content="خروجی الگو" Click="ExportPatch_Click" Margin="2" Padding="5,8" FontSize="12"/>
+       </UniformGrid>
        <UniformGrid Rows="1"><Button x:Name="RecordButton" Content="ضبط ۶ ثانیه" Click="Record_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/><Button x:Name="ReplayButton" IsEnabled="False" Content="پخش ضبط" Click="Replay_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/></UniformGrid>
        <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6" Text="در پروفایل فعال ذخیره می‌شود. روی لرزش سادهٔ بازی در حالت سازگاری و پل بلوتوث اعمال می‌شود؛ تست و ضبط به مسیر HD در حالت سازگاری نیاز دارند."/>
        <controls:ScopePlot x:Name="Envelope" Height="58" FlowDirection="LeftToRight"/>

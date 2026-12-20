@@ -11,6 +11,27 @@ namespace DualSenseStudio.App;
 
 public partial class MainWindow
 {
+    private static void RenderOrbit(string path)
+    {
+        var view = new Controls.TiltView { FlowDirection=FlowDirection.LeftToRight };
+        view.SetLight(Color.FromRgb(35,144,255));
+        view.Measure(new Size(1060,760));view.Arrange(new Rect(0,0,1060,760));
+        for(int i=0;i<216;i++)
+        {
+            double t = i/215d;
+            double move = t*t*(3-2*t);
+            view.ViewAngle(-25+45*move, 18*Math.Cos(move*Math.PI)-3);
+            var beat = Math.Max(0,Math.Sin((i-25)*.73))*Math.Clamp(Math.Min(i-24,85-i)/7d,0,1);
+            view.Display(new(){ LeftX=.74*Math.Sin(move*7), RightY=Math.Sin(t*8)*.6,
+                RightTrigger=beat, A=beat>.55, B=beat>.8, LeftTrigger=.5+.5*Math.Sin(t*11)});
+            view.UpdateLayout();
+            var image=new RenderTargetBitmap(1060,760,96,96,PixelFormats.Pbgra32);
+            image.Render(view);
+            var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(image));
+            using var file=File.Create(Path.Combine(path,"orbit",i+".png"));enc.Save(file);
+        }
+    }
+
     public void Audit(string lang,string path)
     {
         static void Check(bool ok,string message)
@@ -67,7 +88,22 @@ public partial class MainWindow
             }
         }
         UpdateVisuals(); UpdateHd(new(),new());
+        if (lang=="en" && path.Length > 0 && Directory.Exists(Path.Combine(path,"orbit"))) RenderOrbit(path);
         Draw("home");
+        if (path.Length != 0)
+        {
+            Draw("-controls",1540,900);
+            Navigation.SelectedIndex=1; Draw("-accuracy",1540,900);
+            Navigation.SelectedIndex=3; Draw("-haptics",1540,900);
+            Navigation.SelectedIndex=4;
+            ShowModel(true);
+            PatchPreset.SelectedIndex=1;
+            Model.ViewAngle(-15,7);
+            Model.Display(new(){ LeftX=.72, RightY=.4, A=true, LeftTrigger=.62, RightTrigger=.94 });
+            Draw("-studio",1540,900);
+            ShowModel(false);
+            PatchPreset.SelectedIndex=0;
+        }
         for(int page=0;page<10;page++)
         {
             Navigation.SelectedIndex=page;
@@ -88,6 +124,10 @@ public partial class MainWindow
         Resume_Click(this,new());
         Check(!_effectsPaused && HdControls.IsEnabled,"Resume effects");
         Navigation.SelectedIndex=4;
+        Check(ImportPatch.Content.ToString()==(lang=="en"?"Import patch":"ورود الگو") &&
+              ExportPatch.Content.ToString()==(lang=="en"?"Export patch":"خروجی الگو"),lang+" patch actions");
+        LoadPatch(StudioPatchFile.Decode(StudioPatchFile.Encode(StudioPatch.Presets[3])));
+        Check(CapturePatch()==StudioPatch.Presets[3],lang+" patch import");
         PatchPreset.SelectedIndex=1;StoreA_Click(this,new());PatchPreset.SelectedIndex=2;
         SwapA_Click(this,new());
         Check(CapturePatch()==StudioPatch.Presets[1],"A/B patch recall");

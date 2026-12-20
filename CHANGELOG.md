@@ -2,6 +2,13 @@
 
 All notable changes to DualSense Studio. Documentation is available in [English](README.md) and [Persian (فارسی)](README.fa.md).
 
+## 2.1.4 — 2026-12-20
+
+- Share Haptic Studio patches using **Import patch** and **Export patch**. Try [Coast, Snap, Drizzle or Undertow](https://basiliemami1-art.github.io/dualsense-studio/#patches).
+- Validate format, size and every tuning value before applying a file. Existing presets and per-device calibration remain available.
+- Fix a Windows shutdown error in the single-instance guard and prevent repeated disposal of HID buffers during Bluetooth tests.
+- Add bilingual screenshot tests, a repeatable performance run and automated verification of release signatures and package metadata.
+
 ## 2.1.3 — 2026-12-20
 
 - Unified executable, installer and data paths around `DualSenseStudio` (`DualSenseStudio.exe`, `%AppData%\DualSenseStudio`), with automatic one-time migration of settings, game library and covers from `%LocalAppData%\GenericPad`.
