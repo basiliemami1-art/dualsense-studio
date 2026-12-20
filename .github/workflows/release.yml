@@ -32,7 +32,7 @@ jobs:
           if ($done) { Write-Host "Release ${{ github.ref_name }} already has its installer; nothing to do." }
           "skip=$($done.ToString().ToLower())" >> $env:GITHUB_OUTPUT
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         if: steps.existing.outputs.skip != 'true'
         with:
           global-json-file: global.json
