@@ -2,7 +2,7 @@
 
 All notable changes to DualSense Studio. Documentation is available in [English](README.md) and [Persian (فارسی)](README.fa.md).
 
-## 2.1.5 — unreleased
+## 2.1.5 — 2026-12-20
 
 - Light theme: the 2D controller photo now has a transparent background and its own soft shadow, so light panels no longer show a dark box. Switch thumbs and slider knobs stay white on their accent.
 - The preview's **2D | 3D** choice is a two-part switch that highlights the view on screen; before, the button showed the view you would switch to.
