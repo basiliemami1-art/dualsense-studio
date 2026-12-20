@@ -6,7 +6,7 @@
 <p align="center"><strong>Tune both grips, set trigger resistance and aim with gyro on DualSense and DualSense Edge.</strong></p>
 
 <p align="center" dir="ltr">
-<a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/basiliemami1-art/dualsense-studio?color=53E6B6&label=release"></a>
+<a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/basiliemami1-art/dualsense-studio?color=53E6B6&amp;label=release&amp;cacheSeconds=300"></a>
   <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/codeql.yml/badge.svg"></a>
   <a href="https://github.com/basiliemami1-art/dualsense-studio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/basiliemami1-art/dualsense-studio/total?color=7FD8FF"></a>
@@ -25,6 +25,8 @@
 </p>
 
 <a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=en#video"><img width="100%" src="site/assets/promo-readme.jpg" alt="Watch the one-minute tour with Persian subtitles"></a>
+
+<p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.1.4/dualsense-studio-tour.mp4">Download MP4</a> · <a href="motion/README.md">Motion source</a></p>
 
 ## Start in three steps
 
@@ -66,7 +68,7 @@ Choose a patch, save your current settings in A, then select **Import patch**. U
 - **Native Bluetooth** uses [usbip-win2](https://github.com/vadimgrn/usbip-win2/releases) and [HidHide](https://github.com/nefarius/HidHide/releases) for a virtual wired DualSense. Player 1 only.
 - **Compatibility** converts standard rumble into HD effects over either connection. Choose virtual Xbox 360 or DualShock 4. ViGEmBus is retired upstream.
 
-[Game compatibility](docs/GAMES.md) · [Measured performance](docs/PERFORMANCE.md) · [Tool comparison](docs/COMPARE.md) · [Roadmap](docs/ROADMAP.md)
+[Game compatibility](docs/GAMES.md) · [Measured performance](docs/PERFORMANCE.md) · [Tool comparison](docs/COMPARE.md) · [Roadmap](https://github.com/users/basiliemami1-art/projects/1)
 
 ## Common questions
 

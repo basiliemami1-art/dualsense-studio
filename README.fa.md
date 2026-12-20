@@ -8,7 +8,7 @@
 <p align="center"><strong>هپتیک دو سمت دسته، مقاومت تریگرها و نشانه‌گیری با ژیروسکوپ را روی DualSense و DualSense Edge تنظیم کنید.</strong></p>
 
 <p align="center" dir="ltr">
-<a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/basiliemami1-art/dualsense-studio?color=53E6B6&label=release"></a>
+<a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/basiliemami1-art/dualsense-studio?color=53E6B6&amp;label=release&amp;cacheSeconds=300"></a>
   <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/codeql.yml/badge.svg"></a>
   <a href="https://github.com/basiliemami1-art/dualsense-studio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/basiliemami1-art/dualsense-studio/total?color=7FD8FF"></a>
@@ -27,6 +27,8 @@
 </p>
 
 <a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=fa#video"><img width="100%" src="site/assets/promo-fa.jpg" alt="تماشای معرفی یک‌دقیقه‌ای با زیرنویس فارسی"></a>
+
+<p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.1.4/dualsense-studio-tour.mp4">دانلود ویدیو</a> · <a href="motion/README.md">سورس موشن</a></p>
 
 ## راه‌اندازی در سه گام
 
@@ -70,7 +72,7 @@
 - **حالت بومی با بلوتوث** از [usbip-win2](https://github.com/vadimgrn/usbip-win2/releases) و [HidHide](https://github.com/nefarius/HidHide/releases) برای ایجاد دستهٔ سیمی مجازی استفاده می‌کند. مخصوص بازیکن اول است.
 - **حالت سازگاری** لرزش معمولی را به هپتیک HD تبدیل می‌کند. خروجی Xbox 360 یا DualShock 4 را انتخاب کنید. توسعهٔ بالادستی ViGEmBus متوقف شده است.
 
-[سازگاری بازی‌ها](docs/GAMES.md) · [نتایج اندازه‌گیری](docs/PERFORMANCE.md) · [مقایسهٔ ابزارها](docs/COMPARE.md) · [نقشهٔ راه](docs/ROADMAP.md)
+[سازگاری بازی‌ها](docs/GAMES.md) · [نتایج اندازه‌گیری](docs/PERFORMANCE.md) · [مقایسهٔ ابزارها](docs/COMPARE.md) · [نقشهٔ راه](https://github.com/users/basiliemami1-art/projects/1)
 
 ## پرسش‌های متداول
 

@@ -8,7 +8,7 @@ scoop install https://raw.githubusercontent.com/basiliemami1-art/dualsense-studi
 
 ## WinGet
 
-[Local manifests](winget/) track the latest verified release. Microsoft reviews catalog submissions independently. Until the package is listed, use the [GitHub installer](https://github.com/basiliemami1-art/dualsense-studio/releases/latest).
+[Local manifests](winget/) track the latest verified release. Microsoft reviews [the initial catalog submission](https://github.com/microsoft/winget-pkgs/pull/512419) independently. Until the package is listed, use the [GitHub installer](https://github.com/basiliemami1-art/dualsense-studio/releases/latest).
 
 ```powershell
 ./scripts/sync-packages.ps1 -Check

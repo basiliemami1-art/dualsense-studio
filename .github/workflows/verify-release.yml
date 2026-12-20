@@ -1,0 +1,33 @@
+name: Verify published downloads
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-release.yml']
+
+permissions:
+  contents: read
+  attestations: read
+
+jobs:
+  verify:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify GitHub attestations and published SHA-256 digests
+        run: |
+          set -euo pipefail
+          tag=$(gh release view --json tagName --jq .tagName)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          source=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
+          gh release download "$tag" -p 'DualSenseStudio-win-Setup.exe' -p 'DualSenseStudio-win-Portable.zip' -p 'SHA256SUMS.txt'
+          for file in DualSenseStudio-win-Setup.exe DualSenseStudio-win-Portable.zip; do
+            grep -Fx "$(sha256sum "$file")" SHA256SUMS.txt
+            gh attestation verify "$file" --repo "$GH_REPO" --source-digest "$source" --signer-workflow "$GH_REPO/.github/workflows/release.yml"
+          done

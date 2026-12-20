@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: basiliemami1-art.DualSenseStudio
 PackageVersion: 2.1.4
@@ -30,4 +30,4 @@ Tags:
   - xinput
 ReleaseNotesUrl: https://github.com/basiliemami1-art/dualsense-studio/releases/tag/v2.1.4
 ManifestType: defaultLocale
-ManifestVersion: 1.9.0
+ManifestVersion: 1.28.0
