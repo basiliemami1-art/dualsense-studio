@@ -6,7 +6,7 @@ All notable changes to DualSense Studio. Documentation is available in [English]
 
 - Light theme: the 2D controller photo now has a transparent background and its own soft shadow, so light panels no longer show a dark box. Switch thumbs and slider knobs stay white on their accent.
 - The preview's **2D | 3D** choice is a two-part switch that highlights the view on screen; before, the button showed the view you would switch to.
-- English: status lines are translated before they are shown and skipped when unchanged, and translated text blocks stay plain. Idle allocation fell from 812 to 133 KiB/s and private memory from 52 to 44 MiB without a controller ([measurements](docs/PERFORMANCE.md)).
+- English: status lines are translated before they are shown and skipped when unchanged, and translated text blocks stay plain. Idle allocation fell from 812 to 133 KiB/s and private memory from 52 to 44 MiB without a controller ([measurements](https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/PERFORMANCE.md)).
 - After the 3D model is first shown, spare GC memory is returned once the app is calm (no game, no test display, controller at rest).
 - Each of the 257 regression checks is its own xUnit test, so one failure no longer hides the rest; CI reports line and branch coverage of `Models` and `Services`.
 
