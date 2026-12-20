@@ -23,7 +23,7 @@
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="6" />
     <PackageReference Include="Velopack" Version="1.2.161" />
     <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
-    <PackageReference Include="Concentus" Version="2.2.2" />
+    <PackageReference Include="Concentus" Version="2.2.3" />
     <ApplicationDefinition Remove="App.xaml" />
     <Page Include="App.xaml" />
     <AssemblyMetadata Include="UpdateFeed" Value="$(UpdateFeed)" />
