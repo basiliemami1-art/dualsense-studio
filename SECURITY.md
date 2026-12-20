@@ -31,7 +31,8 @@ DualSense Studio runs per-user (`%LocalAppData%\DualSenseStudio`, configuration 
 - **Privilege elevation boundary (`HidHideCLI.exe`):**
   - DualSense Studio installs **no kernel drivers** of its own. Its only optional UAC elevation invokes an already-installed `HidHideCLI.exe` discovered from `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`. Path validation, argument quoting, or untrusted binary execution issues are in scope.
 - **Update & supply-chain integrity:**
-  - Automatic updates use Velopack against `https://github.com/basiliemami1-art/dualsense-studio` (or a user-configured `UpdateSource`). Releases are built reproducibly on GitHub-hosted runners from tagged commits by [`.github/workflows/release.yml`](.github/workflows/release.yml) and published with `SHA256SUMS.txt`.
+  - Automatic updates use Velopack against `https://github.com/basiliemami1-art/dualsense-studio` (or a user-configured `UpdateSource`). Releases are built reproducibly on GitHub-hosted runners from tagged commits by [`.github/workflows/release.yml`](.github/workflows/release.yml) and published with `SHA256SUMS.txt` and cryptographic SLSA build provenance attestations (`actions/attest-build-provenance`, verifiable via `gh attestation verify`).
+  - Automated static security analysis runs on every push and weekly via **GitHub CodeQL** (`.github/workflows/codeql.yml`), and dependencies are monitored weekly by **Dependabot** (`.github/dependabot.yml`).
 - **Audio & privacy isolation:**
   - Optional game-audio haptic texture uses Windows per-process WASAPI loopback on the foreground game PID in memory only and never writes audio to disk or transmits telemetry.
 

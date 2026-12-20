@@ -13,6 +13,7 @@
 <p align="center" dir="ltr">
   <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/basiliemami1-art/dualsense-studio?color=53E6B6&label=release"></a>
   <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/codeql.yml/badge.svg"></a>
   <a href="https://github.com/basiliemami1-art/dualsense-studio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/basiliemami1-art/dualsense-studio/total?color=7FD8FF"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4">
@@ -122,11 +123,12 @@ scoop install https://raw.githubusercontent.com/basiliemami1-art/dualsense-studi
 
 ```powershell
 Get-FileHash .\DualSenseStudio-win-Setup.exe -Algorithm SHA256
+gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualsense-studio
 ```
 
 </div>
 
-تمامی نسخه‌ها به‌صورت شفاف از روی سورس تگ‌خورده توسط [ورک‌فلوی عمومی Release](https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml) ساخته می‌شوند. در صورت نمایش هشدار ویندوز SmartScreen، گزینهٔ **More info › Run anyway** را بزنید (یا از نسخهٔ قابل حمل استفاده کنید).
+تمامی نسخه‌ها به‌صورت شفاف از روی سورس تگ‌خورده توسط [ورک‌فلوی عمومی Release](https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml) ساخته می‌شوند و دارای گواهی رمزنگاری‌شدهٔ اصالت ساخت SLSA ([GitHub Artifact Attestations](https://github.com/basiliemami1-art/dualsense-studio/attestations)) هستند. در صورت نمایش هشدار ویندوز SmartScreen، گزینهٔ **More info › Run anyway** را بزنید (یا از نسخهٔ قابل حمل استفاده کنید).
 
 ## کدام حالت برای بازی شما مناسب است؟
 

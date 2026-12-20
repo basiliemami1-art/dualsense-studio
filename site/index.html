@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://basiliemami1-art.github.io/dualsense-studio/assets/social-preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0E1626">
-<link rel="icon" type="image/png" href="assets/icon.png?v=2.1.2">
+<link rel="icon" type="image/png" href="assets/icon.png?v=2.1.3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -264,7 +264,7 @@ footer nav a:hover { color: var(--mint); }
 
 <header class="top" id="top">
   <div class="wrap">
-    <a class="brand" href="#"><img src="assets/icon.png?v=2.1.2" alt="" width="30" height="30">DualSense Studio</a>
+    <a class="brand" href="#"><img src="assets/icon.png?v=2.1.3" alt="" width="30" height="30">DualSense Studio</a>
     <nav aria-label="Sections">
       <a href="#video"><span data-l="en">Video</span><span data-l="fa">ویدیو</span></a>
       <a href="#screens"><span data-l="en">Screens</span><span data-l="fa">تصاویر</span></a>
@@ -352,7 +352,7 @@ footer nav a:hover { color: var(--mint); }
         <span data-l="fa">نمای سه‌بعدی دسته، تنظیم مستقل دو کانال در استودیوی هپتیک و نحوهٔ کار پل اختیاری بلوتوث را ببینید.</span>
       </p>
       <figure class="film" style="margin:0">
-        <video controls playsinline preload="metadata" poster="assets/promo-poster.jpg?v=2.1.2" width="1920" height="1080">
+        <video controls playsinline preload="metadata" poster="assets/promo-poster.jpg?v=2.1.3" width="1920" height="1080">
           <source src="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.1.2/dualsense-studio-promo.mp4" type="video/mp4">
           <track kind="subtitles" src="assets/promo-fa.vtt" srclang="fa" label="فارسی">
           <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.1.2/dualsense-studio-promo.mp4">DualSense Studio video (MP4)</a>
@@ -578,8 +578,9 @@ footer nav a:hover { color: var(--mint); }
       <details id="verify" class="verify">
         <summary><span data-l="en">The installer isn't signed. How do I check the file?</span><span data-l="fa">نصب‌کننده امضا ندارد. چطور فایل را بررسی کنم؟</span></summary>
         <p><span data-l="en">The installer is not code-signed, and it installs no drivers (the optional ones come from their own official pages). If you'd rather not run an unsigned installer, use the portable zip. Either way, compare the file's SHA-256 with the one shown next to it on the release page:</span><span data-l="fa">نصب‌کننده امضای دیجیتال ندارد و هیچ درایوری نصب نمی‌کند (درایورهای اختیاری از صفحهٔ رسمی خودشان نصب می‌شوند). اگر نمی‌خواهید نصب‌کنندهٔ بدون امضا اجرا کنید، از نسخهٔ قابل حمل استفاده کنید. در هر دو حالت، SHA-256 فایل را با مقداری که کنارش در صفحهٔ انتشار آمده مقایسه کنید:</span></p>
-        <pre>Get-FileHash .\DualSenseStudio-win-Setup.exe -Algorithm SHA256</pre>
-        <p><span data-l="en">A matching checksum shows the file is exactly the one this release published. It does not prove who built it, the way a signature would; every release is built from the tagged source by the public <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml">Release workflow</a>. If you decide to run it and SmartScreen shows "Windows protected your PC", choose More info › Run anyway.</span><span data-l="fa">یکی بودن چک‌سام یعنی فایل دقیقاً همان است که در این انتشار منتشر شده. اما مثل امضای دیجیتال ثابت نمی‌کند چه کسی آن را ساخته است؛ هر نسخه از روی کد برچسب‌خورده با <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml">workflow عمومی Release</a> ساخته می‌شود. اگر تصمیم به اجرا گرفتید و SmartScreen پیام «Windows protected your PC» نشان داد، More info › Run anyway را بزنید.</span></p>
+        <pre>Get-FileHash .\DualSenseStudio-win-Setup.exe -Algorithm SHA256
+gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualsense-studio</pre>
+        <p><span data-l="en">A matching checksum shows the file is exactly the one this release published. To cryptographically prove it was built unaltered on GitHub Actions from tagged source by the public <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml">Release workflow</a>, <code>gh attestation verify</code> checks its <a href="https://github.com/basiliemami1-art/dualsense-studio/attestations">SLSA build provenance</a>. If you decide to run it and SmartScreen shows "Windows protected your PC", choose More info › Run anyway.</span><span data-l="fa">یکی بودن چک‌سام یعنی فایل دقیقاً همان است که در این انتشار منتشر شده. دستور <code>gh attestation verify</code> نیز <a href="https://github.com/basiliemami1-art/dualsense-studio/attestations">گواهی رمزنگاری‌شدهٔ SLSA</a> را بررسی می‌کند و ثابت می‌کند فایل مستقیماً از روی کد برچسب‌خورده با <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml">workflow عمومی Release</a> ساخته شده است. اگر تصمیم به اجرا گرفتید و SmartScreen پیام «Windows protected your PC» نشان داد، More info › Run anyway را بزنید.</span></p>
       </details>
       <details>
         <summary><span data-l="en">A game doesn't see the controller.</span><span data-l="fa">بازی دسته را نمی‌بیند.</span></summary>
@@ -587,7 +588,7 @@ footer nav a:hover { color: var(--mint); }
       </details>
       <details>
         <summary><span data-l="en">Does it work with more than one controller?</span><span data-l="fa">با چند دسته هم‌زمان کار می‌کند؟</span></summary>
-        <p><span data-l="en">Not yet: one DualSense or DualSense Edge at a time.</span><span data-l="fa">هنوز نه؛ هر بار یک DualSense یا DualSense Edge.</span></p>
+        <p><span data-l="en">Yes, up to 2 players: a second DualSense connects as Player 2 with its own virtual controller and rumble in compatibility mode (native Bluetooth bridge targets Player 1).</span><span data-l="fa">بله، تا ۲ بازیکن: دستهٔ دوم DualSense در حالت سازگاری با کنترلر مجازی و لرزش مستقل به‌عنوان بازیکن ۲ کار می‌کند (پل بومی بلوتوث ویژهٔ بازیکن ۱ است).</span></p>
       </details>
       <details>
         <summary><span data-l="en">Does the app collect any data?</span><span data-l="fa">برنامه اطلاعاتی جمع می‌کند؟</span></summary>
@@ -613,6 +614,7 @@ footer nav a:hover { color: var(--mint); }
       <a href="https://github.com/basiliemami1-art/dualsense-studio"><span data-l="en">Source code</span><span data-l="fa">کد منبع</span></a>
       <a href="https://github.com/basiliemami1-art/dualsense-studio/releases"><span data-l="en">All releases</span><span data-l="fa">همهٔ نسخه‌ها</span></a>
       <a href="https://github.com/basiliemami1-art/dualsense-studio/blob/main/CHANGELOG.md"><span data-l="en">Changelog</span><span data-l="fa">تغییرات</span></a>
+      <a href="https://github.com/basiliemami1-art/dualsense-studio/discussions"><span data-l="en">Discussions</span><span data-l="fa">پرسش‌وپاسخ</span></a>
       <a href="https://github.com/basiliemami1-art/dualsense-studio/issues/new/choose"><span data-l="en">Report a problem</span><span data-l="fa">گزارش مشکل</span></a>
       <a href="https://github.com/basiliemami1-art/dualsense-studio/blob/main/LICENSE"><span data-l="en">MIT license</span><span data-l="fa">مجوز MIT</span></a>
     </nav>
@@ -642,7 +644,7 @@ footer nav a:hover { color: var(--mint); }
     current = name;
     document.querySelectorAll("[data-shot]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.shot === name)));
     const img = document.getElementById("shot");
-    img.src = `assets/screen-${name}-${lang}.jpg?v=2.1.2`;
+    img.src = `assets/screen-${name}-${lang}.jpg?v=2.1.3`;
     img.alt = lang === "fa" ? shots[name].fa : `DualSense Studio — ${alts[name]}`;
     document.getElementById("shot-caption").textContent = shots[name][lang];
   }

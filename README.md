@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/basiliemami1-art/dualsense-studio?color=53E6B6&label=release"></a>
   <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/codeql.yml/badge.svg"></a>
   <a href="https://github.com/basiliemami1-art/dualsense-studio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/basiliemami1-art/dualsense-studio/total?color=7FD8FF"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4">
@@ -114,9 +115,10 @@ The installer is currently **not code-signed** (see [`packaging/README.md`](pack
 
 ```powershell
 Get-FileHash .\DualSenseStudio-win-Setup.exe -Algorithm SHA256
+gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualsense-studio
 ```
 
-Every release is built reproducibly from tagged source by the public [Release workflow](https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml). If Windows SmartScreen warns on an unsigned build, choose **More info › Run anyway** (or use the portable zip).
+Every release is built reproducibly from tagged source by the public [Release workflow](https://github.com/basiliemami1-art/dualsense-studio/actions/workflows/release.yml) and carries a cryptographic SLSA build provenance signature ([GitHub Artifact Attestations](https://github.com/basiliemami1-art/dualsense-studio/attestations)). If Windows SmartScreen warns on an unsigned build, choose **More info › Run anyway** (or use the portable zip).
 
 ## Which mode?
 

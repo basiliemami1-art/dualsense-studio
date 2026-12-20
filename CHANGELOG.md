@@ -1,24 +1,31 @@
 # Changelog
 
-All notable changes to DualSense Studio. The full Persian history is in [README.fa.md](README.fa.md).
+All notable changes to DualSense Studio. Documentation is available in [English](README.md) and [Persian (فارسی)](README.fa.md).
 
-## 2.1.2
+## 2.1.3 — 2026-12-20
+
+- Unified executable, installer and data paths around `DualSenseStudio` (`DualSenseStudio.exe`, `%AppData%\DualSenseStudio`), with automatic one-time migration of settings, game library and covers from `%LocalAppData%\GenericPad`.
+- Removed 51 MB of tracked binaries from Git; `scripts/ensure-sdl3.ps1` automatically fetches and SHA-256 verifies official `SDL3.dll` (`3.4.20`) on build.
+- Added cryptographic SLSA build provenance attestations (`gh attestation verify`), CodeQL C# static security analysis, Dependabot updates and least-privilege workflow permissions.
+- Integrated xUnit regression execution into CI alongside bilingual WPF layout checks, automated `CHANGELOG.md` release notes publishing, community health policies (`SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD-PARTY-NOTICES.md`) and Scoop / Winget (`1.9.0`) manifests.
+
+## 2.1.2 — 2026-12-19
 
 - Introduced the Pulse icon for DualSense Studio in the title bar, executable, notification area and installer. Windows can select from 15 sizes between 16 and 256 pixels.
 
-## 2.1.1
+## 2.1.1 — 2026-12-19
 
 - Switches now show on at the right and off at the left in both Persian and English. Row layout follows the language.
 - Added WPF regression checks for physical thumb positions in both languages.
 
-## 2.1.0
+## 2.1.0 — 2026-12-19
 
 - Rebuilt the rotatable controller with layered grips, concave thumbsticks, tapered touch surface, shoulder labels, pivoting triggers, microphone feedback and a rear view.
 - Added keyboard camera controls and automatic framing during rotation.
 - Reduced photo decoding, deferred hidden geometry, reused unchanged input snapshots and replaced thread-heavy process enumeration.
 - Added memory reporting and a one-time, optional soft working-set request while disconnected. The input loop has no hard memory cap.
 
-## 2.0.1
+## 2.0.1 — 2026-12-18
 
 - Redesigned the 3D controller with sculpted grips, marked buttons, accent lighting and live input in the large preview.
 - Fixed the end of short haptic replays mixing in live rumble. Reset the sweep meter on disconnect.

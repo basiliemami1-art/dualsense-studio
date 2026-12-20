@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -36,11 +38,13 @@ jobs:
           global-json-file: global.json
 
       - name: Check tag against project version
+        id: meta
         if: steps.existing.outputs.skip != 'true'
         shell: pwsh
         run: |
           $version = ([xml](Get-Content src/DualSenseStudio.App/DualSenseStudio.App.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
           if ("v$version" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} does not match project version $version" }
+          "version=$version" >> $env:GITHUB_OUTPUT
 
       - name: Fetch verified native SDL3 runtime
         if: steps.existing.outputs.skip != 'true'
@@ -73,6 +77,15 @@ jobs:
             $sign = "/fd SHA256 /f `"$pfx`" /p $env:SIGN_PFX_PASSWORD /tr http://timestamp.digicert.com /td SHA256"
           }
           ./scripts/build.ps1 -UpdateFeed "https://github.com/${{ github.repository }}" -SignParams $sign
+
+      - name: Attest build provenance (SLSA / Sigstore)
+        if: steps.existing.outputs.skip != 'true'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            artifacts/releases/DualSenseStudio-win-Setup.exe
+            artifacts/releases/DualSenseStudio-win-Portable.zip
+            artifacts/releases/DualSenseStudio-${{ steps.meta.outputs.version }}-full.nupkg
 
       - name: Publish GitHub release
         if: steps.existing.outputs.skip != 'true'
