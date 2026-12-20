@@ -5,36 +5,58 @@ using Xunit;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
+/// <summary>
+/// The console regression run (the same one CI and <c>dotnet run -- --ci</c> use), executed once per test
+/// process. Each check becomes its own xUnit case, so a report lists every check and one failure does not
+/// stop the ones after it.
+/// </summary>
+internal static class RegressionRun
+{
+    public sealed record Outcome(string Name, bool Passed);
+
+    private static readonly Lazy<(IReadOnlyList<Outcome> Checks, Exception? Crash)> Result = new(() =>
+    {
+        var checks = new List<Outcome>();
+        Exception? crash = null;
+        Program.Observer = (ok, name) => checks.Add(new Outcome(name, ok));
+        // Task.Run keeps the run off xUnit's synchronization context.
+        try { Task.Run(() => Program.Main(["--ci"])).GetAwaiter().GetResult(); }
+        catch (Exception e) { crash = e; }
+        finally { Program.Observer = null; }
+        return (checks, crash);
+    }, LazyThreadSafetyMode.ExecutionAndPublication);
+
+    public static IReadOnlyList<Outcome> Checks => Result.Value.Checks;
+    public static Exception? Crash => Result.Value.Crash;
+}
+
 public sealed class RegressionTests
 {
-    [Fact]
-    public async Task CoreInputHapticsAndBridgePipeline()
+    public static TheoryData<int, string> Checks()
     {
-        await Program.Main(["--ci"]);
+        var data = new TheoryData<int, string>();
+        var checks = RegressionRun.Checks;
+        for (var i = 0; i < checks.Count; i++) data.Add(i + 1, checks[i].Name);
+        return data;
+    }
+
+    // Numbered, because a few names carry measured values and a handful of names repeat.
+    [Theory]
+    [MemberData(nameof(Checks))]
+    public void Check(int number, string name)
+    {
+        var checks = RegressionRun.Checks;
+        Assert.True(number <= checks.Count, $"Check {number} ({name}) did not run; the run recorded {checks.Count}.");
+        var outcome = checks[number - 1];
+        Assert.True(outcome.Passed, $"#{number} {outcome.Name}");
     }
 
     [Fact]
-    public void UsbIpVirtualControllerProtocol()
+    public void RunCompletesWithoutException()
     {
-        UsbIpChecks.Run((ok, msg) => Assert.True(ok, msg));
-    }
-
-    [Fact]
-    public void XboxGipProtocolAndFraming()
-    {
-        XboxGipChecks.Run((ok, msg) => Assert.True(ok, msg));
-    }
-
-    [Fact]
-    public void HapticStudioDspEnvelopeAndMemoryBudget()
-    {
-        StudioChecks.Run((ok, msg) => Assert.True(ok, msg));
-    }
-
-    [Fact]
-    public void DsuMotionServerTriggersSettingsAndLocalization()
-    {
-        FeatureChecks.Run((ok, msg) => Assert.True(ok, msg));
+        _ = RegressionRun.Checks;
+        Assert.True(RegressionRun.Crash is null, $"The run stopped after {RegressionRun.Checks.Count} checks: {RegressionRun.Crash}");
+        Assert.True(RegressionRun.Checks.Count >= 250, $"Only {RegressionRun.Checks.Count} checks ran.");
     }
 
     [Fact]

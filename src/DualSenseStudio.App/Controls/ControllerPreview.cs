@@ -91,10 +91,8 @@ public sealed class ControllerPreview : FrameworkElement
     {
         base.OnRender(dc);
         EnsurePhoto();
-        // The render is a photo on a dark stage; rounded, it reads as a tile on light surfaces too.
-        dc.PushClip(new RectangleGeometry(new Rect(0, 0, 1536, 1024), 72, 72));
+        // A transparent cutout with its own soft shadow: it sits on dark and light panels alike.
         dc.DrawImage(_body, new Rect(0, 0, 1536, 1024));
-        dc.Pop();
         DrawStick(dc, new Point(539, 520), _leftCap!, _pad.LeftX, _pad.LeftY, _pad.LeftThumb, Cyan);
         DrawStick(dc, new Point(994, 520), _rightCap!, _pad.RightX, _pad.RightY, _pad.RightThumb, Violet);
         foreach (var spot in Spots)

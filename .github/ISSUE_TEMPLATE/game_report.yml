@@ -1,0 +1,130 @@
+name: Game test result
+description: Share how one game behaved with DualSense Studio, whether it worked, partly worked or not at all
+title: "[Game] "
+labels: [game-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One game per report, please. Results go into the [compatibility table](https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/GAMES.md) with your report linked as the evidence.
+        Leave out serial numbers, Bluetooth addresses and anything personal. فارسی هم می‌توانید بنویسید.
+  - type: input
+    id: game
+    attributes:
+      label: Game
+      placeholder: "e.g. Returnal"
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Store and game version
+      placeholder: "e.g. Steam, build 1.4.2"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: DualSense Studio version
+      placeholder: "e.g. 2.1.5 (shown on the Status tab)"
+    validations:
+      required: true
+  - type: dropdown
+    id: controller
+    attributes:
+      label: Controller
+      options:
+        - DualSense
+        - DualSense Edge
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - USB
+        - Bluetooth
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode used
+      options:
+        - Native (direct USB)
+        - Native over Bluetooth (usbip-win2 + HidHide)
+        - Compatibility (virtual Xbox 360)
+        - Compatibility (virtual DualShock 4)
+    validations:
+      required: true
+  - type: dropdown
+    id: haptics
+    attributes:
+      label: HD haptics (the game's own, or rumble rebuilt as haptics)
+      options:
+        - Works
+        - Partly works
+        - Does not work
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: triggers
+    attributes:
+      label: Adaptive triggers
+      options:
+        - Works
+        - Partly works
+        - Does not work
+        - The game has none
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: speaker
+    attributes:
+      label: Controller speaker
+      options:
+        - Works
+        - Partly works
+        - Does not work
+        - The game has none
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: steam_input
+    attributes:
+      label: Steam Input for this game
+      options:
+        - "Off"
+        - "On"
+        - Not a Steam game
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Controller firmware (optional)
+      placeholder: "Status tab, or PlayStation Accessories app"
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version (optional)
+      placeholder: "e.g. Windows 11 24H2"
+  - type: textarea
+    id: scene
+    attributes:
+      label: Scene and what you felt
+      description: One scene someone else can repeat, and what you noticed. A short video link helps.
+      placeholder: "Chapter 1 opening: rain is felt on both grips, R2 resists on the pistol, footsteps are faint."
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This report contains no serial numbers, Bluetooth addresses or personal information.
+          required: true

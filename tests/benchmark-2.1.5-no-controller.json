@@ -1,0 +1,236 @@
+{
+  "note": "Three consecutive runs of scripts/benchmark.ps1, 20 December 2026, same PC as benchmark-2.1.4.json, no controller connected (input loop idles at 30 Hz). The 3D phase plays the moving test display; the Studio phase follows it with the test display off.",
+  "runs": [
+    {
+      "startupMs": 1527.3975,
+      "rows": [
+        {
+          "mode": "controls",
+          "seconds": 10.5367378,
+          "samples": 50,
+          "meanMiB": 114.41234375,
+          "maxMiB": 121.8984375,
+          "privateMeanMiB": 43.942734375,
+          "privateMaxMiB": 51.80078125,
+          "gcHeapMiB": 6.777458190917969,
+          "gcCommittedMiB": 6.7890625,
+          "allocKiBPerSecond": 123.72888841766235,
+          "gen0PerMinute": 0,
+          "cpuPct": 0.35205392057966184,
+          "Connected": false,
+          "Transport": "قطع",
+          "VirtualConnected": false,
+          "Reports": 0,
+          "PollHz": 30.015315314639295,
+          "Timing": {
+            "P50": 0.0424,
+            "P95": 0.084,
+            "P99": 0.084
+          }
+        },
+        {
+          "mode": "3d-preview",
+          "seconds": 10.5516051,
+          "samples": 50,
+          "meanMiB": 147.0884375,
+          "maxMiB": 151.7734375,
+          "privateMeanMiB": 65.064296875,
+          "privateMaxMiB": 68.953125,
+          "gcHeapMiB": 8.546920776367188,
+          "gcCommittedMiB": 23.59375,
+          "allocKiBPerSecond": 969.1627530801628,
+          "gen0PerMinute": 5.686331761501712,
+          "cpuPct": 0.9748698298124593,
+          "Connected": false,
+          "Transport": "قطع",
+          "VirtualConnected": false,
+          "Reports": 0,
+          "PollHz": 30.023346905137107,
+          "Timing": {
+            "P50": 0.0187,
+            "P95": 0.1876,
+            "P99": 0.1876
+          }
+        },
+        {
+          "mode": "studio",
+          "seconds": 10.5232067,
+          "samples": 50,
+          "meanMiB": 110.920625,
+          "maxMiB": 118.46875,
+          "privateMeanMiB": 51.910546875,
+          "privateMaxMiB": 59.46875,
+          "gcHeapMiB": 8.475296020507812,
+          "gcCommittedMiB": 8.4921875,
+          "allocKiBPerSecond": 198.7260529103904,
+          "gen0PerMinute": 0,
+          "cpuPct": 0.25984138773294546,
+          "Connected": false,
+          "Transport": "قطع",
+          "VirtualConnected": false,
+          "Reports": 0,
+          "PollHz": 30.0254653477981,
+          "Timing": {
+            "P50": 0.044,
+            "P95": 0.1013,
+            "P99": 0.1013
+          }
+        }
+      ]
+    },
+    {
+      "startupMs": 1727.3674,
+      "rows": [
+        {
+          "mode": "controls",
+          "seconds": 10.6354237,
+          "samples": 50,
+          "meanMiB": 116.213203125,
+          "maxMiB": 118.2578125,
+          "privateMeanMiB": 44.416484375,
+          "privateMaxMiB": 45.93359375,
+          "gcHeapMiB": 6.7611236572265625,
+          "gcCommittedMiB": 6.77734375,
+          "allocKiBPerSecond": 122.43705261072557,
+          "gen0PerMinute": 0,
+          "cpuPct": 0.3304560537462326,
+          "Connected": false,
+          "Transport": "قطع",
+          "VirtualConnected": false,
+          "Reports": 0,
+          "PollHz": 30.040049017849984,
+          "Timing": {
+            "P50": 0.0255,
+            "P95": 0.0891,
+            "P99": 0.0891
+          }
+        },
+        {
+          "mode": "3d-preview",
+          "seconds": 10.6128062,
+          "samples": 50,
+          "meanMiB": 151.936796875,
+          "maxMiB": 155.953125,
+          "privateMeanMiB": 67.27328125,
+          "privateMaxMiB": 70.9765625,
+          "gcHeapMiB": 8.531631469726562,
+          "gcCommittedMiB": 23.58203125,
+          "allocKiBPerSecond": 958.9024525722059,
+          "gen0PerMinute": 5.653541000708982,
+          "cpuPct": 0.9263067632853882,
+          "Connected": false,
+          "Transport": "قطع",
+          "VirtualConnected": false,
+          "Reports": 0,
+          "PollHz": 29.99286169891566,
+          "Timing": {
+            "P50": 0.0181,
+            "P95": 0.0429,
+            "P99": 0.0429
+          }
+        },
+        {
+          "mode": "studio",
+          "seconds": 10.7204621,
+          "samples": 50,
+          "meanMiB": 110.980390625,
+          "maxMiB": 115.96875,
+          "privateMeanMiB": 48.984609375,
+          "privateMaxMiB": 53.96484375,
+          "gcHeapMiB": 8.468513488769531,
+          "gcCommittedMiB": 8.484375,
+          "allocKiBPerSecond": 198.66099039678718,
+          "gen0PerMinute": 0,
+          "cpuPct": 0.2611335182552359,
+          "Connected": false,
+          "Transport": "قطع",
+          "VirtualConnected": false,
+          "Reports": 0,
+          "PollHz": 30.012398872284116,
+          "Timing": {
+            "P50": 0.0589,
+            "P95": 0.1094,
+            "P99": 0.1094
+          }
+        }
+      ]
+    },
+    {
+      "startupMs": 1615.8407,
+      "rows": [
+        {
+          "mode": "controls",
+          "seconds": 10.2691203,
+          "samples": 50,
+          "meanMiB": 119.007109375,
+          "maxMiB": 129.53515625,
+          "privateMeanMiB": 44.072265625,
+          "privateMaxMiB": 45.69921875,
+          "gcHeapMiB": 6.759788513183594,
+          "gcCommittedMiB": 6.76953125,
+          "allocKiBPerSecond": 151.39587134861384,
+          "gen0PerMinute": 0,
+          "cpuPct": 0.3739781377753772,
+          "Connected": false,
+          "Transport": "قطع",
+          "VirtualConnected": false,
+          "Reports": 0,
+          "PollHz": 30.000733142916182,
+          "Timing": {
+            "P50": 0.0189,
+            "P95": 0.1869,
+            "P99": 0.1869
+          }
+        },
+        {
+          "mode": "3d-preview",
+          "seconds": 10.7238273,
+          "samples": 50,
+          "meanMiB": 163.021796875,
+          "maxMiB": 166.8515625,
+          "privateMeanMiB": 69.52296875,
+          "privateMaxMiB": 73.48046875,
+          "gcHeapMiB": 8.54229736328125,
+          "gcCommittedMiB": 23.57421875,
+          "allocKiBPerSecond": 1280.4147687959821,
+          "gen0PerMinute": 5.595011264156428,
+          "cpuPct": 0.9167169898883234,
+          "Connected": false,
+          "Transport": "قطع",
+          "VirtualConnected": false,
+          "Reports": 0,
+          "PollHz": 29.983951090178984,
+          "Timing": {
+            "P50": 0.0193,
+            "P95": 0.0505,
+            "P99": 0.0505
+          }
+        },
+        {
+          "mode": "studio",
+          "seconds": 10.6501618,
+          "samples": 50,
+          "meanMiB": 118.35015625,
+          "maxMiB": 125.75,
+          "privateMeanMiB": 50.548125,
+          "privateMaxMiB": 58.03125,
+          "gcHeapMiB": 8.680374145507812,
+          "gcCommittedMiB": 8.6953125,
+          "allocKiBPerSecond": 332.54732440616306,
+          "gen0PerMinute": 0,
+          "cpuPct": 0.28119630852356164,
+          "Connected": false,
+          "Transport": "قطع",
+          "VirtualConnected": false,
+          "Reports": 0,
+          "PollHz": 29.991133871049367,
+          "Timing": {
+            "P50": 0.0242,
+            "P95": 0.069,
+            "P99": 0.069
+          }
+        }
+      ]
+    }
+  ]
+}

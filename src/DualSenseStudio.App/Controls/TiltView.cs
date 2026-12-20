@@ -320,11 +320,15 @@ public sealed class TiltView : Viewport3D
         {
             var brush = keys[i] ? Brushes.Turquoise : _rest[i];
             if (_paint[i].Brush != brush) _paint[i].Brush = brush;
-            _moving[i].OffsetY = keys[i] ? (i>=14 ? -.016 : -.032) : 0;
+            // Unchanged values are not written: each write boxes a double and walks the property system.
+            var travel = keys[i] ? (i>=14 ? -.016 : -.032) : 0;
+            if (_moving[i].OffsetY != travel) _moving[i].OffsetY = travel;
         }
-        _moving[8].OffsetX = p.LeftX*.15; _moving[8].OffsetZ = -p.LeftY*.15;
-        _moving[9].OffsetX = p.RightX*.15; _moving[9].OffsetZ = -p.RightY*.15;
-        _triggers[0].Angle = -p.LeftTrigger*25; _triggers[1].Angle = -p.RightTrigger*25;
+        static void Set(TranslateTransform3D t, double x, double z) { if (t.OffsetX != x) t.OffsetX = x; if (t.OffsetZ != z) t.OffsetZ = z; }
+        Set(_moving[8], p.LeftX*.15, -p.LeftY*.15);
+        Set(_moving[9], p.RightX*.15, -p.RightY*.15);
+        if (_triggers[0].Angle != -p.LeftTrigger*25) _triggers[0].Angle = -p.LeftTrigger*25;
+        if (_triggers[1].Angle != -p.RightTrigger*25) _triggers[1].Angle = -p.RightTrigger*25;
     }
 
     // Cross sections from the shoulder to the tapered grip, smoothly interpolated along Z.
@@ -377,18 +381,22 @@ public sealed class TiltView : Viewport3D
     private static MeshGeometry3D Revolve((double R,double Y)[] profile) =>
         Surface(profile.Length-1,44,(i,u)=>new(profile[i].R*Math.Cos(u),profile[i].Y,profile[i].R*Math.Sin(u)));
 
+    // Collections are filled at their final size before they are attached: no regrowth copies and no
+    // change notification per vertex, so building the model leaves little garbage behind.
     private static MeshGeometry3D Surface(int rows,int cols,Func<int,double,Point3D> position)
     {
-        var mesh=new MeshGeometry3D();
+        var positions=new Point3DCollection((rows+1)*cols);
+        var indices=new Int32Collection(Math.Max(0,(2*rows-2)*cols*3));
         for(int i=0;i<=rows;i++)
         for(int j=0;j<cols;j++)
         {
-            mesh.Positions.Add(position(i,j*Math.Tau/cols));
+            positions.Add(position(i,j*Math.Tau/cols));
             if(i==0) continue;
             int b=i*cols+j,a=b-cols,d=i*cols+(j+1)%cols,c=d-cols;
-            if(i>1) { mesh.TriangleIndices.Add(a);mesh.TriangleIndices.Add(c);mesh.TriangleIndices.Add(b); }
-            if(i<rows) { mesh.TriangleIndices.Add(c);mesh.TriangleIndices.Add(d);mesh.TriangleIndices.Add(b); }
+            if(i>1) { indices.Add(a);indices.Add(c);indices.Add(b); }
+            if(i<rows) { indices.Add(c);indices.Add(d);indices.Add(b); }
         }
+        var mesh=new MeshGeometry3D { Positions=positions, TriangleIndices=indices };
         mesh.Freeze();
         return mesh;
     }
@@ -396,18 +404,23 @@ public sealed class TiltView : Viewport3D
     private static double Shape(double x, double power) => Math.CopySign(Math.Pow(Math.Abs(x), power), x);
     private static MeshGeometry3D MakeMesh(double power, int steps=24)
     {
-        var mesh = new MeshGeometry3D();
+        var count = (steps + 1) * (steps + 1);
+        var positions = new Point3DCollection(count);
+        var normals = new Vector3DCollection(count);
+        var indices = new Int32Collection(steps * steps * 6);
         for (int i = 0; i <= steps; i++)
         for (int j = 0; j <= steps; j++)
         {
             double v = Math.PI * i / steps, u = 2 * Math.PI * j / steps;
             var point = new Point3D(Math.Sin(v) * Math.Cos(u), Math.Cos(v), Math.Sin(v) * Math.Sin(u));
-            mesh.Positions.Add(new(Shape(point.X,power),Shape(point.Y,power),Shape(point.Z,power)));
-            mesh.Normals.Add(new(Shape(point.X,2-power),Shape(point.Y,2-power),Shape(point.Z,2-power)));
+            positions.Add(new(Shape(point.X,power),Shape(point.Y,power),Shape(point.Z,power)));
+            normals.Add(new(Shape(point.X,2-power),Shape(point.Y,2-power),Shape(point.Z,2-power)));
             if (i == 0 || j == 0) continue;
-            int b = mesh.Positions.Count - 1, a = b - steps - 1;
-            foreach (var index in new[] { a - 1, a, b, a - 1, b, b - 1 }) mesh.TriangleIndices.Add(index);
+            int b = positions.Count - 1, a = b - steps - 1;
+            indices.Add(a - 1); indices.Add(a); indices.Add(b);
+            indices.Add(a - 1); indices.Add(b); indices.Add(b - 1);
         }
+        var mesh = new MeshGeometry3D { Positions = positions, Normals = normals, TriangleIndices = indices };
         mesh.Freeze();
         return mesh;
     }

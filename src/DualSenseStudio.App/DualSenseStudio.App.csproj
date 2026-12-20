@@ -7,7 +7,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>DualSenseStudio</AssemblyName>
     <RootNamespace>DualSenseStudio.App</RootNamespace>
-    <Version>2.1.4</Version>
+    <Version>2.1.5</Version>
     <ApplicationIcon>Assets\dualsense-pulse.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>

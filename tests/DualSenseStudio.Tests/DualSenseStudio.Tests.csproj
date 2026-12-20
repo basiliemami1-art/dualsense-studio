@@ -12,6 +12,10 @@
     <Sdl3Dir>$(RepoRoot)\artifacts\native\win-x64</Sdl3Dir>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.1.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all" />
@@ -27,6 +31,6 @@
     <Content Include="$(Sdl3Dir)\SDL3.dll" Link="SDL3.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="EnsureSdl3" BeforeTargets="AssignTargetPaths;BeforeBuild" Condition="!Exists('$(Sdl3Dir)\SDL3.dll')">
-    <Exec Command='powershell -NoProfile -ExecutionPolicy Bypass -File "$(RepoRoot)\scripts\ensure-sdl3.ps1" -OutDir "$(Sdl3Dir)"' />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(RepoRoot)\scripts\ensure-sdl3.ps1&quot; -OutDir &quot;$(Sdl3Dir)&quot;" />
   </Target>
 </Project>

@@ -19,7 +19,7 @@ This is a test queue. **Pending** means the combination has no verified in-game 
 1. Record game edition, build, store, Windows version, app version, pad model, firmware and Steam Input setting.
 2. Pick one reproducible scene. Run native USB first, then repeat with native Bluetooth and the bridge where supported. Test compatibility mode separately.
 3. Note native effects, synthesized rumble, trigger resistance and controller speaker independently. Include the selected profile and any drivers. Use **partial** if only certain effects work.
-4. Share the steps in [Discussions](https://github.com/basiliemami1-art/dualsense-studio/discussions). Link the evidence and date with each new result. Exclude device identifiers and personal information.
+4. Send it with the [game result form](https://github.com/basiliemami1-art/dualsense-studio/issues/new?template=game_report.yml). Each confirmed report becomes a dated row here, linked as its evidence. Exclude device identifiers and personal information.
 
 <div dir="rtl">
 

@@ -67,13 +67,17 @@ public static class UiLocalizer
     }
 
     // A text block made of several runs (a link, a coloured mark) keeps its runs; each is translated.
+    // Inlines are found through the logical tree: reading TextBlock.Inlines would turn a plain text block
+    // into a text tree for good, and every later Text change would then insert a new Run element
+    // (an inheritance walk and a Loaded broadcast) several times a second.
     private static void TranslateTextBlock(TextBlock text)
     {
-        if (text.Inlines.Count > 1)
+        var inlines = LogicalTreeHelper.GetChildren(text).OfType<Inline>().ToList();
+        if (inlines.Count > 1)
         {
             // Snapshot first: setting Run.Text edits the text container, which ends any live enumeration.
-            var runs = text.Inlines.OfType<Run>()
-                .Concat(text.Inlines.OfType<Hyperlink>().SelectMany(link => link.Inlines.OfType<Run>())).ToList();
+            var runs = inlines.OfType<Run>()
+                .Concat(inlines.OfType<Hyperlink>().SelectMany(link => link.Inlines.OfType<Run>())).ToList();
             foreach (var run in runs) run.Text = Loc.T(run.Text);
             return;
         }

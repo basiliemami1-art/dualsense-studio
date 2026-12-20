@@ -32,7 +32,7 @@ jobs:
       - name: Run xUnit regression suite
         shell: pwsh
         run: |
-          dotnet test DualSenseStudio.sln -c Release --no-build --results-directory TestResults --logger "trx;LogFileName=regression.trx"
+          dotnet test DualSenseStudio.sln -c Release --no-build --results-directory TestResults --logger "trx;LogFileName=regression.trx" --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $trx = [xml](Get-Content TestResults/regression.trx -Raw)
           $c = $trx.TestRun.ResultSummary.Counters
@@ -42,6 +42,17 @@ jobs:
             "| :---: | :---: | :---: |",
             "| $($c.total) | $($c.passed) | $($c.failed) |"
           ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          $cov = Get-ChildItem TestResults -Recurse -Filter coverage.cobertura.xml | Select-Object -First 1
+          if ($cov) {
+            $root = ([xml](Get-Content $cov.FullName -Raw)).coverage
+            @(
+              "",
+              "### Line coverage of Models and Services",
+              "| Lines | Branches |",
+              "| :---: | :---: |",
+              "| $([math]::Round([double]$root.'line-rate' * 100, 1)) % ($($root.'lines-covered') of $($root.'lines-valid')) | $([math]::Round([double]$root.'branch-rate' * 100, 1)) % |"
+            ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          }
 
       - name: Bilingual WPF interaction and layout checks
         run: ./scripts/test-ui.ps1

@@ -42,7 +42,7 @@ public partial class MainWindow
         if (signature != _lastActiveSignature)
         {
             _lastActiveSignature = signature;
-            ActiveButtonsText.Text = active.Count == 0 ? "هیچ‌کدام" : string.Join("  ·  ", active);
+            ActiveButtonsText.Show(active.Count == 0 ? "هیچ‌کدام" : string.Join("  ·  ", active));
         }
     }
     private readonly UpdateService _updates = new();
@@ -225,29 +225,29 @@ public partial class MainWindow
         BatteryIcon.Text = percent < 0 ? "\uE850" : char.ConvertFromUtf32(0xEBA0 + Math.Clamp(percent / 10,0,10));
         BatteryIcon.Foreground = percent is >= 0 and <= 20 ? WarningBrush : ActiveControlBrush;
         SecondaryStatus.Text = s.Second ? Loc.T("بازیکن دوم متصل است") : "";
-        TimingText.Text = $"P50  {s.Timing.P50:F3}   ·   P95  {s.Timing.P95:F3}   ·   P99  {s.Timing.P99:F3} ms";
-        Dashboard.Text = $"{(s.Game.Length > 0 ? s.Game : "DualSense")}   /   {s.OutputName}   /   P{_activeProfile + 1}";
-        ConnectionText.Text = s.BluetoothNative ? "DualSense · Bluetooth" : s.Native ? "حالت بومی"
-            : s.Connected ? $"DualSense · {s.Transport}" : "در انتظار DualSense";
+        TimingText.Show($"P50  {s.Timing.P50:F3}   ·   P95  {s.Timing.P95:F3}   ·   P99  {s.Timing.P99:F3} ms");
+        Dashboard.Show($"{(s.Game.Length > 0 ? s.Game : "DualSense")}   /   {s.OutputName}   /   P{_activeProfile + 1}");
+        ConnectionText.Show(s.BluetoothNative ? "DualSense · Bluetooth" : s.Native ? "حالت بومی"
+            : s.Connected ? $"DualSense · {s.Transport}" : "در انتظار DualSense");
         ConnectionDot.Fill = s.BluetoothNative || s.Connected ? ActiveControlBrush : s.Native ? Brushes.DeepSkyBlue : Brushes.Orange;
-        FpsText.Text = s.Native ? s.BluetoothNative ? "پل بلوتوث" : "کنترل بازی"
-            : s.Connected ? $"{s.PollHz:0} Hz ورودی" : "آماده اتصال";
-        ReportsText.Text = s.Native ? "Native DualSense" : s.VirtualConnected ? $"{s.OutputName} · متصل" : $"{s.OutputName} · قطع";
+        FpsText.Show(s.Native ? s.BluetoothNative ? "پل بلوتوث" : "کنترل بازی"
+            : s.Connected ? $"{s.PollHz:0} Hz ورودی" : "آماده اتصال");
+        ReportsText.Show(s.Native ? "Native DualSense" : s.VirtualConnected ? $"{s.OutputName} · متصل" : $"{s.OutputName} · قطع");
         if (DateTime.UtcNow >= _noticeUntil)
-            StatusText.Text = s.BluetoothNative ? s.Bridge!.Detail
+            StatusText.Show(s.BluetoothNative ? s.Bridge!.Detail
                 : s.Native ? "حالت بومی فعال است. وضعیت پل بلوتوث را در بخش اتصال بومی بررسی کنید."
                 : s.Keyboard ? "حالت کیبورد فعال است؛ با خروج از پنجره همهٔ کلیدها آزاد می‌شوند."
                 : !s.Connected ? "دسته را با USB یا بلوتوث متصل کنید."
                 : s.ManualOff ? "خروجی بازی به انتخاب شما قطع است؛ پیش‌نمایش دسته همچنان فعال است."
                 : s.VirtualConnected ? $"آمادهٔ بازی با {s.OutputName}"
-                : $"دسته متصل است، خروجی بازی آماده نیست: {s.Error}";
-        DiagSdl.Text = $"دسته: {(s.Connected ? s.Device : s.Native ? "واگذار به بازی" : "قطع")} · اتصال: {s.Transport}";
-        DiagVirtual.Text = s.Native ? ReportsText.Text : $"{ReportsText.Text} · {s.Reports} گزارش";
-        DiagRumble.Text = $"{s.Feedback} · {s.FeedbackCount} بازخورد بازی";
-        DiagPerformance.Text = $"حلقه ورودی: {s.PollHz:0.0} Hz · پردازش متوسط: {s.ProcessingMs:0.000} ms\nاین زمان، تأخیر کامل دسته تا بازی نیست. پیش‌نمایش حداکثر ۳۰ فریم است.";
-        CapabilityText.Text = s.Native ? "هپتیک و تریگر تطبیقی: وابسته به پشتیبانی بازی"
-            : s.Connected ? $"لرزش: {(s.Rumble ? "پشتیبانی می‌شود" : "ناموجود")} · چراغ: {(s.Led ? "قابل تنظیم" : "ناموجود")}" : "قابلیت‌های دسته پس از اتصال نمایش داده می‌شوند.";
-        VirtualToggleButton.Content = s.ManualOff ? "وصل خروجی بازی" : "قطع خروجی بازی";
+                : $"دسته متصل است، خروجی بازی آماده نیست: {s.Error}");
+        DiagSdl.Show($"دسته: {(s.Connected ? s.Device : s.Native ? "واگذار به بازی" : "قطع")} · اتصال: {s.Transport}");
+        DiagVirtual.Show(s.Native ? ReportsText.Text : $"{ReportsText.Text} · {s.Reports} گزارش");
+        DiagRumble.Show($"{s.Feedback} · {s.FeedbackCount} بازخورد بازی");
+        DiagPerformance.Show($"حلقه ورودی: {s.PollHz:0.0} Hz · پردازش متوسط: {s.ProcessingMs:0.000} ms\nاین زمان، تأخیر کامل دسته تا بازی نیست. پیش‌نمایش حداکثر ۳۰ فریم است.");
+        CapabilityText.Show(s.Native ? "هپتیک و تریگر تطبیقی: وابسته به پشتیبانی بازی"
+            : s.Connected ? $"لرزش: {(s.Rumble ? "پشتیبانی می‌شود" : "ناموجود")} · چراغ: {(s.Led ? "قابل تنظیم" : "ناموجود")}" : "قابلیت‌های دسته پس از اتصال نمایش داده می‌شوند.");
+        VirtualToggleButton.Show(s.ManualOff ? "وصل خروجی بازی" : "قطع خروجی بازی");
         VirtualToggleButton.IsEnabled = (s.Connected || s.Keyboard) && !s.Native;
         AdaptiveTriggerBox.IsEnabled = !s.Native;
         CustomTriggerPanel.IsEnabled = !s.Native;
@@ -267,9 +267,9 @@ public partial class MainWindow
             DeviceBox.IsEnabled = devices.Length > 1 && !s.Native;
             _refreshingDevices = false;
         }
-        NoDevice.Text = s.Native ? "حالت بومی" : "در انتظار DualSense";
+        NoDevice.Show(s.Native ? "حالت بومی" : "در انتظار DualSense");
         NoDevice.Visibility = DeviceBox.SelectedIndex < 0 ? Visibility.Visible : Visibility.Collapsed;
-        DeviceHint.Text = s.Native ? "برای انتخاب دسته، حالت بومی را خاموش کنید." : devices.Length == 0 ? "دسته‌ای پیدا نشد؛ USB یا Bluetooth را بررسی کنید." : $"{devices.Length} دستهٔ PS5 شناسایی شد";
+        DeviceHint.Show(s.Native ? "برای انتخاب دسته، حالت بومی را خاموش کنید." : devices.Length == 0 ? "دسته‌ای پیدا نشد؛ USB یا Bluetooth را بررسی کنید." : $"{devices.Length} دستهٔ PS5 شناسایی شد");
     }
 
     private void UpdateHaptics(HapticReport? r, EngineStatus s, ControllerAudioStatus? audio, (float Left, float Right) bridgePeaks)

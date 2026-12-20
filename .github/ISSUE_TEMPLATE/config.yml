@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions, game compatibility & presets (GitHub Discussions)
+  - name: Questions & presets (GitHub Discussions)
     url: https://github.com/basiliemami1-art/dualsense-studio/discussions
-    about: Ask setup questions, share Haptic Studio patches, or discuss game compatibility.
+    about: Ask setup questions or share Haptic Studio patches. For a game test, use the Game test result form.
   - name: Setup guide and FAQ
     url: https://basiliemami1-art.github.io/dualsense-studio/#setup
     about: Optional driver prerequisites (ViGEmBus, usbip-win2, HidHide), mode selection, and common questions.

@@ -59,7 +59,7 @@ $template = @'
 <!-- verify -->
 ### Verification & Checksums
 
-__NOTICE__ No drivers are installed. ViGEmBus, usbip-win2 and HidHide are separate optional components.
+__NOTICE__ No drivers are installed. ViGEmBus, usbip-win2 and HidHide are separate optional components. See the [code signing policy](https://github.com/__REPO__/blob/main/docs/CODE_SIGNING.md).
 
 1. **Verify SHA-256 integrity** (also published in [`SHA256SUMS.txt`](https://github.com/__REPO__/releases/download/__TAG__/SHA256SUMS.txt)):
 

@@ -169,10 +169,12 @@ Requires Windows 10/11 (x64) and the **.NET 10 SDK** (`.NET 8` runtime is also u
 ```powershell
 dotnet build DualSenseStudio.sln -c Release
 dotnet test DualSenseStudio.sln -c Release
+dotnet test DualSenseStudio.sln -c Release --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings
 ./scripts/test-ui.ps1
 ./scripts/build.ps1
 ```
 
+- Every regression check is a separate xUnit test; the coverage run writes a Cobertura report for `Models` and `Services` under `TestResults`.
 - Set `$env:STUDIO_STRESS='1'` before running tests to exercise the optional 1,000-reconnect USB/IP audio loopback and 24-hour synthetic 48 kHz packet-clock stress checks.
 - Hardware probes remain opt-in via `dotnet run --project tests/DualSenseStudio.Tests/DualSenseStudio.Tests.csproj -c Release -- --hardware` (also `--bt-haptics`, `--gyro`, `--edge`, `--bridge`, `--attach`, `--mic`).
 - **Releasing**: bump `<Version>` in `src/DualSenseStudio.App/DualSenseStudio.App.csproj` and push a matching tag (`git tag v2.1.4 && git push origin v2.1.4`).
@@ -180,7 +182,7 @@ dotnet test DualSenseStudio.sln -c Release
 
 </details>
 
-[Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Conduct](CODE_OF_CONDUCT.md) · [Issues](https://github.com/basiliemami1-art/dualsense-studio/issues)
+[Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Code signing policy](docs/CODE_SIGNING.md) · [Security](SECURITY.md) · [Conduct](CODE_OF_CONDUCT.md) · [Issues](https://github.com/basiliemami1-art/dualsense-studio/issues)
 
 ## Limitations
 
@@ -191,6 +193,10 @@ dotnet test DualSenseStudio.sln -c Release
 ## Privacy & security
 
 Configuration lives locally in `%AppData%\DualSenseStudio`. The app sends **zero telemetry**; its only network request checks the configured update feed. Foreground game audio is analyzed in memory only when experimental game-audio texture is turned on and is never recorded. To report a security issue, see [`SECURITY.md`](SECURITY.md).
+
+## Code signing policy
+
+Releases are built only by this repository's GitHub Actions workflow from tagged commits. DualSense Studio is applying for free code signing from SignPath.io, with a certificate by SignPath Foundation; until it is approved, installers are unsigned and checked with SHA-256 and build attestations. Roles, what gets signed and the privacy statement are in the [code signing policy](docs/CODE_SIGNING.md).
 
 ## License
 

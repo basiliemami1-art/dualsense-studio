@@ -194,6 +194,10 @@ dotnet test DualSenseStudio.sln -c Release
 
 [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Conduct](CODE_OF_CONDUCT.md) · [Issues](https://github.com/basiliemami1-art/dualsense-studio/issues)
 
+## سیاست امضای کد (Code signing policy)
+
+نسخه‌های منتشرشده فقط به‌دست گردش‌کار GitHub Actions همین مخزن و از کامیت‌های برچسب‌دار ساخته می‌شوند. درخواست امضای رایگان کد از SignPath.io با گواهی SignPath Foundation در جریان است؛ تا زمان تأیید، نصب‌کننده امضا ندارد و با SHA-256 و تأییدیهٔ ساخت بررسی می‌شود. نقش‌ها، فایل‌هایی که امضا می‌شوند و بیانیهٔ حریم خصوصی در [سیاست امضای کد](docs/CODE_SIGNING.md) آمده است.
+
 ## حریم خصوصی، امنیت و مجوز
 
 تنظیمات فقط روی رایانهٔ شما در `%AppData%\DualSenseStudio` ذخیره می‌شوند. برنامه **هیچ داده یا تله‌متری‌ای ارسال نمی‌کند** و تنها ارتباط شبکه‌ای آن بررسی فید به‌روزرسانی است. تحلیل صدای بازی در حالت آزمایشی صرفاً در حافظهٔ موقت انجام شده و هرگز ضبط نمی‌شود. برای گزارش خصوصی آسیب‌پذیری‌های امنیتی، فایل [`SECURITY.md`](SECURITY.md) را ببینید.

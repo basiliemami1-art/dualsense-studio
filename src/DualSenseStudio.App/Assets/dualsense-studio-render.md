@@ -1,6 +1,6 @@
 # DualSense photographic preview asset
 
-Created with the built-in image generation tool. Final image: dualsense-studio-render.png, 1536 × 1024. Used as an embedded WPF resource, with live input overlays rendered separately. This is a 3D-style bitmap render, not a rotatable 3D mesh.
+Created with the built-in image generation tool. Final image: dualsense-studio-render.png, 1536 × 1024, with a transparent background. Used as an embedded WPF resource, with live input overlays rendered separately. This is a 3D-style bitmap render, not a rotatable 3D mesh.
 
 ## Initial generation prompt
 
@@ -11,3 +11,7 @@ The initial image contained an opaque checkerboard. It was replaced by a matchin
 ## Final edit prompt
 
 Use case: precise-object-edit. This is the exact edit target and final product asset for a Windows app. Preserve this beautiful photorealistic 3D PS5 controller EXACTLY: same geometry, exact placement of all sticks and buttons, identical straight-on orientation, identical 1536x1024 image dimensions, scale and framing. Change ONLY the background: completely remove every white and gray checkerboard square, including all gaps between handles. Replace with a perfectly uniform deep navy solid background RGB(16,24,39), hex #101827, right to all four image edges. This is an OPAQUE dark-background asset, do NOT generate transparency or any checkerboard. Add a subtle natural soft black contact shadow immediately around the controller only, blending into #101827. Preserve every detail and the lighting on the controller itself. Do not change proportions, positions, colors, symbols or add any UI, text, cables or other objects. Output one polished studio photograph-quality image with dark navy background.
+
+## Transparent cutout
+
+`dualsense-studio-render.source.png` is the navy-stage render above; it is not shipped. The shipped `dualsense-studio-render.png` is made from it with `python scripts/cutout-render.py src/DualSenseStudio.App/Assets/dualsense-studio-render.source.png src/DualSenseStudio.App/Assets/dualsense-studio-render.png`. Only stage-coloured pixels connected to the border become background, so black plastic inside the silhouette stays opaque. The contact shadow is kept as soft black alpha, and the anti-aliased rim is unmixed from the navy so light themes show no fringe. Composited back on the navy stage, 99 % of pixels are within 3 levels of the source.

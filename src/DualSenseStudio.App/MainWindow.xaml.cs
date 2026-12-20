@@ -329,13 +329,13 @@ public partial class MainWindow : Window
 
     private void RefreshMode()
     {
-        NativeModeHint.Text = _nativeHapticsPassthrough && !EffectiveNative
+        NativeModeHint.Show(_nativeHapticsPassthrough && !EffectiveNative
             ? "این بازی از حالت سازگاری استفاده می‌کند."
             : _nativeHapticsPassthrough
             ? "کنترل در اختیار بازی است: با USB مستقیم، و با بلوتوث از راه DualSense مجازی (اگر روشن باشد). روی بلوتوث، دکمه‌های پشتی، معکوس‌ها و پروفایل‌ها همچنان اعمال می‌شوند؛ لرزش و تریگر برنامه غیرفعال‌اند."
             : _autoNativeGame.Length > 0
             ? $"{_autoNativeGame} شناسایی شد؛ دسته تا بسته شدن بازی در اختیار خود بازی است (هپتیک و تریگر تطبیقی بومی)."
-            : "لرزش بازی‌های XInput به DualSense منتقل می‌شود. بازی‌های دارای پشتیبانی DualSense خودکار دسته را مستقیم می‌گیرند.";
+            : "لرزش بازی‌های XInput به DualSense منتقل می‌شود. بازی‌های دارای پشتیبانی DualSense خودکار دسته را مستقیم می‌گیرند.");
         // Profiles, back buttons and stick options also reach a game in native mode (through the bridge).
         FeedbackControls.IsEnabled = !EffectiveNative && !_effectsPaused;
         HdControls.IsEnabled = !EffectiveNative && !_effectsPaused;
@@ -569,7 +569,7 @@ public partial class MainWindow : Window
         }
         _lastStatus = null;
     }
-    private void Notice(string message) { StatusText.Text = message; _noticeUntil = DateTime.UtcNow.AddSeconds(6); Log(message); }
+    private void Notice(string message) { StatusText.Show(message); _noticeUntil = DateTime.UtcNow.AddSeconds(6); Log(message); }
     private void Log(string message)
     {
         LogList.Items.Add($"[{DateTime.Now:HH:mm:ss}] {Loc.T(message)}");

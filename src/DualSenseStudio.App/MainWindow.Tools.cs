@@ -121,17 +121,41 @@ public partial class MainWindow
     {
         Photo.Visibility = model ? Visibility.Collapsed : Visibility.Visible;
         Model.Visibility = model ? Visibility.Visible : Visibility.Collapsed;
-        Mode3D.Content = model ? "2D" : "3D";
+        // The segment shows the view on screen; setting it here does not count as a user choice.
+        _settingPreviewMode = true;
+        (model ? Mode3D : Mode2D).IsChecked = true;
+        _settingPreviewMode = false;
         if (model)
         {
             Model.Display(_pad);
             PreviewDetailText.Visibility = Visibility.Collapsed;
+            // Building the 3D model leaves the GC with ~15 MiB of free committed space; return it once.
+            if (!_modelSettled && MemoryToggle.IsChecked == true) { _modelSettled = true; _ = SettleAfterModelAsync(); }
         }
         else ControllerView.SetState(_pad);
     }
-    private void Model_Click(object sender, RoutedEventArgs e)
+    private bool _settingPreviewMode, _modelSettled;
+    // Waits for a calm moment (no game, no test display, controller at rest) for up to a minute, then
+    // compacts once. Never during play, never on a timer after that.
+    private async Task SettleAfterModelAsync()
     {
-        ShowModel(!Model.IsVisible);
+        for (var attempt = 0; attempt < 12; attempt++)
+        {
+            await Task.Delay(5000);
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            if (!IsLoaded || MemoryToggle.IsChecked != true) return;
+            if (_engine?.Frame is not { } frame || !MemoryBudget.CanSettle(frame) || _recording ||
+                IsMouseCaptureWithin || _wasPreview || DateTime.UtcNow < _previewTestUntil) continue;
+            MemoryBudget.ReleaseStartupData();
+            return;
+        }
+    }
+    private void PreviewMode_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_settingPreviewMode) return;
+        var model = ReferenceEquals(sender, Mode3D);
+        if (model == (Model.Visibility == Visibility.Visible)) return;
+        ShowModel(model);
         PushSettings();
     }
 

@@ -3,6 +3,9 @@ using DualSenseStudio.App.Services;
 
 public static class Program
 {
+    /// <summary>When set (by the xUnit suite), receives every check instead of stopping at the first failure.</summary>
+    public static Action<bool, string>? Observer;
+
     public static async Task Main(string[] args)
     {
 
@@ -10,7 +13,12 @@ public static class Program
         // --ci: skip checks that need this machine's audio devices (GitHub runners have none).
         var ci = args.Contains("--ci");
         var passed = 0;
-        void Check(bool ok, string name) { if (!ok) throw new Exception(name); passed++; Console.WriteLine($"PASS {name}"); }
+        void Check(bool ok, string name)
+        {
+            // Under xUnit every check is recorded and the run goes on, so one failure does not hide the rest.
+            if (Observer is { } observe) { observe(ok, name); if (ok) passed++; Console.WriteLine($"{(ok ? "PASS" : "FAIL")} {name}"); return; }
+            if (!ok) throw new Exception(name); passed++; Console.WriteLine($"PASS {name}");
+        }
         bool Near(double a, double b) => Math.Abs(a - b) < 1e-7;
 
         var processor = new InputProcessor { Deadzone = .12 };

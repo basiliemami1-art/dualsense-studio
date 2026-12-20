@@ -11,7 +11,8 @@
 ## In verification
 
 - [ ] Track [WinGet submission #512419](https://github.com/microsoft/winget-pkgs/pull/512419) through Microsoft validation. [Packaging](../packaging/README.md)
-- [ ] Repeat memory measurements on another PC, then reduce resident memory below 150 MiB without interrupting playback.
+- [x] Cut idle allocation by 84 % and private memory by 8 MiB in English; return GC space after the 3D view ([2.1.5 measurements](PERFORMANCE.md)).
+- [ ] Repeat memory measurements with a controller connected and on another PC; keep the working set below 150 MiB without interrupting playback.
 - [ ] Add dated USB and Bluetooth reports to the [game matrix](GAMES.md).
 
 ## Needs external equipment or enrollment

@@ -1,5 +1,22 @@
 # Performance and device checks
 
+## 2.1.5 · memory and allocation work
+
+**20 December 2026** · same PC, no controller connected, so the input loop idles at 30 Hz. Three runs of `./scripts/benchmark.ps1`, averaged; [raw runs](../tests/benchmark-2.1.5-no-controller.json). "Before" is one run of the same build without these changes.
+
+| View | Working set mean / peak MiB | Private MiB | GC committed MiB | Allocated KiB/s | CPU |
+|---|---:|---:|---:|---:|---:|
+| Controls, idle | 116.5 / 129.5 (before 132.8) | 44.1 (52.0) | 6.8 (7.1) | 133 (812) | 0.35% |
+| Moving 3D test input | 154.0 / 166.9 (158.5) | 67.3 (70.9) | 23.6 (23.8) | 1,069 (2,394) | 0.94% |
+| Studio, after the test input | 113.4 / 125.8 (160.1) | 50.5 (67.8) | 8.6 (24.2) | 243 (1,028) | 0.27% |
+
+- **Working set** counts every resident page, including WPF, .NET and graphics-driver code shared with other processes. **Private** is what Task Manager's Memory column shows.
+- In English, status lines were set in Persian and then replaced by the translation watcher, and the translator turned every plain text block into a text tree, so each update inserted a new Run. Text is now translated before it is set, skipped when unchanged, and plain blocks stay plain.
+- After the 3D model is first shown, the GC's spare allocation space is returned once the app is calm: no game, no test display and the controller at rest. It never runs during play.
+- Still open: the same run with a controller on Bluetooth at 120 Hz. The 2.1.4 numbers below were taken that way and are not directly comparable with this table.
+
+## 2.1.4
+
 **2.1.4 · 20 December 2026** · Windows 11 Pro build 26300, Core i7-14650HX, 32 GB RAM. DualSense Edge over Bluetooth with virtual output connected. One local Release build at 120 Hz. [Raw measurements](../tests/benchmark-2.1.4.json).
 
 | View | Mean / peak MiB | CPU | Loop Hz |
@@ -39,12 +56,15 @@ dotnet run -c Release --project tests/DualSenseStudio.Tests -- --bt-haptics
 - Run three starts after reboot and three warm launches, recording time to usable input.
 - Compare USB against Bluetooth with the same firmware, game build and repeated input. Use an external high-speed recording or sensor for physical timing.
 - Compare one hour of the same game scene with effects disabled and enabled, fixed lighting and initial charge. Record reconnects and battery change.
-- Track working set during gameplay and investigate the 150 MiB target. Every mean above exceeded it.
+- Repeat the 2.1.5 run with a controller on Bluetooth and the virtual pad connected, then track working set during gameplay against the 150 MiB target. Without a controller, idle and Studio now stay below it; moving 3D input does not.
 
 <div dir="rtl">
 
 ### نتیجهٔ آزمون
 
 دستهٔ Edge با بلوتوث متصل بود. ورودی متحرک نمای سه‌بعدی شبیه‌سازی شد. مقادیر حافظه مربوط به فرایند آزمایش با پنجرهٔ WPF هستند. هر سه حالت بالای ۱۵۰ مِبی‌بایت بودند. زمان ۰٫۶۴ میلی‌ثانیه مربوط به نوشتن بسته روی رایانه است. اندازه‌گیری تأخیر تا حس لرزش، مصرف باتری، اتصال USB و عملکرد داخل بازی به آزمون جداگانه نیاز دارد.
+
+
+نسخهٔ ۲٫۱٫۵ (بدون دسته): در حالت انگلیسی، متن‌های وضعیت هر بار اول فارسی و بعد انگلیسی نوشته می‌شدند و هر به‌روزرسانی یک Run تازه می‌ساخت. این رفع شد: تخصیص حافظه در حالت بیکار از ۸۱۲ به ۱۳۳ کیلوبایت در ثانیه رسید و حافظهٔ خصوصی از ۵۲ به ۴۴ مِبی‌بایت. پس از نمای سه‌بعدی، فضای اضافهٔ GC فقط وقتی برنامه آرام است آزاد می‌شود.
 
 </div>

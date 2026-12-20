@@ -139,6 +139,7 @@ public partial class MainWindow
         Check(saver && !CaptureSettings().MemorySaver,"Memory preference is persisted by settings capture");
         MemoryToggle.IsChecked = saver;
         ShowModel(true); Model.Display(new()); Draw("model");
+        Check(Mode3D.IsChecked==true && Mode2D.IsChecked!=true,"Preview switch marks the 3D view as the current one");
         Model.Display(new() { A=true, Y=true, LeftX=.8, RightTrigger=.9, Touchpad=true });
         Model.Set(16,-14);Draw("pressed");
         Check(Model.Children.Count>0 && Model.Visibility==Visibility.Visible,"3D controller responds to input and rotation");
@@ -176,7 +177,9 @@ public partial class MainWindow
             }
         }
         _largeModel=null;
-        ShowModel(false);Search_Click(this,new());SearchInput.Text="HD";
+        Mode2D.IsChecked=true;
+        Check(Photo.Visibility==Visibility.Visible && Model.Visibility==Visibility.Collapsed && Mode3D.IsChecked!=true && !CaptureSettings().ModelView,"Choosing 2D shows the photo and saves the choice");
+        Search_Click(this,new());SearchInput.Text="HD";
         Check(Matches.Children.Count>0,"Search includes nested items");
         SearchLayer.Visibility=Visibility.Collapsed;
         Rail_Click(this,new());Draw("narrow",980,590);
@@ -193,8 +196,22 @@ public partial class MainWindow
         var holder=new StackPanel();holder.Children.Add(line);
         UiLocalizer.Translate(holder);
         Check(lang=="fa" || !Loc.HasPersian(new System.Windows.Documents.TextRange(line.ContentStart,line.ContentEnd).Text),"Multi-run lines with a link translate without error");
+        // English translation must not turn plain text blocks into text trees: each later update would insert a Run.
+        StickCoordsText.Text="L +0.10 · +0.00     R +0.00 · +0.00";
+        Check(!LogicalTreeHelper.GetChildren(StickCoordsText).OfType<System.Windows.Documents.Inline>().Any() && !LogicalTreeHelper.GetChildren(ConnectionText).OfType<System.Windows.Documents.Inline>().Any(),"Translated plain text stays plain, so frequent updates rebuild no text tree");
         for (int i=0;i<6;i++){ThemeBox.SelectedIndex=i;Draw("theme"+i);}
         ThemeBox.SelectedIndex=1;
+        static double Lin(byte v){var x=v/255.0;return x<=.04045?x/12.92:Math.Pow((x+.055)/1.055,2.4);}
+        static double RelLum(Color c)=>.2126*Lin(c.R)+.7152*Lin(c.G)+.0722*Lin(c.B);
+        static double Contrast(Color a,Color b){var (x,y)=(RelLum(a),RelLum(b));return (Math.Max(x,y)+.05)/(Math.Min(x,y)+.05);}
+        var probe=new System.Windows.Controls.Primitives.ToggleButton{Style=(Style)FindResource("PillToggle"),IsChecked=true,Content="x"};
+        probe.ApplyTemplate();probe.Measure(new Size(240,40));probe.Arrange(new Rect(0,0,240,40));
+        var dot=((System.Windows.Shapes.Ellipse)probe.Template.FindName("ToggleDot",probe)).Fill;
+        var lamp=((Border)probe.Template.FindName("ToggleLamp",probe)).Background;
+        Check(dot is SolidColorBrush d && lamp is SolidColorBrush l && Contrast(d.Color,l.Color)>=3,"Light theme: an on switch's thumb stands out from its track (3:1)");
+        var photo=new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/dualsense-studio-render.png"));
+        var corner=new byte[4];new System.Windows.Media.Imaging.FormatConvertedBitmap(photo,PixelFormats.Bgra32,null,0).CopyPixels(new Int32Rect(2,2,1,1),corner,4,0);
+        Check(corner[3]<16,"The 2D photo has a transparent background, so light panels show no dark tile");
         static double Lum(string key)=>((SolidColorBrush)Application.Current.Resources[key]).Color is var c?(.2126*c.R+.7152*c.G+.0722*c.B)/255:0;
         Check(Lum("PanelBrush")>.85 && Lum("TextBrush")<.3 && Lum("P_111B2D")>.85,"Light theme repaints panels and text");
         ThemeBox.SelectedIndex=0;
