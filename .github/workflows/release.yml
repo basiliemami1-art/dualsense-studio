@@ -89,7 +89,7 @@ jobs:
 
       - name: Attest build provenance (SLSA / Sigstore)
         if: steps.existing.outputs.skip != 'true'
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             artifacts/releases/DualSenseStudio-win-Setup.exe
