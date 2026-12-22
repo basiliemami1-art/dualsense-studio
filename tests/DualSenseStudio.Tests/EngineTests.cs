@@ -166,6 +166,100 @@ public sealed class EngineTests : IDisposable
         Until(() => engine.Frame.Status is { Connected: true, VirtualConnected: true }, "controller taken back");
     }
 
+    /// <summary>A pad a game is using: hands out reports, and counts who opened and closed it.</summary>
+    private sealed class WatchedPad : IPadReports
+    {
+        public static int Opened, Closed;
+        public static volatile byte[] Report = [];
+        public static volatile bool Gone;
+        public WatchedPad() => Interlocked.Increment(ref Opened);
+        public bool Bluetooth => false;
+        public int Read(byte[] report, int timeoutMs)
+        {
+            Thread.Sleep(2);
+            if (Gone) return -1;
+            var now = Report;
+            now.CopyTo(report, 0);
+            return now.Length;
+        }
+        public void Dispose() => Interlocked.Increment(ref Closed);
+    }
+
+    private static byte[] Wired(byte leftX = 128, byte leftY = 128, byte r2 = 0, byte face = 0x08, byte shoulders = 0, byte system = 0)
+    {
+        var report = new byte[64];
+        report[0] = 1; report[1] = leftX; report[2] = leftY; report[3] = report[4] = 128; report[6] = r2;
+        report[8] = face; report[9] = shoulders; report[10] = system;
+        return report;
+    }
+
+    [Fact]
+    public void TheLivePreviewKeepsMovingInNativeModeWithoutFeedingAnything()
+    {
+        WatchedPad.Opened = WatchedPad.Closed = 0; WatchedPad.Gone = false;
+        WatchedPad.Report = Wired(leftX: 255, leftY: 0, r2: 255, face: 0x20, system: 0x40);
+        _engine = new ControllerEngine(Safe, _output, new GameLibrary(Path.Combine(_folder, "games.json")), () => new WatchedPad());
+        var engine = _engine;
+        Until(() => engine.Frame.Status is { Connected: true, VirtualConnected: true }, "controller and output ready");
+        engine.PreviewWanted = true;
+        Thread.Sleep(100);
+        Assert.Equal(0, WatchedPad.Opened); // compatibility mode has its own input
+        engine.Configure(Safe with { NativeHapticsPassthrough = true });
+        Until(() => engine.Frame.Pad is { A: true, Up: true, LeftBack: true, LeftX: 1, LeftY: 1, RightTrigger: 1 }, "native input in the preview");
+        Until(() => engine.Frame.Status is { Native: true, Connected: false, VirtualConnected: false }, "still handed over to the game");
+        Assert.False(_output.IsConnected);
+        var sent = _output.ReportsSent;
+
+        WatchedPad.Report = Wired(leftX: 130, leftY: 126);
+        Until(() => engine.Frame.Pad.IsNeutral && engine.Frame.Pad.LeftX == 0 && engine.Frame.Raw.LeftX > 0, "release, resting noise only in the raw values");
+        // Fn + D-pad: the pad's own shortcut must not switch profiles from here.
+        WatchedPad.Report = Wired(face: 0x00, system: 0x10);
+        Until(() => engine.Frame.Pad is { LeftFn: true, Up: true }, "Fn shown");
+        Assert.False(engine.TryReadProfileRequest(out _));
+
+        engine.PreviewWanted = false; // window minimised
+        Until(() => WatchedPad.Closed == WatchedPad.Opened && engine.Frame.Pad.IsNeutral, "handle closed when no one looks");
+        engine.PreviewWanted = true;
+        Until(() => engine.Frame.Pad.LeftFn, "back when the window is");
+        WatchedPad.Gone = true;
+        Until(() => engine.Frame.Pad.IsNeutral, "nothing stays pressed when the pad leaves");
+        WatchedPad.Gone = false;
+        Until(() => engine.Frame.Pad.LeftFn, "found again");
+
+        _pad.Forget();
+        engine.Configure(Safe);
+        Until(() => !engine.Frame.Status.Native && WatchedPad.Closed == WatchedPad.Opened, "handle closed in compatibility mode");
+        Assert.Equal(sent, _output.ReportsSent);
+    }
+
+    [Fact]
+    public void EveryReportLayoutShowsTheSameButtons()
+    {
+        var wired = Wired(leftX: 0, leftY: 255, r2: 51, face: 0x95, shoulders: 0xA1, system: 0x27);
+        var expected = new PadState();
+        Assert.True(InputView.Read(wired, false, expected));
+        Assert.True(expected is { LeftX: -1, LeftY: -1, RightX: 0, RightTrigger: .2, X: true, Y: true, A: false, B: false,
+            Down: true, Left: true, Up: false, Right: false, LeftShoulder: true, RightShoulder: false, Start: true, Back: false,
+            RightThumb: true, LeftThumb: false, Guide: true, Touchpad: true, Mic: true, RightFn: true, LeftFn: false, LeftBack: false, RightBack: false });
+
+        var full = new byte[78];
+        full[0] = 0x31; full[1] = 0x01;
+        wired.AsSpan(1, 63).CopyTo(full.AsSpan(2));
+        var pad = new PadState();
+        Assert.True(InputView.Read(full, true, pad));
+        Assert.Equal(expected, pad);
+        full[1] = 0x02; // microphone audio
+        Assert.False(InputView.Read(full, true, pad));
+
+        // Short Bluetooth report: buttons before triggers, a packet counter above PS and touchpad.
+        var small = new byte[78];
+        small[0] = 1; small[1] = 0; small[2] = 255; small[3] = small[4] = 128; small[5] = 0x95; small[6] = 0xA1; small[7] = 0xFF; small[9] = 51;
+        Assert.True(InputView.Read(small, true, pad));
+        Assert.Equal(expected with { Mic = false, RightFn = false }, pad);
+        Assert.False(InputView.Read([], false, pad));
+        Assert.False(InputView.Read(new byte[] { 0x01, 0, 0 }, false, pad));
+    }
+
     [Fact]
     public void OutputCanBeSwitchedOffAndChangedToDualShock4()
     {

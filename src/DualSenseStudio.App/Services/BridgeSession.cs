@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using DualSenseStudio.App.Models;
 using Microsoft.Win32;
 
 namespace DualSenseStudio.App.Services;
@@ -153,6 +154,14 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
     private bool _charging;
     private long _lastActivity = Environment.TickCount64;
     private readonly byte[] _activityRef = new byte[64];
+    private readonly byte[] _seen = new byte[11];
+    private bool _seenAny;
+
+    /// <summary>What the player is pressing now, before the profile's mapping; false until the first report.</summary>
+    public bool CopyInput(PadState pad)
+    {
+        lock (_seen) return _seenAny && InputView.Read(_seen, bluetooth: false, pad);
+    }
 
     private void ReadLoop()
     {
@@ -173,6 +182,7 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
             else if (n > 0 && Ds5Bluetooth.InputToUsb(report.AsSpan(0, n), usb))
             {
                 lastFull = Environment.TickCount64;
+                lock (_seen) { usb.AsSpan(0, _seen.Length).CopyTo(_seen); _seenAny = true; }
                 if (PadActivity.Moved(_activityRef, usb)) { usb.CopyTo(_activityRef, 0); Volatile.Write(ref _lastActivity, lastFull); }
                 var headphones = (usb[Ds5Bluetooth.UsbStatusByte] & Ds5Bluetooth.HeadphonesConnected) != 0;
                 if (headphones != _headphones)

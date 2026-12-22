@@ -344,6 +344,7 @@ public partial class MainWindow : Window
     private void Tick(object? sender, EventArgs e)
     {
         if (_engine == null) return;
+        _engine.PreviewWanted = WindowState != WindowState.Minimized && IsVisible;
         var frame = _engine.Frame;
         _pad = frame.Pad;
         if (_calibrationUntil != default) SampleCalibration(frame);

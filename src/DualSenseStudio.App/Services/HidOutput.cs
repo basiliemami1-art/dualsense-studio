@@ -90,7 +90,7 @@ internal sealed class HidOutput : IDisposable
 }
 
 /// <summary>Raw input reports and feature reports of a Bluetooth DualSense, on handles of its own.</summary>
-internal sealed class HidInput : IDisposable
+internal sealed class HidInput : IPadReports
 {
     private readonly SafeFileHandle _read, _feature;
     private int _disposed;
@@ -99,6 +99,7 @@ internal sealed class HidInput : IDisposable
     private readonly int _inputLength, _featureLength;
 
     public string Path { get; }
+    public bool Bluetooth { get; private init; }
 
     private HidInput(string path, SafeFileHandle read, SafeFileHandle feature, int inputLength, int featureLength)
     {
@@ -118,7 +119,28 @@ internal sealed class HidInput : IDisposable
             return null;
         }
         error = "";
-        return new HidInput(path, read, feature, caps.InputReportByteLength, caps.FeatureReportByteLength);
+        return new HidInput(path, read, feature, caps.InputReportByteLength, caps.FeatureReportByteLength) { Bluetooth = true };
+    }
+
+    /// <summary>
+    /// The first DualSense or Edge, wired before Bluetooth, on a handle that can only read. It keeps two reports
+    /// instead of Windows' 32, so a slow reader sees the latest state. Null when there is none to open.
+    /// </summary>
+    public static HidInput? OpenToWatch(string skip)
+    {
+        foreach (var (path, bluetooth) in HidNative.DualSenses().OrderBy(p => p.Bluetooth))
+        {
+            if (path.Equals(skip, StringComparison.OrdinalIgnoreCase)) continue;
+            var read = HidNative.Open(path, HidNative.GenericRead, overlapped: true);
+            var query = HidNative.Open(path, 0, overlapped: false);
+            if (!read.IsInvalid && !query.IsInvalid && HidNative.Caps(query, out var caps))
+            {
+                HidNative.HidD_SetNumInputBuffers(read, 2);
+                return new HidInput(path, read, query, caps.InputReportByteLength, caps.FeatureReportByteLength) { Bluetooth = bluetooth };
+            }
+            read.Dispose(); query.Dispose();
+        }
+        return null;
     }
 
     /// <summary>Waits for the next input report; 0 on timeout, -1 when the device is gone.</summary>
@@ -194,6 +216,22 @@ internal static class HidNative
         return found;
     }
 
+    /// <summary>Every DualSense and Edge gamepad interface, real or virtual, and whether it is the Bluetooth one.</summary>
+    public static List<(string Path, bool Bluetooth)> DualSenses()
+    {
+        var found = new List<(string, bool)>();
+        foreach (var path in Candidates(null))
+        {
+            using var handle = Open(path, 0, overlapped: false);
+            if (handle.IsInvalid) continue;
+            var attributes = new HiddAttributes { Size = Marshal.SizeOf<HiddAttributes>() };
+            if (HidD_GetAttributes(handle, ref attributes) && attributes.VendorId == 0x054C && attributes.ProductId is (0x0CE6 or 0x0DF2)
+                && Caps(handle, out var caps) && caps.OutputReportByteLength > 0)
+                found.Add((path, caps.OutputReportByteLength >= HidOutput.BluetoothReportLength));
+        }
+        return found;
+    }
+
     private static IEnumerable<string> Candidates(string? preferred)
     {
         if (!string.IsNullOrEmpty(preferred) && preferred.StartsWith(@"\\?\", StringComparison.Ordinal)) yield return preferred;
@@ -245,6 +283,7 @@ internal static class HidNative
     [DllImport("hid.dll")] [return: MarshalAs(UnmanagedType.U1)] private static extern bool HidD_GetPreparsedData(SafeFileHandle device, out nint data);
     [DllImport("hid.dll")] [return: MarshalAs(UnmanagedType.U1)] private static extern bool HidD_FreePreparsedData(nint data);
     [DllImport("hid.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool HidD_GetFeature(SafeFileHandle device, [In, Out] byte[] buffer, int length);
+    [DllImport("hid.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool HidD_SetNumInputBuffers(SafeFileHandle device, uint count);
     [DllImport("hid.dll")] private static extern int HidP_GetCaps(nint data, out HidpCaps caps);
     [DllImport("cfgmgr32.dll", EntryPoint = "CM_Get_Device_Interface_List_SizeW", CharSet = CharSet.Unicode)]
     private static extern int CM_Get_Device_Interface_List_Size(out int length, ref Guid interfaceClass, string? deviceId, uint flags);

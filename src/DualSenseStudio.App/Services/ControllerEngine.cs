@@ -53,6 +53,10 @@ public sealed partial class ControllerEngine : IDisposable
     private readonly DualSenseBridge _bridge = new();
     private readonly GyroAim _gyroAim = new();
     private readonly EdgeButtons _edge = new();
+    private readonly NativePadView _view;
+    private volatile bool _previewWanted;
+    /// <summary>Whether someone can see the live preview. Only then is the pad watched in native mode.</summary>
+    public bool PreviewWanted { set => _previewWanted = value; }
     private readonly ConcurrentQueue<int> _profileRequests = new();
     private readonly float[] _gyro = new float[3], _accel = new float[3];
     private GyroState _gyroState;
@@ -138,9 +142,10 @@ public sealed partial class ControllerEngine : IDisposable
 
     public ControllerEngine(AppSettings settings) : this(settings, new VirtualPadService(), new GameLibrary(background: true)) { }
 
-    /// <summary>Tests pass a virtual pad that needs no driver, and a library that is not the user's.</summary>
-    internal ControllerEngine(AppSettings settings, IVirtualPad output, GameLibrary library)
+    /// <summary>Tests pass a virtual pad that needs no driver, a library that is not the user's, and a pad to watch.</summary>
+    internal ControllerEngine(AppSettings settings, IVirtualPad output, GameLibrary library, Func<IPadReports?>? watch = null)
     {
+        _view = new(watch ?? (() => HidInput.OpenToWatch(DualSenseBridge.VirtualPath)));
         _requested = settings;
         _virtual = output;
         _library = library;
@@ -396,6 +401,20 @@ public sealed partial class ControllerEngine : IDisposable
         if (!_sdl.SetAdaptiveTriggers(settings.AdaptiveTriggerMode, left, right)) _messages.Enqueue($"تنظیم مقاومت تریگر ارسال نشد: {_sdl.LastError}");
     }
 
+    // Native mode, for the screen only: the bridge already reads a Bluetooth pad; any other is watched
+    // read-only. Nothing seen here reaches the virtual pad, the profiles or the controller.
+    private void UpdateNativePreview(bool watching, PadState seen, PadState shown)
+    {
+        seen.Reset(); shown.Reset();
+        var carried = _bridge.Status.State is BridgeState.Starting or BridgeState.Running;
+        _view.Watch(watching && !carried);
+        if (!watching || !(carried ? _bridge.CopyInput(seen) : _view.CopyTo(seen))) return;
+        shown.CopyFrom(seen);
+        // Resting sticks flicker by a step or two; without this the picture would be redrawn for nothing.
+        static double Calm(double v) => Math.Abs(v) < .04 ? 0 : v;
+        shown.LeftX = Calm(seen.LeftX); shown.LeftY = Calm(seen.LeftY); shown.RightX = Calm(seen.RightX); shown.RightY = Calm(seen.RightY);
+    }
+
     // The audio lane follows the selected controller: Bluetooth through its HID interface, USB through
     // its four-channel audio endpoint. Native mode hands everything, audio included, to the game.
     private void UpdateAudioTarget(AppSettings settings, bool connected)
@@ -468,7 +487,7 @@ public sealed partial class ControllerEngine : IDisposable
             // A microphone this app muted must not stay muted after it closes.
             if (_windowsMicMutedByUs) HapticAudio.SetDefaultMicrophoneMute(false);
             if (_micMuted && _sdl.IsConnected) _sdl.SetMuteLight(false);
-            _virtual.Dispose(); StopFeedback(); _audio.Dispose(); _bridge.Dispose(); _sdl.Dispose(); _haptics.Dispose();
+            _virtual.Dispose(); StopFeedback(); _audio.Dispose(); _bridge.Dispose(); _view.Dispose(); _sdl.Dispose(); _haptics.Dispose();
             _dsu?.Dispose();
             InputClock.Restore(mmcss);
             _tracker.Dispose();
@@ -501,7 +520,7 @@ public sealed partial class ControllerEngine : IDisposable
         var previousHz = 0;
         var previousLoop = Stopwatch.GetTimestamp();
         // Reused every cycle; the UI gets its own copies when a frame is published, never these objects.
-        PadState raw = new(), pad = new();
+        PadState raw = new(), pad = new(), seen = new(), shown = new();
         {
             while (!_stop)
             {
@@ -592,6 +611,8 @@ public sealed partial class ControllerEngine : IDisposable
                 _rumble.Tick(now, settings, connected, hd ? _hdRumble : _sdlRumble, hd ? _hdTimed : null);
                 if (connected && settings.AdaptiveTriggerMode == 5 && !settings.NativeHapticsPassthrough) UpdateTriggerRumble(settings, now);
                 else _triggerVibe = (0, 0);
+                var watching = settings.NativeHapticsPassthrough && _previewWanted;
+                UpdateNativePreview(watching, seen, shown);
                 loops++;
                 var cost = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
                 processingTotal += cost;
@@ -627,14 +648,15 @@ public sealed partial class ControllerEngine : IDisposable
                     System.Numerics.Vector3? accel = _hasMotion && _hasAccel ? new(_accel[0], _accel[1], _accel[2]) : null;
                     var haptics = _haptics.Current;
                     var audio = _audio.Status;
-                    var output = last.Pad == pad ? last.Pad : pad with { };
-                    var input = last.Raw == raw ? last.Raw : raw with { };
+                    var (padNow, rawNow) = settings.NativeHapticsPassthrough ? (shown, seen) : (pad, raw);
+                    var output = last.Pad == padNow ? last.Pad : padNow with { };
+                    var input = last.Raw == rawNow ? last.Raw : rawNow with { };
                     if (!ReferenceEquals(output,last.Pad) || !ReferenceEquals(input,last.Raw) ||
                         !ReferenceEquals(status,last.Status) || !ReferenceEquals(haptics,last.Haptics) ||
                         !ReferenceEquals(audio,last.Audio) || _gyroState != last.Gyro || accel != last.Acceleration || peaks != last.BridgePeaks)
                         Volatile.Write(ref _frame, new(output, input, status, haptics, audio, _gyroState, accel, peaks));
                 }
-                var hz = connected || keyboard ? Math.Clamp(settings.PollingHz, 60, 500) : settings.NativeHapticsPassthrough ? 10 : 30;
+                var hz = connected || keyboard ? Math.Clamp(settings.PollingHz, 60, 500) : watching ? 60 : settings.NativeHapticsPassthrough ? 10 : 30;
                 var ticksPerFrame = Stopwatch.Frequency / (double)hz;
                 if (previousHz != hz) { deadline = started; previousHz = hz; }
                 deadline += ticksPerFrame;

@@ -26,7 +26,7 @@ body:
     id: version
     attributes:
       label: DualSense Studio version
-      placeholder: "e.g. 2.2.0 (shown on the Status tab)"
+      placeholder: "e.g. 2.2.1 (shown on the Status tab)"
     validations:
       required: true
   - type: dropdown

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using DualSenseStudio.App.Models;
 using Microsoft.Win32;
 
 namespace DualSenseStudio.App.Services;
@@ -202,6 +203,8 @@ public sealed class DualSenseBridge : IDisposable
     private static string _virtualPath = "";
 
     public BridgeStatus Status => Volatile.Read(ref _status);
+    /// <summary>The real pad's current input while the bridge carries it to a game.</summary>
+    public bool CopyInput(PadState pad) => Volatile.Read(ref _session)?.CopyInput(pad) == true;
     public bool TryReadMessage(out string? message) => _messages.TryDequeue(out message);
     /// <summary>
     /// HID path of the virtual pad this bridge last plugged in. GenericPad itself must never open it as
