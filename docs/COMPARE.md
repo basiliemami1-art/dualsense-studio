@@ -5,7 +5,7 @@ Reviewed 20 December 2026. The links below describe different approaches. Featur
 - **DualSense Studio** offers per-channel tuning, shareable JSON patches, a Bluetooth bridge and DSU motion. [Setup and dependencies](https://basiliemami1-art.github.io/dualsense-studio/#setup).
 - **Steam Input** supports configurable input layouts and gamepad emulation through Steam. [Valve's gamepad emulation guide](https://partner.steamgames.com/doc/features/steam_controller/steam_input_gamepad_emulation_bestpractices).
 - **DSX** offers a virtual DualSense and Bluetooth audio/haptics through its [DSX+ DLC](https://store.steampowered.com/app/2345650/).
-- **DS4Windows** is a controller mapping project with different distributions and forks. Check the specific release and supported outputs in the [original project](https://github.com/Ryochan7/DS4Windows).
+- **DS4Windows** is a controller mapping project with several forks. The original repository is gone; [the Jays2Kings version](https://github.com/Jays2Kings/DS4Windows) is archived and no longer updated, so check who maintains a build before you install it.
 
 <div dir="rtl">
 
