@@ -17,7 +17,7 @@
     <Button x:Name="ResumeButton" Grid.Column="1" Click="Resume_Click" Visibility="Collapsed" Content="ادامهٔ افکت‌ها" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="9,5" FontSize="11"/>
     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" FlowDirection="LeftToRight">
      <Button Style="{StaticResource WinChromeButton}" Click="Compact_Click" ToolTip="نمای جمع‌وجور" AutomationProperties.Name="نمای جمع‌وجور">
-      <TextBlock Text="&#xE8A7;" FontFamily="Segoe MDL2 Assets" FontSize="13"/>
+      <TextBlock Text="&#xE73F;" FontFamily="Segoe MDL2 Assets" FontSize="13"/>
      </Button>
      <Button Style="{StaticResource WinChromeButton}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="Minimize_Click" ToolTip="کوچک‌کردن پنجره"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE921;" FontFamily="Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Center"/><TextBlock Visibility="Collapsed" Text="کمینه" FontSize="11" Margin="7,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
      <Button x:Name="MaximizeButton" Style="{StaticResource WinChromeButton}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="Maximize_Click" ToolTip="بزرگ‌کردن"><StackPanel Orientation="Horizontal"><TextBlock x:Name="MaximizeGlyph" Text="&#xE922;" FontFamily="Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Center"/><TextBlock x:Name="MaximizeLabel" Visibility="Collapsed" Text="بیشینه" FontSize="11" Margin="7,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
@@ -37,7 +37,7 @@
       <Button ToolTip="پنجرهٔ شناور" AutomationProperties.Name="پنجرهٔ شناور" Click="Overlay_Click" Style="{StaticResource WinChromeButton}"><TextBlock Text="&#xE8A7;" FontFamily="Segoe MDL2 Assets" FontSize="13"/></Button>
      </StackPanel>
      <StackPanel>
-      <TextBlock x:Name="PageHeading" FontSize="24" FontWeight="SemiBold" Text="کنترل"/>
+      <TextBlock x:Name="PageHeading" FontSize="27" FontWeight="Bold" Text="کنترل"/>
       <TextBlock x:Name="ProductVersion" Text="DualSense Studio" FlowDirection="LeftToRight" Foreground="{DynamicResource P_8EA7CE}" FontSize="12" HorizontalAlignment="Left"/>
      </StackPanel>
     </DockPanel>
@@ -53,10 +53,10 @@
      <ColumnDefinition x:Name="PreviewColumn" Width="1.24*"/>
      <ColumnDefinition x:Name="SettingsColumn" Width="*" MinWidth="400"/>
     </Grid.ColumnDefinitions>
-    <Border x:Name="Rail" Padding="7" Margin="0,0,14,0" Background="{DynamicResource P_10192B}" BorderBrush="{DynamicResource P_233451}" BorderThickness="1" CornerRadius="18">
+    <Border x:Name="Rail" Padding="7" Margin="0,0,14,0" Background="{DynamicResource PanelSurface}" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="1" CornerRadius="20">
      <DockPanel>
       <Button DockPanel.Dock="Top" ToolTip="جمع و باز کردن منو" AutomationProperties.Name="جمع و باز کردن منو"
-              Background="Transparent" Foreground="{DynamicResource P_ADC5E7}" Click="Rail_Click" Padding="0,10" Margin="0,0,0,6">
+              Style="{StaticResource WinChromeButton}" Click="Rail_Click" Padding="0,9" Margin="0,0,0,8">
        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE700;" FontSize="16"/>
       </Button>
       <ListBox x:Name="Navigation" MinWidth="0" Background="Transparent" BorderThickness="0" Padding="0" ItemContainerStyle="{StaticResource StudioPage}"
@@ -72,16 +72,17 @@
        <ListBoxItem Content="اتصال بومی" Tag="&#xE702;"/>
        <ListBoxItem Content="بازی‌ها" Tag="&#xE71D;"/>
        <ListBoxItem Content="ابزارها" Tag="&#xE713;"/>
-       <ListBoxItem Content="وضعیت" Tag="&#xE9D9;"/>
+       <ListBoxItem Content="وضعیت" Tag="&#xE946;"/>
       </ListBox>
      </DockPanel>
     </Border>
-    <Border x:Name="Hero" Grid.Column="1" Margin="0,0,14,0" Background="{DynamicResource PreviewSurface}" BorderBrush="{DynamicResource P_2A4268}" BorderThickness="1" CornerRadius="18" Padding="16">
+    <Border x:Name="Hero" Grid.Column="1" Margin="0,0,14,0" Background="{DynamicResource PreviewSurface}" BorderBrush="{DynamicResource P_2A4268}" BorderThickness="1" CornerRadius="20" Padding="16">
      <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <controls:StageBackdrop x:Name="Stage" Grid.RowSpan="3" Margin="-16" Around="{Binding ElementName=StageArea}" FlowDirection="LeftToRight" IsHitTestVisible="False"/>
       <Grid Margin="0,0,0,6"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
        <DockPanel><Border x:Name="CoverHost" MaxHeight="36" MaxWidth="46" DockPanel.Dock="Left"/>
         <TextBlock Text="پیش‌نمایش دسته" TextTrimming="CharacterEllipsis" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/></DockPanel>
-       <StackPanel Grid.Column="1" Orientation="Horizontal"><Border Background="{DynamicResource P_1A2A3F}" CornerRadius="10" Padding="3" Margin="0,0,6,0" VerticalAlignment="Center"><StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" AutomationProperties.Name="نوع پیش‌نمایش"><RadioButton x:Name="Mode2D" Content="2D" GroupName="PreviewMode" Style="{StaticResource SegmentButton}" Checked="PreviewMode_Checked" ToolTip="عکس دسته" AutomationProperties.Name="پیش‌نمایش 2D"/><RadioButton x:Name="Mode3D" Content="3D" GroupName="PreviewMode" Style="{StaticResource SegmentButton}" Checked="PreviewMode_Checked" ToolTip="مدل سه‌بعدی قابل چرخش" AutomationProperties.Name="پیش‌نمایش 3D"/></StackPanel></Border><Button Content="نمای بزرگ" Background="{DynamicResource P_203A50}" Foreground="{DynamicResource P_A6EBFF}" Padding="10,7" FontSize="12" Margin="0,0,6,0" Click="ExpandPreview_Click"/><Button Content="تست نمایش" Background="{DynamicResource P_1A2A3F}" Foreground="{DynamicResource P_D5DFEF}" Padding="10,7" FontSize="12" Click="PreviewTest_Click" ToolTip="فقط تصویر را آزمایش می‌کند؛ ورودی به بازی ارسال نمی‌شود"/></StackPanel>
+       <StackPanel Grid.Column="1" Orientation="Horizontal"><Border Background="{DynamicResource P_1A2A3F}" CornerRadius="10" Padding="3" Margin="0,0,6,0" VerticalAlignment="Center"><StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" AutomationProperties.Name="نوع پیش‌نمایش"><RadioButton x:Name="Mode2D" Content="2D" GroupName="PreviewMode" Style="{StaticResource SegmentButton}" Checked="PreviewMode_Checked" ToolTip="عکس دسته" AutomationProperties.Name="پیش‌نمایش 2D"/><RadioButton x:Name="Mode3D" Content="3D" GroupName="PreviewMode" Style="{StaticResource SegmentButton}" Checked="PreviewMode_Checked" ToolTip="مدل سه‌بعدی قابل چرخش" AutomationProperties.Name="پیش‌نمایش 3D"/></StackPanel></Border><Button Style="{StaticResource SoftButton}" Content="نمای بزرگ" Padding="10,7" FontSize="12" Margin="0,0,6,0" Click="ExpandPreview_Click"/><Button Style="{StaticResource SoftButton}" Content="تست نمایش" Padding="10,7" FontSize="12" Click="PreviewTest_Click" ToolTip="فقط تصویر را آزمایش می‌کند؛ ورودی به بازی ارسال نمی‌شود"/></StackPanel>
        <TextBlock Grid.Row="1" x:Name="Dashboard" MaxHeight="22" Text="DualSense" FlowDirection="LeftToRight" TextTrimming="CharacterEllipsis" Style="{StaticResource Caption}" Margin="0,8,12,0" TextWrapping="Wrap"/>
        <TextBlock Grid.Row="1" Grid.Column="1" x:Name="PollingBadge" Text="120 Hz هدف" Foreground="{DynamicResource AccentBrush}" FontSize="12" Margin="0,8,0,0" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
       </Grid>
@@ -91,6 +92,7 @@
         <Border Background="{DynamicResource P_142337}" BorderBrush="{DynamicResource P_284354}" BorderThickness="1" CornerRadius="10" Padding="11,6"><StackPanel><TextBlock x:Name="LtText" Text="L2  0%" FontSize="12" Foreground="{DynamicResource P_69F1DB}" FontWeight="SemiBold"/><ProgressBar x:Name="LtProgress" Maximum="100" Height="4" Margin="0,5,0,0" Background="{DynamicResource P_23364A}" Foreground="{DynamicResource P_31E6D2}" BorderThickness="0"/></StackPanel></Border>
         <Border Grid.Column="2" Background="{DynamicResource P_1C2037}" BorderBrush="{DynamicResource P_3B3555}" BorderThickness="1" CornerRadius="10" Padding="11,6"><StackPanel><TextBlock x:Name="RtText" Text="R2  0%" FontSize="12" Foreground="{DynamicResource P_C3B2FF}" FontWeight="SemiBold"/><ProgressBar x:Name="RtProgress" Maximum="100" Height="4" Margin="0,5,0,0" Background="{DynamicResource P_2C2948}" Foreground="{DynamicResource P_A991FF}" BorderThickness="0"/></StackPanel></Border>
        </Grid>
+       <Border x:Name="StageArea" Grid.Row="1" IsHitTestVisible="False"/>
        <controls:TiltView x:Name="Model" Visibility="Collapsed" Grid.Row="1" FlowDirection="LeftToRight" ToolTip="چرخش با کشیدن یا کلیدهای جهت، زوم با چرخ ماوس، نمای پشت با End و بازنشانی با Home یا دوبار کلیک"/>
        <Viewbox x:Name="Photo" Grid.Row="1" Stretch="Uniform" Margin="0,3,0,3">
         <Grid>
@@ -138,7 +140,7 @@
        </Grid><TextBlock x:Name="DeviceHint" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"/>
        <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
         <Button x:Name="ReconnectButton" Content="اتصال مجدد" Margin="0,0,4,0" Padding="8" FontSize="12" Click="Reconnect_Click"/>
-        <Button x:Name="VirtualToggleButton" Background="{DynamicResource P_29394F}" Foreground="{DynamicResource P_E6EDF8}" Grid.Column="1" Content="قطع مجازی" Margin="4,0,0,0" Padding="8" FontSize="12" Click="VirtualToggle_Click"/>
+        <Button Style="{StaticResource SoftButton}" x:Name="VirtualToggleButton" Grid.Column="1" Content="قطع مجازی" Margin="4,0,0,0" Padding="8" FontSize="12" Click="VirtualToggle_Click"/>
        </Grid>
        <ToggleButton Style="{StaticResource PillToggle}" x:Name="MultiToggle" Content="بازیکن دوم با لرزش استاندارد" Checked="OptionsToggle_Changed" Unchecked="OptionsToggle_Changed"/>
        <TextBlock x:Name="SecondaryStatus" Foreground="{DynamicResource P_31E6D2}"/>
@@ -168,7 +170,7 @@
        </StackPanel></Expander>
        </StackPanel>
        <Expander Header="باتری و خاموشی"><StackPanel Margin="4,6">
-       <Button x:Name="PowerOffButton" Content="خاموش کردن دسته (بلوتوث)" Margin="0,8,0,0" Padding="8" FontSize="12" Click="PowerOff_Click" ToolTip="مثل نگه‌داشتن دکمهٔ PS؛ برای روشن کردن دوباره دکمهٔ PS را بزنید"/>
+       <Button Style="{StaticResource SoftButton}" x:Name="PowerOffButton" Content="خاموش کردن دسته (بلوتوث)" Margin="0,8,0,0" Padding="8" FontSize="12" Click="PowerOff_Click" ToolTip="مثل نگه‌داشتن دکمهٔ PS؛ برای روشن کردن دوباره دکمهٔ PS را بزنید"/>
        <TextBlock Text="خاموشی خودکار در بی‌استفادگی" FontSize="12" Foreground="{DynamicResource P_CBD3E1}" Margin="0,10,0,2"/>
        <ComboBox x:Name="IdleOffBox" SelectionChanged="SettingSelection_Changed" AutomationProperties.Name="خاموشی خودکار در بی‌استفادگی"><ComboBoxItem Content="هرگز"/><ComboBoxItem Content="پس از ۱۰ دقیقه"/><ComboBoxItem Content="پس از ۱۵ دقیقه"/><ComboBoxItem Content="پس از ۳۰ دقیقه"/><ComboBoxItem Content="پس از ۶۰ دقیقه"/></ComboBox>
        <ToggleButton x:Name="LowBatteryToggle" Style="{StaticResource PillToggle}" Content="هشدار باتری کم (۲۰٪ و کمتر)" Margin="0,10,0,0" Checked="OptionsToggle_Changed" Unchecked="OptionsToggle_Changed"/>
@@ -187,7 +189,7 @@
          <controls:ResponsePlot x:Name="CurveGraph" Height="106"/>
          <TextBlock x:Name="CurveLabel" HorizontalAlignment="Center" Foreground="{DynamicResource P_31E6D2}"/>
          <Slider x:Name="PowerSlider" Minimum="40" Maximum="300" Value="100" ValueChanged="Curve_Changed"/>
-         <Button Content="منحنی پیش‌فرض" Padding="8" Click="CurveDefault_Click"/>
+         <Button Style="{StaticResource SoftButton}" Content="منحنی پیش‌فرض" Padding="8" Click="CurveDefault_Click"/>
         </StackPanel>
        </Expander>
        <StackPanel x:Name="AccuracyControls" Margin="0,10,0,0"><TextBlock Text="دقت آنالوگ" Style="{StaticResource SectionTitle}"/>
@@ -215,7 +217,7 @@
        <TextBlock Text="ددزون دایره‌ای جهت حرکت را حفظ می‌کند. برای اندازه‌گیری حرکت ناخواسته، استیک‌ها را رها کنید." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0"/>
        <Grid Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
         <Button x:Name="CalibrateButton" Content="اندازه‌گیری ددزون" Padding="8" Margin="0,0,4,0" Click="Calibrate_Click"/>
-        <Button Grid.Column="1" Content="بازنشانی دقت" Background="{DynamicResource P_29394F}" Foreground="{DynamicResource P_E6EDF8}" Padding="8" Margin="4,0,0,0" Click="ResetAccuracy_Click"/>
+        <Button Style="{StaticResource SoftButton}" Grid.Column="1" Content="بازنشانی دقت" Padding="8" Margin="4,0,0,0" Click="ResetAccuracy_Click"/>
        </Grid>
        </StackPanel>
 
@@ -286,7 +288,7 @@
         <TextBlock Text="در حالت غنی، هر ضربهٔ ناگهانی با یک «تق» کوتاه شروع می‌شود و لرزش قوی‌تر بم‌تر و پرتر حس می‌شود؛ انفجار، موتور و ضربه از هم جدا می‌شوند." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
         <TextBlock Text="تنظیم فرکانس با دستهٔ خودتان" FontSize="12" Margin="0,12,0,3"/>
         <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-         <Button x:Name="SweepButton" Content="جاروب فرکانس (۳۰ تا ۴۰۰ هرتز)" Padding="6" FontSize="12" Click="Sweep_Click"/>
+         <Button Style="{StaticResource SoftButton}" x:Name="SweepButton" Content="جاروب فرکانس (۳۰ تا ۴۰۰ هرتز)" Padding="6" FontSize="12" Click="Sweep_Click"/>
          <TextBlock x:Name="SweepText" Grid.Column="1" Text="—" MinWidth="70" Margin="10,0,0,0" VerticalAlignment="Center" FlowDirection="LeftToRight" Foreground="{DynamicResource AccentBrush}" FontWeight="Bold"/>
         </Grid>
         <Grid Margin="0,6,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -307,8 +309,8 @@
        <Slider x:Name="RumbleSlider" Minimum="0" Maximum="100" Value="65" ValueChanged="RumbleSlider_ValueChanged"/>
        <ToggleButton x:Name="MuteRumbleToggle" Style="{StaticResource PillToggle}" Content="توقف لرزش بازی و آزمایش" Margin="0,8,0,0" Checked="OptionsToggle_Changed" Unchecked="OptionsToggle_Changed"/>
        <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-        <Button Content="بم / چپ" Margin="0,0,3,0" Padding="6" FontSize="12" Click="RumbleLeft_Click"/>
-        <Button Grid.Column="1" Content="ریز / راست" Margin="3,0,3,0" Padding="6" FontSize="12" Click="RumbleRight_Click"/>
+        <Button Style="{StaticResource SoftButton}" Content="بم / چپ" Margin="0,0,3,0" Padding="6" FontSize="12" Click="RumbleLeft_Click"/>
+        <Button Style="{StaticResource SoftButton}" Grid.Column="1" Content="ریز / راست" Margin="3,0,3,0" Padding="6" FontSize="12" Click="RumbleRight_Click"/>
         <Button x:Name="RumbleTestButton" Grid.Column="2" Content="هردو" Margin="3,0,0,0" Padding="6" FontSize="12" Click="TestRumble_Click"/>
        </Grid>
        <Expander Header="تنظیم موتورهای لرزش"><StackPanel Margin="4,6">
@@ -345,12 +347,12 @@
         <ComboBoxItem Content="سفارشی"/>
        </ComboBox>
        <ToggleButton x:Name="PatchOn" Style="{StaticResource PillToggle}" Content="اعمال روی لرزش بازی (سازگاری و پل بلوتوث)" ToolTip="حالت استودیو جایگزین بافت معمولی لرزش HD می‌شود." Checked="OptionsToggle_Changed" Unchecked="OptionsToggle_Changed"/>
-       <UniformGrid Rows="1" Margin="0,6,0,0"><Button Content="تست الگو" Click="StudioPlay_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/><Button Content="ذخیره A" Click="StoreA_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/><Button x:Name="SwapButton" IsEnabled="False" Content="مقایسه A/B" Click="SwapA_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/></UniformGrid>
+       <UniformGrid Rows="1" Margin="0,6,0,0"><Button Content="تست الگو" Click="StudioPlay_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/><Button Style="{StaticResource SoftButton}" Content="ذخیره A" Click="StoreA_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/><Button Style="{StaticResource SoftButton}" x:Name="SwapButton" IsEnabled="False" Content="مقایسه A/B" Click="SwapA_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/></UniformGrid>
        <UniformGrid Columns="2">
-        <Button x:Name="ImportPatch" Content="ورود الگو" Click="ImportPatch_Click" Margin="2" Padding="5,8" FontSize="12"/>
-        <Button x:Name="ExportPatch" Content="خروجی الگو" Click="ExportPatch_Click" Margin="2" Padding="5,8" FontSize="12"/>
+        <Button Style="{StaticResource SoftButton}" x:Name="ImportPatch" Content="ورود الگو" Click="ImportPatch_Click" Margin="2" Padding="5,8" FontSize="12"/>
+        <Button Style="{StaticResource SoftButton}" x:Name="ExportPatch" Content="خروجی الگو" Click="ExportPatch_Click" Margin="2" Padding="5,8" FontSize="12"/>
        </UniformGrid>
-       <UniformGrid Rows="1"><Button x:Name="RecordButton" Content="ضبط ۶ ثانیه" Click="Record_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/><Button x:Name="ReplayButton" IsEnabled="False" Content="پخش ضبط" Click="Replay_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/></UniformGrid>
+       <UniformGrid Rows="1"><Button x:Name="RecordButton" Content="ضبط ۶ ثانیه" Click="Record_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/><Button Style="{StaticResource SoftButton}" x:Name="ReplayButton" IsEnabled="False" Content="پخش ضبط" Click="Replay_Click" Tag="" Margin="2" Padding="5,8" FontSize="12"/></UniformGrid>
        <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6" Text="در پروفایل فعال ذخیره می‌شود. روی لرزش سادهٔ بازی در حالت سازگاری و پل بلوتوث اعمال می‌شود؛ تست و ضبط به مسیر HD در حالت سازگاری نیاز دارند."/>
        <controls:ScopePlot x:Name="Envelope" Height="58" FlowDirection="LeftToRight"/>
        <Expander Header="کانال‌ها و بافت" IsExpanded="True"><StackPanel Margin="6,8">
@@ -391,7 +393,7 @@
        </StackPanel></Expander>
        <Expander Header="کالیبراسیون هر دسته"><StackPanel>
         <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,7" Text="فرکانس‌های مناسب را با تست جداگانه انتخاب کنید. شناسهٔ پایدار دسته برای ذخیره لازم است."/>
-        <UniformGrid Columns="2"><Button Content="تست چپ" Click="StudioPlay_Click" Tag="L" Margin="2" Padding="5,8" FontSize="12"/><Button Content="تست راست" Click="StudioPlay_Click" Tag="R" Margin="2" Padding="5,8" FontSize="12"/><Button Content="ثبت تنظیم" Click="Tuning_Click" Tag="save" Margin="2" Padding="5,8" FontSize="12"/><Button Content="بازیابی تنظیم" Click="Tuning_Click" Tag="load" Margin="2" Padding="5,8" FontSize="12"/></UniformGrid>
+        <UniformGrid Columns="2"><Button Style="{StaticResource SoftButton}" Content="تست چپ" Click="StudioPlay_Click" Tag="L" Margin="2" Padding="5,8" FontSize="12"/><Button Style="{StaticResource SoftButton}" Content="تست راست" Click="StudioPlay_Click" Tag="R" Margin="2" Padding="5,8" FontSize="12"/><Button Style="{StaticResource SoftButton}" Content="ثبت تنظیم" Click="Tuning_Click" Tag="save" Margin="2" Padding="5,8" FontSize="12"/><Button Style="{StaticResource SoftButton}" Content="بازیابی تنظیم" Click="Tuning_Click" Tag="load" Margin="2" Padding="5,8" FontSize="12"/></UniformGrid>
        </StackPanel></Expander>
       </StackPanel></ScrollViewer>
      </TabItem>
@@ -494,12 +496,16 @@
        </StackPanel></Expander>
        <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition Width="155"/></Grid.ColumnDefinitions>
         <TextBox x:Name="GameSearch" TextChanged="FilterGames" Padding="10,8" Background="{DynamicResource P_162840}" Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}" ToolTip="جست‌وجوی بازی" AutomationProperties.Name="جست‌وجوی بازی"/>
+        <TextBlock Text="جست‌وجوی بازی" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource MutedBrush}">
+         <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=GameSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+        </TextBlock>
         <ComboBox x:Name="GameSort" Grid.Column="2" SelectionChanged="FilterGames" SelectedIndex="0">
          <ComboBoxItem Content="آخرین اجرا"/><ComboBoxItem Content="A → Z"/><ComboBoxItem Content="حالت بومی"/><ComboBoxItem Content="حالت سازگاری"/>
         </ComboBox>
        </Grid>
        <StackPanel x:Name="GamesPanel" Margin="0,10,0,0"/>
-       <Button x:Name="GameMore" Content="نمایش بیشتر" Click="MoreGames_Click" Visibility="Collapsed"/>
+       <Button Style="{StaticResource SoftButton}" x:Name="GameMore" Content="نمایش بیشتر" Click="MoreGames_Click" Visibility="Collapsed"/>
        <TextBlock x:Name="GamesEmptyText" Text="هنوز بازی‌ای دیده نشده؛ کافی است بازی را اجرا کنید." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
       </StackPanel></ScrollViewer>
      </TabItem>
@@ -507,10 +513,10 @@
       <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,14,0">
        <TextBlock Text="پروفایل و پشتیبان" Style="{StaticResource SectionTitle}"/>
        <UniformGrid Columns="2" Margin="0,8">
-        <Button Content="صدور پروفایل" Tag="export" Margin="2" Padding="7,8" FontSize="12" Click="Transfer_Click"/>
-        <Button Content="ورود پروفایل" Tag="import" Margin="2" Padding="7,8" FontSize="12" Click="Transfer_Click"/>
-        <Button Content="صدور کتابخانه" Tag="games" Margin="2" Padding="7,8" FontSize="12" Click="Transfer_Click"/>
-        <Button Content="گزارش تشخیصی" Tag="report" Margin="2" Padding="7,8" FontSize="12" Click="Transfer_Click"/>
+        <Button Style="{StaticResource SoftButton}" Content="صدور پروفایل" Tag="export" Margin="2" Padding="7,8" FontSize="12" Click="Transfer_Click"/>
+        <Button Style="{StaticResource SoftButton}" Content="ورود پروفایل" Tag="import" Margin="2" Padding="7,8" FontSize="12" Click="Transfer_Click"/>
+        <Button Style="{StaticResource SoftButton}" Content="صدور کتابخانه" Tag="games" Margin="2" Padding="7,8" FontSize="12" Click="Transfer_Click"/>
+        <Button Style="{StaticResource SoftButton}" Content="گزارش تشخیصی" Tag="report" Margin="2" Padding="7,8" FontSize="12" Click="Transfer_Click"/>
        </UniformGrid>
        <TextBlock Text="شخصی‌سازی" Style="{StaticResource SectionTitle}" Margin="0,12,0,8"/>
        <ComboBox x:Name="ThemeBox" SelectionChanged="Preferences_Changed" AutomationProperties.Name="شخصی‌سازی">
@@ -529,7 +535,7 @@
         <Button Content="تست سلامت" Margin="0,8" Click="Health_Click"/>
         <TextBlock x:Name="HealthText" TextWrapping="Wrap" Foreground="{DynamicResource P_5FE2C8}"/>
        </StackPanel></Expander>
-       <Button Content="راهنمای شروع" Padding="8" Margin="0,12" Click="Welcome_Click"/>
+       <Button Style="{StaticResource SoftButton}" Content="راهنمای شروع" Padding="8" Margin="0,12" Click="Welcome_Click"/>
       </StackPanel></ScrollViewer>
      </TabItem>
      <TabItem Header="وضعیت">
@@ -561,26 +567,26 @@
        <Expander Header="گزارش رویدادها"><StackPanel Margin="4,6">
        <ListBox x:Name="LogList" Height="220" Style="{StaticResource LogList}" FlowDirection="LeftToRight"/>
        <Grid Margin="0,6,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-        <Button Content="تست نمایش" Margin="0,0,3,0" Padding="8" FontSize="12" Click="PreviewTest_Click"/>
-        <Button Content="پاک کردن لاگ" Grid.Column="1" Margin="3,0,0,0" Padding="8" FontSize="12" Background="{DynamicResource P_1A2A3F}" Foreground="{DynamicResource P_B8C4D7}" Click="ClearLog_Click"/>
+        <Button Style="{StaticResource SoftButton}" Content="تست نمایش" Margin="0,0,3,0" Padding="8" FontSize="12" Click="PreviewTest_Click"/>
+        <Button Style="{StaticResource SoftButton}" Content="پاک کردن لاگ" Grid.Column="1" Margin="3,0,0,0" Padding="8" FontSize="12" Click="ClearLog_Click"/>
        </Grid>
        </StackPanel></Expander>
        <TextBlock Text="زبان" Style="{StaticResource SectionTitle}" Margin="0,16,0,0"/>
        <ComboBox x:Name="LanguageBox" Margin="0,6,0,0" SelectionChanged="Language_Changed" AutomationProperties.Name="زبان"><ComboBoxItem Content="خودکار (زبان ویندوز)"/><ComboBoxItem Content="فارسی"/><ComboBoxItem Content="English"/></ComboBox>
        <TextBlock Text="تغییر زبان پس از اجرای دوبارهٔ برنامه کامل اعمال می‌شود." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-       <Button Content="باز کردن پوشهٔ گزارش خطا" Margin="0,8,0,0" Padding="8" FontSize="12" Click="OpenLogs_Click"/>
+       <Button Style="{StaticResource SoftButton}" Content="باز کردن پوشهٔ گزارش خطا" Margin="0,8,0,0" Padding="8" FontSize="12" Click="OpenLogs_Click"/>
        <TextBlock Text="به‌روزرسانی" Style="{StaticResource SectionTitle}" Margin="0,16,0,0"/>
        <TextBlock x:Name="UpdateStatusText" Text="—" FontSize="12" Foreground="{DynamicResource P_B9C8DE}" TextWrapping="Wrap" Margin="0,6,0,0"/>
        <ToggleButton x:Name="CheckUpdatesToggle" Style="{StaticResource PillToggle}" Content="بررسی خودکار هنگام اجرای برنامه" Margin="0,8,0,0" Checked="OptionsToggle_Changed" Unchecked="OptionsToggle_Changed"/>
        <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
         <Button x:Name="CheckUpdateButton" Content="بررسی به‌روزرسانی" Margin="0,0,3,0" Padding="8" FontSize="12" Click="CheckUpdate_Click"/>
-        <Button x:Name="ApplyUpdateButton" Content="نصب و اجرای دوباره" Grid.Column="1" Margin="3,0,0,0" Padding="8" FontSize="12" IsEnabled="False" Click="ApplyUpdate_Click"/>
+        <Button Style="{StaticResource SoftButton}" x:Name="ApplyUpdateButton" Content="نصب و اجرای دوباره" Grid.Column="1" Margin="3,0,0,0" Padding="8" FontSize="12" IsEnabled="False" Click="ApplyUpdate_Click"/>
        </Grid>
       </StackPanel></ScrollViewer>
      </TabItem>
     </TabControl>
    </Grid>
-   <Border Grid.Row="4" Background="{DynamicResource P_B20D1523}" BorderBrush="{DynamicResource P_233149}" BorderThickness="1" CornerRadius="14" Padding="15,10"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions><Ellipse Width="8" Height="8" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"><Ellipse.Effect><DropShadowEffect Color="#53E6B6" BlurRadius="10" Opacity="0.8"/></Ellipse.Effect></Ellipse><TextBlock Grid.Column="1" x:Name="StatusText" Text="آماده — داخل پنجره کلیک کنید و کلیدهای نگاشت‌شده را فشار دهید." Foreground="{DynamicResource P_A9B4C7}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/></Grid></Border>
+   <Border Grid.Row="4" Background="{DynamicResource PanelSurface}" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="1" CornerRadius="14" Padding="15,10"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions><Ellipse Width="8" Height="8" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"><Ellipse.Effect><DropShadowEffect Color="#53E6B6" BlurRadius="10" Opacity="0.8"/></Ellipse.Effect></Ellipse><TextBlock Grid.Column="1" x:Name="StatusText" Text="آماده — داخل پنجره کلیک کنید و کلیدهای نگاشت‌شده را فشار دهید." Foreground="{DynamicResource P_A9B4C7}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/></Grid></Border>
   </Grid>
   <Border Grid.RowSpan="2" x:Name="SearchLayer" Visibility="Collapsed" Background="{DynamicResource P_AC030815}" MouseLeftButtonDown="DismissSearch">
    <Border VerticalAlignment="Top" Margin="0,70,0,0" HorizontalAlignment="Center" Width="410" Padding="16" CornerRadius="16" Background="{DynamicResource P_12213A}">

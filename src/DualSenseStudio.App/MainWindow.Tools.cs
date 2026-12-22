@@ -20,7 +20,6 @@ public partial class MainWindow
     private readonly List<AppSettings> _undo = [], _redo = [];
     private long _lastEdit;
     private bool _restoring;
-    private Brush? _originalShell;
     private Window? _overlay;
     private TextBlock? _overlayLabel;
     private long _nextOverlay;
@@ -28,7 +27,6 @@ public partial class MainWindow
 
     private void InitWorkspace()
     {
-        _originalShell = Shell.Background;
         CurveGraph.Edited += power => PowerSlider.Value = Math.Round(power * 100);
         LeftForce.Edited += (a,b,f) => SetTrigger(L2ResistStartSlider,L2ResistEndSlider,L2ResistForceSlider,a,b,f);
         RightForce.Edited += (a,b,f) => SetTrigger(R2ResistStartSlider,R2ResistEndSlider,R2ResistForceSlider,a,b,f);
@@ -219,10 +217,13 @@ public partial class MainWindow
         Preferences_Changed(sender,e);
     }
 
+    private bool Motion => ReduceToggle.IsChecked != true && SystemParameters.ClientAreaAnimation;
     private (int,int,string) _themeKey = (-1,-1,"");
     private void ApplyTheme()
     {
         var theme = SystemParameters.HighContrast ? 3 : ThemeBox.SelectedIndex;
+        Model.Animate = Tilt.Animate = Motion;
+        if (_largeModel != null) _largeModel.Animate = Motion;
         var led = LightSync.IsChecked == true ? LightbarBox.SelectedIndex : 0;
         if (_themeKey == (theme,led,_accent)) return;
         var hwnd = new WindowInteropHelper(this).Handle;
@@ -230,12 +231,20 @@ public partial class MainWindow
         var paint = led switch {1=>"#2D64FF",2=>"#53E6B6",3=>"#9664FF",_=>_accent};
         if (!System.Text.RegularExpressions.Regex.IsMatch(paint, "^#[a-fA-F0-9]{6}$")) paint = "#387BFF";
         var hue = (Color)ColorConverter.ConvertFromString(paint);
-        Model.SetLight(hue); Tilt.SetLight(hue); _largeModel?.SetLight(hue);
         ApplyPalette(theme == 1);
-        var accent = Color.Multiply(hue, Math.Min(1f,.19f/Math.Max(.001f,.2126f*hue.ScR+.7152f*hue.ScG+.0722f*hue.ScB)));
-        accent.A = 255;
+        Model.SetLight(hue); Tilt.SetLight(hue); _largeModel?.SetLight(hue);
+        Stage.Set(hue, theme != 3);
+        // White text sits on the accent and on the violet it runs into, so both are kept dark enough for it.
+        static Color Deep(Color c)
+        {
+            c = Color.Multiply(c, Math.Min(1f,.19f/Math.Max(.001f,.2126f*c.ScR+.7152f*c.ScG+.0722f*c.ScB)));
+            c.A = 255;
+            return c;
+        }
+        var accent = Deep(hue);
         Resources["StudioAccent"] = new SolidColorBrush(accent);
-        Hero.BorderBrush = new SolidColorBrush(Color.FromArgb(155,hue.R,hue.G,hue.B));
+        Resources["AccentFill"] = new LinearGradientBrush(accent, Deep(Color.FromRgb((byte)((hue.R+2*128)/3),(byte)((hue.G+2*82)/3),(byte)((hue.B+2*255)/3))),35);
+        Hero.BorderBrush = new LinearGradientBrush(Color.FromArgb(210,hue.R,hue.G,hue.B),Color.FromArgb(150,150,115,255),40);
         Brush hero = new LinearGradientBrush(Color.FromRgb(14,24,45), Color.FromRgb(
             (byte)(10+hue.R*.13),(byte)(16+hue.G*.13),(byte)(30+hue.B*.13)),35);
         Hero.Background = Controls.Palette.Light ? Controls.Palette.Map(hero) : hero;
@@ -245,25 +254,26 @@ public partial class MainWindow
         Background = glass ? Brushes.Transparent : Controls.Palette.Ink(8,13,24);
         Shell.Background = theme switch
         {
-            1 => _originalShell is { } shell ? Controls.Palette.Map(shell) : Brushes.AliceBlue,
+            1 => Controls.StageBackdrop.Ambient(hue,true),
             2 or 3 => Brushes.Black,
-            _ => glass ? new SolidColorBrush(Color.FromArgb(135,8,13,24)) : _originalShell
+            _ => glass ? new SolidColorBrush(Color.FromArgb(135,8,13,24)) : Controls.StageBackdrop.Ambient(hue,false)
         };
         PageHeading.Foreground = theme==1 ? Brushes.MidnightBlue : Brushes.White;
         ProductVersion.Foreground = theme==1 ? Brushes.DarkSlateBlue : Frozen(160,188,229);
         if (theme==3)
         {
-            Resources["StudioAccent"]=Brushes.DarkBlue;
-            Hero.Background=Rail.Background=Brushes.Black;
-            Hero.BorderBrush=Rail.BorderBrush=Brushes.White;
+            Resources["StudioAccent"]=Resources["AccentFill"]=Brushes.DarkBlue;
+            Resources["PanelSurface"]=Brushes.Black; Resources["PanelEdge"]=Brushes.White;
+            Hero.Background=Brushes.Black;
+            Hero.BorderBrush=Brushes.White;
         }
-        else { Rail.Background=Controls.Palette.Ink(16,25,43); Rail.BorderBrush=Controls.Palette.Ink(35,52,81); }
+        else { Resources.Remove("PanelSurface"); Resources.Remove("PanelEdge"); }
     }
 
     // Every colour in App.xaml and MainWindow.xaml is a palette resource, so one swap repaints the
     // whole window, including hover and selection states inside templates.
     private static readonly string[] NamedBrushes =
-        ["BackgroundBrush", "PanelBrush", "PanelAltBrush", "TextBrush", "MutedBrush", "AccentBrush", "PurpleBrush", "PreviewSurface"];
+        ["BackgroundBrush", "PanelBrush", "PanelAltBrush", "TextBrush", "MutedBrush", "AccentBrush", "PurpleBrush", "PreviewSurface", "PanelSurface", "PanelEdge"];
     private static Dictionary<string, object>? _darkPalette;
     private bool? _paletteLight;
     private void ApplyPalette(bool light)

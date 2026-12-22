@@ -696,6 +696,10 @@ public static class Program
         XboxGipChecks.Run((ok, name) => Check(ok, name));
         Check(HidHideGuard.InstanceFromPath(@"\\?\HID#{00001124-0000-1000-8000-00805f9b34fb}_VID&0002054c_PID&0df2#8&1b7a2409&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}")
             == @"HID\{00001124-0000-1000-8000-00805f9b34fb}_VID&0002054c_PID&0df2\8&1b7a2409&0&0000", "HidHide instance id is derived from the HID path");
+        var toolWatch = System.Diagnostics.Stopwatch.StartNew();
+        var stuckTool = HidHideGuard.Run("cmd.exe", "/c echo started & ping -n 20 127.0.0.1", elevated: false, timeoutMs: 700);
+        Check(stuckTool == (-1, "") && toolWatch.ElapsedMilliseconds < 6000, "A command-line tool that never finishes is stopped instead of freezing the bridge");
+        Check(HidHideGuard.Run("cmd.exe", "/c echo ready", elevated: false) is (0, var said) && said.Trim() == "ready", "A command-line tool's answer is read in full");
         Check(HidHideGuard.Check(null) is HidHideState.AppNotAllowed or HidHideState.NotInstalled or HidHideState.Unknown, "HidHide state is read without admin rights");
         if (!ci)
         {

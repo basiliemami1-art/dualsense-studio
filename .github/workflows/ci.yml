@@ -16,6 +16,7 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
@@ -32,7 +33,7 @@ jobs:
       - name: Run xUnit regression suite
         shell: pwsh
         run: |
-          dotnet test DualSenseStudio.sln -c Release --no-build --results-directory TestResults --logger "trx;LogFileName=regression.trx" --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings
+          dotnet test DualSenseStudio.sln -c Release --no-build --results-directory TestResults --logger "trx;LogFileName=regression.trx" --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --blame-hang --blame-hang-timeout 3m --blame-hang-dump-type full
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $trx = [xml](Get-Content TestResults/regression.trx -Raw)
           $c = $trx.TestRun.ResultSummary.Counters
@@ -53,6 +54,15 @@ jobs:
               "| $([math]::Round([double]$root.'line-rate' * 100, 1)) % ($($root.'lines-covered') of $($root.'lines-valid')) | $([math]::Round([double]$root.'branch-rate' * 100, 1)) % |"
             ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
           }
+
+      # A run that freezes is stopped after three minutes and leaves a memory dump that shows where.
+      - name: Keep the test results when something went wrong
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: TestResults
+          retention-days: 14
 
       - name: Bilingual WPF interaction and layout checks
         run: ./scripts/test-ui.ps1

@@ -44,6 +44,14 @@ public partial class MainWindow
         Activate();
     }
 
+    /// <summary>The app was started again: show this window wherever it is (tray, taskbar or behind others).</summary>
+    internal void BringForward()
+    {
+        if (!ShowInTaskbar) RestoreFromTray();
+        else if (WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(this);
+        Activate();
+    }
+
     private void ShowTrayMenu()
     {
         var open = new MenuItem { Header = Loc.T("باز کردن DualSense Studio"), FontWeight = FontWeights.SemiBold };

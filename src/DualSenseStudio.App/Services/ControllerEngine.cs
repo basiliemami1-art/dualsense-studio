@@ -45,7 +45,7 @@ public sealed record EngineFrame(PadState Pad, PadState Raw, EngineStatus Status
 public sealed partial class ControllerEngine : IDisposable
 {
     private readonly SdlGamepadService _sdl = new();
-    private readonly VirtualPadService _virtual = new();
+    private readonly IVirtualPad _virtual;
     private readonly RumbleMixer _rumble = new();
     private readonly InputProcessor _processor = new();
     private readonly HapticMonitor _haptics = new();
@@ -75,7 +75,7 @@ public sealed partial class ControllerEngine : IDisposable
     private AppSettings? _lastRequested;
     private AppSettings _effective = new();
     // Per-game mode: the library, the foreground game, and what was decided for it.
-    private readonly GameLibrary _library = new(background: true);
+    private readonly GameLibrary _library;
     private readonly GameTracker _tracker;
     private HashSet<string> _knownGames = HapticMonitor.Games("");
     private GamePolicy.Decision _decision, _lastDecision;
@@ -136,9 +136,14 @@ public sealed partial class ControllerEngine : IDisposable
         _messages.TryDequeue(out message) || _haptics.TryReadMessage(out message) || _audio.TryReadMessage(out message)
         || _bridge.TryReadMessage(out message);
 
-    public ControllerEngine(AppSettings settings)
+    public ControllerEngine(AppSettings settings) : this(settings, new VirtualPadService(), new GameLibrary(background: true)) { }
+
+    /// <summary>Tests pass a virtual pad that needs no driver, and a library that is not the user's.</summary>
+    internal ControllerEngine(AppSettings settings, IVirtualPad output, GameLibrary library)
     {
         _requested = settings;
+        _virtual = output;
+        _library = library;
         _sdlRumble = _sdl.Rumble;
         _hdRumble = (low, high, duration) => { _audio.SetRumble(low, high, duration); return true; };
         _hdTimed = (low, high, duration, at) => _audio.PushRumble(low, high, duration, at);

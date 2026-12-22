@@ -7,7 +7,7 @@ using System.Windows.Media.Media3D;
 namespace DualSenseStudio.App.Controls;
 
 /// <summary>Gravity gives pitch and roll only. A shared mesh keeps the preview lightweight.</summary>
-public sealed class TiltView : Viewport3D
+public sealed partial class TiltView : Viewport3D
 {
     private readonly AxisAngleRotation3D _roll = new(new(0, 0, 1), 0);
     private readonly AxisAngleRotation3D _pitch = new(new(1, 0, 0), 0);
@@ -15,12 +15,15 @@ public sealed class TiltView : Viewport3D
     private readonly AxisAngleRotation3D _yaw = new(new(0,1,0),0);
     private readonly AxisAngleRotation3D _orbit = new(new(1,0,0),0);
     private readonly TranslateTransform3D[] _moving = new TranslateTransform3D[19];
-    private readonly DiffuseMaterial[] _paint = new DiffuseMaterial[19];
-    private readonly Brush[] _rest = new Brush[19];
     private readonly SolidColorBrush _light = new(Colors.DeepSkyBlue);
     public Color LightColor => _light.Color;
-    public void SetLight(Color color) { if (_light.Color != color) _light.Color = color; }
+    public void SetLight(Color color)
+    {
+        if (_light.Color != color) { _light.Color = color; if (Children.Count != 0) PaintSpill(); }
+        InvalidateVisual(); // the theme may have changed with it
+    }
     private System.Windows.Point _last;
+    private long _draggedAt;
     private double _zoom = 1;
     private readonly AxisAngleRotation3D[] _triggers = [new(new(1,0,0),0),new(new(1,0,0),0)];
     private readonly SolidColorBrush _mute = new(Color.FromRgb(66,69,76));
@@ -55,27 +58,28 @@ public sealed class TiltView : Viewport3D
 
     internal void ViewAngle(double yaw, double pitch)
     {
+        Rest();
         _yaw.Angle = yaw;
         _orbit.Angle = pitch;
-        _zoom = 1;
+        _zoom = _toZoom = 1;
         ResizeCamera();
     }
 
     public TiltView()
     {
-        Camera = new OrthographicCamera(new(0, 6, 2.4), new(0, -6, -2.4), new(0, 1, 0), 5.9);
+        Camera = new PerspectiveCamera(Target - 10 * Forward, Forward, Up, FieldOfView) { NearPlaneDistance = 1, FarPlaneDistance = 60 };
         Focusable = true;
         Cursor = Cursors.Hand;
         KeyDown += (_,e) =>
         {
             switch (e.Key)
             {
-                case Key.Home: ViewAngle(0,0); break;
-                case Key.End: ViewAngle(0,140); break;
-                case Key.Left: _yaw.Angle -= 10; break;
-                case Key.Right: _yaw.Angle += 10; break;
-                case Key.Up: _orbit.Angle -= 10; break;
-                case Key.Down: _orbit.Angle += 10; break;
+                case Key.Home: Turn(0,0); break;
+                case Key.End: Turn(0,140); break;
+                case Key.Left: Rest(); _yaw.Angle -= 10; break;
+                case Key.Right: Rest(); _yaw.Angle += 10; break;
+                case Key.Up: Rest(); _orbit.Angle -= 10; break;
+                case Key.Down: Rest(); _orbit.Angle += 10; break;
                 default: return;
             }
             ResizeCamera();
@@ -90,23 +94,34 @@ public sealed class TiltView : Viewport3D
         MouseLeftButtonDown += (_, e) =>
         {
             Focus();
-            if (e.ClickCount == 2) { ViewAngle(0,0); e.Handled=true; return; }
-            _last = e.GetPosition(this); CaptureMouse(); e.Handled = true;
+            if (e.ClickCount == 2) { Turn(0,0); e.Handled=true; return; }
+            Rest(); _spinX = _spinY = 0;
+            _last = e.GetPosition(this); _draggedAt = Environment.TickCount64; CaptureMouse(); e.Handled = true;
         };
         MouseMove += (_, e) =>
         {
             if (!IsMouseCaptured) return;
             var now = e.GetPosition(this);
             _yaw.Angle += (now.X - _last.X)*.6; _orbit.Angle += (now.Y - _last.Y)*.6;
+            // Speed of the hand, smoothed: letting go carries it on.
+            var at = Environment.TickCount64;
+            var seconds = Math.Max(.004, (at - _draggedAt) / 1000d);
+            _spinX += ((now.X - _last.X)*.6/seconds - _spinX)*.35; _spinY += ((now.Y - _last.Y)*.6/seconds - _spinY)*.35;
+            _draggedAt = at;
             _last = now;
             ResizeCamera();
         };
-        MouseLeftButtonUp += (_, _) => ReleaseMouseCapture();
-        MouseWheel += (_, e) => { _zoom = Math.Clamp(_zoom * Math.Pow(1.12, -e.Delta / 120d), .55, 1.8); ResizeCamera(); e.Handled = true; };
+        MouseLeftButtonUp += (_, _) =>
+        {
+            if (!IsMouseCaptured) return;
+            ReleaseMouseCapture();
+            if (Environment.TickCount64 - _draggedAt < 80) Coast(_spinX, _spinY);
+        };
+        MouseWheel += (_, e) => { _zoom = _toZoom = Math.Clamp(_zoom * Math.Pow(1.12, -e.Delta / 120d), .55, 1.8); ResizeCamera(); e.Handled = true; };
         SizeChanged += (_, _) => ResizeCamera();
         model.Transform = rotations;
         _model = model;
-        IsVisibleChanged += (_,_) => { if (IsVisible) Build(); };
+        IsVisibleChanged += (_,_) => { if (IsVisible) { Build(); Enter(); } else Rest(); };
     }
 
     private readonly Model3DGroup _model;
@@ -119,9 +134,11 @@ public sealed class TiltView : Viewport3D
         var cap = Parts.Cap;
         var stick = Parts.Stick;
         static Brush Ink(byte r, byte g, byte b) => new SolidColorBrush(Color.FromRgb(r,g,b));
-        var shell = Ink(239,240,244);
-        var porcelain = Ink(213,216,224);
-        var graphite = Ink(24,26,31);
+        var shell = Ink(206,210,221);
+        Brush whole = Baked.Shell;
+        if (_spill.ImageSource == null) PaintSpill();
+        var porcelain = Ink(200,204,215);
+        var graphite = Ink(20,22,27);
         var rubber = Ink(39,41,46);
         var silver = Ink(156,162,174);
         var mark = Ink(86,89,98);
@@ -129,31 +146,44 @@ public sealed class TiltView : Viewport3D
         var seam = Ink(10,12,16);
         var lens = Ink(229,230,234);
         void Part(Brush brush, double x, double y, double z, double w, double h, double d,
-            double angle = 0, bool box = false, int id = -1, MeshGeometry3D? shape = null, int follow = -1)
+            double angle = 0, bool box = false, int id = -1, MeshGeometry3D? shape = null, int follow = -1, ImageBrush? gloss = null)
         {
             var t = new Transform3DGroup();
             t.Children.Add(new ScaleTransform3D(w,h,d));
             if (angle != 0) t.Children.Add(new RotateTransform3D(new AxisAngleRotation3D(new(0,1,0),angle)));
             t.Children.Add(new TranslateTransform3D(x,y,z));
-            var materials = new MaterialGroup();
-            var paint = new DiffuseMaterial(brush);
-            materials.Children.Add(paint);
-            if (brush == _light) materials.Children.Add(new EmissiveMaterial(_light));
-            else if (brush != seam && brush != mark)
-                materials.Children.Add(brush==lens ? new SpecularMaterial(Ink(108,110,119),74)
-                    : new SpecularMaterial(Ink(38,40,45),brush == rubber ? 19 : 40));
-            if (id >= 0) { _rest[id]=brush; _paint[id] = paint; t.Children.Add(_moving[id] = new()); }
+            if (id >= 0) t.Children.Add(_moving[id] = new());
             if (follow >= 0) t.Children.Add(_moving[follow]);
             int active = id >= 0 ? id : follow;
             if (active is 10 or 11) t.Children.Add(new RotateTransform3D(_triggers[active-10],0,.03,-1.17));
-            var part = new GeometryModel3D(shape ?? (box ? rounded : mesh), materials) { Transform = t };
-            if (id < 0 && follow < 0 && brush != _light) part.Freeze();
+            var materials = new MaterialGroup();
+            materials.Children.Add(new DiffuseMaterial(brush));
+            bool live = brush == _light || brush == _mute;
+            if (brush == _light) materials.Children.Add(new EmissiveMaterial(_light));
+            else if (brush == whole) { materials.Children.Add(new EmissiveMaterial(_spill)); live = true; }
+            else if (brush != seam && brush != mark && gloss == null)
+                materials.Children.Add(brush==lens ? new SpecularMaterial(Ink(120,124,136),70)
+                    : new SpecularMaterial(Ink(44,47,54),brush == rubber ? 19 : 40));
+            // Keys light up from inside; their dark wells, collars and the stick's rubber stay as they are.
+            if (active >= 0 && brush != seam && active is not (8 or 9)) materials.Children.Add(new EmissiveMaterial(Glow(active)));
+            var geometry = shape ?? (box ? rounded : mesh);
+            // One mesh for plastic and reflection. The shell needs two: its own shading has other coordinates.
+            if (gloss != null && Studio && brush != whole)
+            {
+                geometry = Reflective(geometry,new(w,h,d),angle);
+                materials.Children.Add(new EmissiveMaterial(gloss));
+                live = true;
+            }
+            var part = new GeometryModel3D(geometry, materials) { Transform = t };
+            if (active < 0 && !live) part.Freeze();
             model.Children.Add(part);
+            if (gloss != null && Studio && brush == whole)
+                model.Children.Add(new GeometryModel3D(Reflective(geometry,new(w,h,d),angle),new EmissiveMaterial(gloss)) { Transform = t });
         }
         // Lower case, dark centre fascia and recessed charging socket.
-        Part(shell,0,-.185,-.28,1.58,.33,.968,box:true);
-        Part(graphite,0,.095,-.286,1.35,.312,.976,box:true);
-        Part(graphite,0,-.049,.31,1.156,.272,.405,box:true);
+        Part(shell,0,-.185,-.28,1.58,.33,.968,box:true,gloss:Baked.OnWhite);
+        Part(graphite,0,.095,-.286,1.35,.312,.976,box:true,gloss:Baked.OnBlack);
+        Part(graphite,0,-.049,.31,1.156,.272,.405,box:true,gloss:Baked.OnBlack);
         Part(seam,0,.075,-1.264,.168,.063,.012,box:true);
         Part(silver,0,.075,-1.27,.132,.043,.009,box:true);
         Part(seam,0,.075,-1.28,.119,.033,.008,box:true);
@@ -164,7 +194,7 @@ public sealed class TiltView : Viewport3D
         // Tapered capacitive plate, thin gasket and luminous side rails.
         Part(_light,0,.379,-.674,.984,.066,.552,shape:Parts.Glass);
         Part(seam,0,.408,-.674,.945,.056,.562,shape:Parts.Glass);
-        Part(shell,0,.462,-.674,.927,.064,.545,id:14,shape:Parts.Glass);
+        Part(shell,0,.462,-.674,.927,.064,.545,id:14,shape:Parts.Glass,gloss:Baked.OnGlass);
         for(int row=0;row<3;row++)
         for(int k=-3+row;k<=3-row;k++)
         {
@@ -195,24 +225,24 @@ public sealed class TiltView : Viewport3D
         for (int j=0; j<2; j++)
         {
             int sign = 2*j-1;
-            Part(shell,0,0,0,1,1,1,shape:Parts.Wings[j]);
-            Part(graphite,0,0,0,1,1,1,shape:Parts.Wings[j+2]);
-            Part(porcelain,0,0,0,1,1,1,shape:Parts.Wings[j+4]);
+            Part(whole,0,0,0,1,1,1,shape:Parts.Wings[j],gloss:Baked.OnWhite);
+            Part(graphite,0,0,0,1,1,1,shape:Parts.Wings[j+2],gloss:Baked.OnBlack);
+            Part(porcelain,0,0,0,1,1,1,shape:Parts.Wings[j+4],gloss:Baked.OnWhite);
             Part(silver,sign*.52,-.131,.718,.035,.035,.012);
             Part(mark,sign*.52,-.131,.724,.024,.024,.01);
-            Part(graphite,sign*1.372,.18,-1.156,.356,.157,.188,sign*9,true,12+j);
-            Part(rubber,sign*1.366,-.19,-1.164,.318,.305,.229,sign*9,true,10+j);
+            Part(graphite,sign*1.372,.18,-1.156,.356,.157,.188,sign*9,true,12+j,gloss:Baked.OnBlack);
+            Part(rubber,sign*1.366,-.19,-1.164,.318,.305,.229,sign*9,true,10+j,gloss:Baked.OnBlack);
             Part(graphite,sign*1.345,-.341,-1.278,.286,.181,.132,sign*9,true,follow:10+j);
             AddLabel(model, j==0 ? "L2":"R2", sign*1.35,-.316,-1.426,.205,.116,_moving[10+j],_triggers[j]);
             AddLabel(model, j==0 ? "L1":"R1", sign*1.376,.173,-1.357,.197,.101,_moving[12+j],null);
             double sx=.717*sign;
-            Part(graphite,sx,.156,.329,.471,.268,.472);
+            Part(graphite,sx,.156,.329,.471,.268,.472,gloss:Baked.OnBlack);
             Part(rubber,sx,.354,.329,.398,.087,.398,shape:cap);
             Part(smoked,sx,.425,.329,.348,.022,.348,shape:cap);
             Part(seam,sx,.43,.329,.331,.024,.331,shape:cap);
             Part(graphite,sx,.436,.329,.297,.106,.297);
             Part(seam,sx,.55,.329,.172,.071,.172,shape:cap);
-            Part(rubber,sx,.63,.329,.274,.094,.274,shape:stick,id:8+j);
+            Part(rubber,sx,.63,.329,.274,.094,.274,shape:stick,id:8+j,gloss:Baked.OnBlack);
             Part(graphite,sx,.655,.329,.274,.093,.274,shape:Parts.Knurl,follow:8+j);
             Part(rubber,sx,.694,.329,.169,.008,.169,shape:cap,follow:8+j);
             Part(mark,sign*1.039,.481,-.878,.067,.031,.132,sign*15,true);
@@ -256,11 +286,24 @@ public sealed class TiltView : Viewport3D
                 }
             }
         }
-        Children.Add(new ModelVisual3D { Content = new AmbientLight(Color.FromRgb(65,68,77)) });
-        Children.Add(new ModelVisual3D { Content = new DirectionalLight(Color.FromRgb(185,182,177),new(.44,-1,.47)) });
-        Children.Add(new ModelVisual3D { Content = new DirectionalLight(Color.FromRgb(66,76,95),new(-1,-.3,-.65)) });
-        Children.Add(new ModelVisual3D { Content = new DirectionalLight(Color.FromRgb(115,121,132),new(.2,1,-.7)) });
+        // Halos lie just above the shell and only add light, so they go in after everything they fall on.
+        for (int j=0;j<2;j++)
+        {
+            int sign=2*j-1;
+            for (int i=0;i<4;i++)
+            {
+                double a=i*Math.PI/2, reach=j==0 ? .287 : .319;
+                model.Children.Add(HaloOn(j*4+i,1.435*sign+reach*Math.Cos(a),.53,-.415+reach*Math.Sin(a),.36));
+            }
+            model.Children.Add(HaloOn(8+j,.717*sign,.47,.329,.74));
+        }
+        // Key light from the upper left, cool fill from the right, a low light under the nose for the ports.
+        Children.Add(new ModelVisual3D { Content = new AmbientLight(Color.FromRgb(54,60,78)) });
+        Children.Add(new ModelVisual3D { Content = new DirectionalLight(Color.FromRgb(168,166,164),new(.5,-1,.42)) });
+        Children.Add(new ModelVisual3D { Content = new DirectionalLight(Color.FromRgb(52,64,96),new(-1,-.25,-.55)) });
+        Children.Add(new ModelVisual3D { Content = new DirectionalLight(Color.FromRgb(78,86,106),new(.2,1,-.7)) });
         Children.Add(new ModelVisual3D { Content = model });
+        UpdateReflections();
     }
 
     // The shoulder legends move on the same hinges as the physical keys.
@@ -299,16 +342,22 @@ public sealed class TiltView : Viewport3D
     private void ResizeCamera()
     {
         if(ActualHeight < 1 || ActualWidth < 1) return;
-        double halfWidth=2.36, halfHeight=1.61;
+        // The nearest the camera may stand so that every corner of the controller stays in the picture.
+        double tan = Math.Tan(FieldOfView*Math.PI/360)*.89, tall = tan*ActualHeight/ActualWidth, distance = 0, wide = 0;
         var matrix=_model.Transform.Value;
         foreach (var p in _outline)
         for(int side=-1;side<=1;side+=2)
         {
-            var point=matrix.Transform(new Point3D(side*p.X,p.Y,p.Z));
-            halfWidth=Math.Max(halfWidth,Math.Abs(point.X));
-            halfHeight=Math.Max(halfHeight,Math.Abs(.37139*point.Y-.92848*point.Z));
+            var from = matrix.Transform(new Point3D(side*p.X,p.Y,p.Z)) - Target;
+            double depth = Vector3D.DotProduct(from,Forward);
+            distance = Math.Max(distance,Math.Max(Math.Abs(from.X)/tan,Math.Abs(Vector3D.DotProduct(from,Up))/tall) - depth);
+            wide = Math.Max(wide,Math.Abs(from.X));
         }
-        ((OrthographicCamera)Camera).Width = _zoom * 2.13 * Math.Max(halfWidth,halfHeight*ActualWidth/ActualHeight);
+        CameraDistance = distance*_zoom;
+        ((PerspectiveCamera)Camera).Position = Target - CameraDistance*Forward;
+        UpdateReflections();
+        var spread = Math.Round(Math.Clamp(wide/2.2,.6,1.05),2);
+        if (Spread != spread) { Spread = spread; InvalidateVisual(); }
     }
 
     public void Display(Models.PadState p)
@@ -318,8 +367,14 @@ public sealed class TiltView : Viewport3D
             p.LeftTrigger>.04,p.RightTrigger>.04,p.LeftShoulder,p.RightShoulder,p.Touchpad,p.Guide,p.Back,p.Start,p.Mic];
         for (int i=0;i<keys.Length;i++)
         {
-            var brush = keys[i] ? Brushes.Turquoise : _rest[i];
-            if (_paint[i].Brush != brush) _paint[i].Brush = brush;
+            // Triggers and sticks light up as far as they are moved.
+            SetGlow(i, i switch
+            {
+                8 => Math.Max(keys[i] ? 1 : 0, Math.Min(1, Math.Sqrt(p.LeftX*p.LeftX+p.LeftY*p.LeftY))*.75),
+                9 => Math.Max(keys[i] ? 1 : 0, Math.Min(1, Math.Sqrt(p.RightX*p.RightX+p.RightY*p.RightY))*.75),
+                10 => p.LeftTrigger, 11 => p.RightTrigger, 14 => keys[i] ? .6 : 0,
+                _ => keys[i] ? 1 : 0,
+            });
             // Unchanged values are not written: each write boxes a double and walks the property system.
             var travel = keys[i] ? (i>=14 ? -.016 : -.032) : 0;
             if (_moving[i].OffsetY != travel) _moving[i].OffsetY = travel;
@@ -339,7 +394,7 @@ public sealed class TiltView : Viewport3D
         double[] w=[0,.292,.436,.556,.634,.658,.616,.526,.411,.296,.166,0];
         double[] y=[.129,.181,.193,.208,.21,.183,.088,-.043,-.195,-.301,-.37,-.392];
         double[] h=[0,.224,.279,.303,.306,.307,.313,.336,.324,.242,.126,0];
-        const int slices=44;
+        const int slices=48;
         return Surface((z.Length-1)*4, slices,(i,u)=>{
             int k=Math.Min(z.Length-2,i/4);
             double t=i*.25-k;
@@ -356,11 +411,11 @@ public sealed class TiltView : Viewport3D
             // White top shell stops short of the inlaid inner grip. All three mouldings meet at the nose.
             double inset=layer==0 ? 0 : layer==1 ? .16+.17*cut : .115+.22*cut;
             double reach=layer==0 ? 1 : layer==1 ? .91 : .987;
-            double offset=layer==0 ? 0 : layer==1 ? .37 : .78;
+            double offset=layer==0 ? 0 : layer==1 ? .37 : .66;
             double rolloff=.17*Math.Pow(Math.Max(0,inner),3);
             return new(sign*center+extent*(reach*across-sign*inset),
                 height+depth*(lift-offset-rolloff),along);
-        });
+        }, layer==0);
     }
 
     private static MeshGeometry3D PadSurface() =>
@@ -383,7 +438,7 @@ public sealed class TiltView : Viewport3D
 
     // Collections are filled at their final size before they are attached: no regrowth copies and no
     // change notification per vertex, so building the model leaves little garbage behind.
-    private static MeshGeometry3D Surface(int rows,int cols,Func<int,double,Point3D> position)
+    private static MeshGeometry3D Surface(int rows,int cols,Func<int,double,Point3D> position,bool planar=false)
     {
         var positions=new Point3DCollection((rows+1)*cols);
         var indices=new Int32Collection(Math.Max(0,(2*rows-2)*cols*3));
@@ -396,9 +451,30 @@ public sealed class TiltView : Viewport3D
             if(i>1) { indices.Add(a);indices.Add(c);indices.Add(b); }
             if(i<rows) { indices.Add(c);indices.Add(d);indices.Add(b); }
         }
-        var mesh=new MeshGeometry3D { Positions=positions, TriangleIndices=indices };
+        var mesh=new MeshGeometry3D { Positions=positions, Normals=Smooth(positions,indices,rows,cols), TriangleIndices=indices };
+        if(planar) mesh.TextureCoordinates=new PointCollection(positions.Select(Baked.Planar));
         mesh.Freeze();
         return mesh;
+    }
+
+    // Area-weighted vertex normals; the points that close a surface at either end share one.
+    private static Vector3DCollection Smooth(Point3DCollection positions,Int32Collection indices,int rows,int cols)
+    {
+        var sum=new Vector3D[positions.Count];
+        for(int i=0;i<indices.Count;i+=3)
+        {
+            int a=indices[i],b=indices[i+1],c=indices[i+2];
+            var face=Vector3D.CrossProduct(positions[b]-positions[a],positions[c]-positions[a]);
+            sum[a]+=face;sum[b]+=face;sum[c]+=face;
+        }
+        foreach(int first in new[]{0,rows*cols})
+        {
+            var pole=new Vector3D();
+            for(int j=0;j<cols;j++) pole+=sum[first+j];
+            for(int j=0;j<cols;j++) sum[first+j]=pole;
+        }
+        for(int i=0;i<sum.Length;i++) if(sum[i].LengthSquared>0) sum[i].Normalize();
+        return new Vector3DCollection(sum);
     }
 
     private static double Shape(double x, double power) => Math.CopySign(Math.Pow(Math.Abs(x), power), x);

@@ -48,15 +48,24 @@ public sealed partial class ControllerEngine
         if (string.IsNullOrEmpty(path))
         { _messages.Enqueue("دستهٔ بلوتوثی پیدا نشد؛ خاموش کردن از برنامه فقط برای اتصال بلوتوث است (دستهٔ USB شارژ می‌شود)."); return; }
         if (Interlocked.Exchange(ref _powerBusy, 1) != 0) return;
-        ThreadPool.QueueUserWorkItem(_ =>
+        ThreadPool.QueueUserWorkItem(_ => FinishPowerOff(() => (BluetoothPower.TurnOff(path, serial, out var error), error), done));
+    }
+
+    // Runs on a pool thread, where an exception nobody catches ends the whole app.
+    internal void FinishPowerOff(Func<(bool Ok, string Error)> turnOff, string done)
+    {
+        try
         {
-            try
-            {
-                _messages.Enqueue(BluetoothPower.TurnOff(path, serial, out var error)
-                    ? done.Length > 0 ? done : "DualSense خاموش شد؛ برای روشن کردن دکمهٔ PS را بزنید."
-                    : $"خاموش کردن DualSense انجام نشد: {error}");
-            }
-            finally { Volatile.Write(ref _powerBusy, 0); }
-        });
+            var (ok, error) = turnOff();
+            _messages.Enqueue(ok
+                ? done.Length > 0 ? done : "DualSense خاموش شد؛ برای روشن کردن دکمهٔ PS را بزنید."
+                : $"خاموش کردن DualSense انجام نشد: {error}");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Controller power-off", ex);
+            _messages.Enqueue($"خاموش کردن DualSense انجام نشد: {ex.Message}");
+        }
+        finally { Volatile.Write(ref _powerBusy, 0); }
     }
 }

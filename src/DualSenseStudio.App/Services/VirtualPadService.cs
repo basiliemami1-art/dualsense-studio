@@ -14,12 +14,26 @@ namespace DualSenseStudio.App.Services;
 /// </summary>
 public enum VirtualPadKind { Xbox360 = 0, DualShock4 = 1 }
 
+/// <summary>What the engine needs from the pad that games see.</summary>
+internal interface IVirtualPad : IDisposable
+{
+    VirtualPadKind Kind { get; set; }
+    bool IsConnected { get; }
+    string LastError { get; }
+    int PlayerIndex { get; }
+    long ReportsSent { get; }
+    event Action<byte, byte>? RumbleFeedback;
+    void TryConnect();
+    void Update(PadState pad);
+    void RefreshPlayerIndex();
+}
+
 /// <remarks>
 /// Since 1.7 the virtual pad can also be a DualShock 4 (ViGEmBus makes both). Games that know
 /// PlayStation pads then show PS button glyphs, and the PS button and touchpad click reach them. Note
 /// that ViGEmBus itself is retired (no new features), though its signed driver still works.
 /// </remarks>
-public sealed class VirtualPadService : IDisposable
+public sealed class VirtualPadService : IVirtualPad
 {
     private ViGEmClient? _client;
     private IXbox360Controller? _controller;

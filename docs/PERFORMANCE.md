@@ -1,5 +1,17 @@
 # Performance and device checks
 
+## Unreleased · new graphics
+
+**22 December 2026** · same PC, no controller connected, one run of `./scripts/benchmark.ps1`. 2.1.5 values in brackets.
+
+| View | Working set mean / peak MiB | Private MiB | Allocated KiB/s | CPU |
+|---|---:|---:|---:|---:|
+| Controls, idle | 115.6 / 119.7 (116.5) | 48.1 (44.1) | 165 | 0.26% (0.35%) |
+| Moving 3D test input | 194.9 / 200.6 (154.0) | 108.6 (67.3) | 939 | 1.30% (0.94%) |
+| Studio, after the test input | 110.5 / 121.3 (113.4) | 56.9 (50.5) | 198 | 0.29% (0.27%) |
+
+Idle use is about the same. While inputs move in the 3D view, reflections and glows take about 40 MiB and 0.35 points of CPU more; the 2D view and hidden windows do not pay for them.
+
 ## 2.1.5 · memory and allocation work
 
 **20 December 2026** · same PC, no controller connected, so the input loop idles at 30 Hz. Three runs of `./scripts/benchmark.ps1`, averaged; [raw runs](../tests/benchmark-2.1.5-no-controller.json). "Before" is one run of the same build without these changes.

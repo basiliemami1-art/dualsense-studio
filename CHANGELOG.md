@@ -2,6 +2,17 @@
 
 All notable changes to DualSense Studio. Documentation is available in [English](README.md) and [Persian (فارسی)](README.fa.md).
 
+## Unreleased
+
+- **New look.** The 3D controller has studio lighting, reflections, soft contact shadows, light spilling from the light bar and keys that glow in their own colours. It turns smoothly, keeps turning when you let go, and stands still at once with **Reduce motion**. Both the 2D and 3D previews stand on a lit stage that follows your accent colour.
+- The rest of the app follows: glass panels over ambient light, accent gradients, filled charts, and quieter secondary buttons so the main action on each page stands out. Dark, light, black, high-contrast and glass themes are all covered.
+- Light theme: captions on accent buttons are white; they were dark on blue.
+- Opening the app while it is already running, minimised or in the notification area now brings its window forward instead of showing a message.
+- A HidHide command-line tool that never answers can no longer freeze the Bluetooth bridge; it is stopped after a time limit and logged.
+- An error while the controller is being turned off is reported instead of closing the app.
+- The game search box shows a hint, and the Status page and compact-view button have icons of their own.
+- Tests: ten engine checks run against a simulated DualSense, and CI records a dump if a test hangs.
+
 ## 2.1.5 — 2026-12-20
 
 - Light theme: the 2D controller photo now has a transparent background and its own soft shadow, so light panels no longer show a dark box. Switch thumbs and slider knobs stay white on their accent.

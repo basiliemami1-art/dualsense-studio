@@ -46,7 +46,7 @@ public static class HidHideGuard
     {
         var cli = FindCli();
         if (cli == null) return HidHideState.NotInstalled;
-        var output = Run(cli, "--cloak-state --app-list --dev-list", elevated: false).Output;
+        var output = Run(cli, "--cloak-state --app-list --dev-list", elevated: false, timeoutMs: 8000).Output;
         if (output.Length == 0) return HidHideState.Unknown;
         var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var self = Environment.ProcessPath ?? "";
@@ -75,14 +75,23 @@ public static class HidHideGuard
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { return (false, "اجازهٔ مدیر برای HidHide داده نشد."); }
     }
 
-    private static (int Code, string Output) Run(string cli, string arguments, bool elevated)
+    // Reading the output has a limit too: a tool that never closes it once froze the caller for good
+    // (caught in a dump of a stuck test run). Input is closed at once, so the tool cannot wait for any.
+    internal static (int Code, string Output) Run(string cli, string arguments, bool elevated, int timeoutMs = 30000)
     {
         var start = new ProcessStartInfo(cli, arguments) { CreateNoWindow = true };
         if (elevated) { start.UseShellExecute = true; start.Verb = "runas"; start.WindowStyle = ProcessWindowStyle.Hidden; }
-        else { start.UseShellExecute = false; start.RedirectStandardOutput = true; }
+        else { start.UseShellExecute = false; start.RedirectStandardOutput = start.RedirectStandardInput = true; }
         using var process = Process.Start(start)!;
-        var output = elevated ? "" : process.StandardOutput.ReadToEnd();
-        if (!process.WaitForExit(30000)) { process.Kill(); return (-1, ""); }
-        return (process.ExitCode, output);
+        if (elevated) return process.WaitForExit(timeoutMs) ? (process.ExitCode, "") : (-1, "");
+        process.StandardInput.Close();
+        var deadline = Environment.TickCount64 + timeoutMs;
+        var output = process.StandardOutput.ReadToEndAsync();
+        if (output.Wait(timeoutMs) && process.WaitForExit((int)Math.Max(0, deadline - Environment.TickCount64)))
+            return (process.ExitCode, output.Result);
+        try { process.Kill(entireProcessTree: true); }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception) { }
+        AppLog.Warn($"{Path.GetFileName(cli)} did not answer within {timeoutMs} ms.");
+        return (-1, "");
     }
 }

@@ -17,6 +17,48 @@ public abstract class StudioPlot : FrameworkElement
     protected static Pen Mark => Pens[3];
     public bool Right { get; set; }
     protected Pen Ink => Right ? Violet : Mint;
+    private static readonly Brush[] DarkFill = [Fill(49, 230, 210, false), Fill(175, 147, 255, false)], LightFill = [Fill(49, 230, 210, true), Fill(175, 147, 255, true)];
+    protected static Brush MintFill => (Palette.Light ? LightFill : DarkFill)[0];
+    protected static Brush VioletFill => (Palette.Light ? LightFill : DarkFill)[1];
+    protected Brush InkFill => Right ? VioletFill : MintFill;
+
+    private static Brush Fill(byte r, byte g, byte b, bool light)
+    {
+        var color = Color.FromRgb(r, g, b);
+        if (light) color = Palette.Map(color);
+        var brush = new LinearGradientBrush(Color.FromArgb(120, color.R, color.G, color.B), Color.FromArgb(6, color.R, color.G, color.B), 90);
+        brush.Freeze();
+        return brush;
+    }
+
+    // One curve with colour fading out below it.
+    protected static void Area(DrawingContext dc, Pen stroke, Brush fill, double baseline, int count, Func<int, Point> at)
+    {
+        var points = new Point[count];
+        for (var i = 0; i < count; i++) points[i] = at(i);
+        StreamGeometry Shape(bool closed)
+        {
+            var shape = new StreamGeometry();
+            using (var open = shape.Open())
+            {
+                open.BeginFigure(points[0], closed, false);
+                open.PolyLineTo(points, true, true);
+                if (closed) { open.LineTo(new(points[^1].X, baseline), false, false); open.LineTo(new(points[0].X, baseline), false, false); }
+            }
+            shape.Freeze();
+            return shape;
+        }
+        dc.DrawGeometry(fill, null, Shape(true));
+        dc.DrawGeometry(null, stroke, Shape(false));
+    }
+
+    protected static void Dot(DrawingContext dc, Pen ink, Point at, double radius)
+    {
+        dc.PushOpacity(.28);
+        dc.DrawEllipse(ink.Brush, null, at, radius * 2.4, radius * 2.4);
+        dc.Pop();
+        dc.DrawEllipse(ink.Brush, Mark, at, radius, radius);
+    }
 
     protected StudioPlot() => FlowDirection = FlowDirection.LeftToRight;
 
@@ -75,19 +117,15 @@ public sealed class TracePlot : StudioPlot
         for (var i = 1; i < 8; i++)
             dc.DrawLine(GridLine, new(w * i / 8, 2), new(w * i / 8, 2 + h));
 
-        void Plot(double[] samples, Pen stroke, double baseline, double scale)
+        void Plot(double[] samples, Pen stroke, Brush fill, double baseline, double scale)
         {
-            var prev = new Point();
-            for (var i = _count; i > 0; i--)
-            {
-                var value = samples[(_head + samples.Length - i) % samples.Length];
-                var p = new Point(w * (samples.Length - i) / (samples.Length - 1), baseline - scale * Math.Clamp(value, 0, 1));
-                if (i < _count) dc.DrawLine(stroke, prev, p);
-                prev = p;
-            }
+            if (_count < 2) return;
+            Point At(int i) => new(w * (samples.Length - i) / (samples.Length - 1),
+                baseline - scale * Math.Clamp(samples[(_head + samples.Length - i) % samples.Length], 0, 1));
+            Area(dc, stroke, fill, baseline, _count, n => At(_count - n));
         }
-        Plot(_a, Ink, 2 + (Stereo ? h / 2 : h), Stereo ? h / 2 : h);
-        if (Stereo) Plot(_b, Violet, h + 2, h / 2);
+        Plot(_a, Ink, InkFill, 2 + (Stereo ? h / 2 : h), Stereo ? h / 2 : h);
+        if (Stereo) Plot(_b, Violet, VioletFill, h + 2, h / 2);
     }
 }
 
@@ -105,14 +143,14 @@ public sealed class StickPlot : StudioPlot
     {
         var c = new Point(ActualWidth / 2, ActualHeight / 2);
         var r = Math.Max(0, Math.Min(c.X, c.Y) - 6);
-        dc.DrawEllipse(null, GridLine, c, r, r);
+        dc.DrawEllipse(InkFill, GridLine, c, r, r);
         dc.DrawEllipse(null, GridLine, c, r / 2, r / 2);
         dc.DrawLine(GridLine, new(c.X - r, c.Y), new(c.X + r, c.Y));
         dc.DrawLine(GridLine, new(c.X, c.Y - r), new(c.X, c.Y + r));
         dc.DrawEllipse(GridLine.Brush, Mark, c, r * _input.Zone, r * _input.Zone);
         var tip = new Point(c.X + r * _input.X, c.Y - r * _input.Y);
         dc.DrawLine(Ink, c, tip);
-        dc.DrawEllipse(Ink.Brush, Mark, tip, 4, 4);
+        Dot(dc, Ink, tip, 4);
     }
 }
 
@@ -154,7 +192,7 @@ public sealed class ForcePlot : StudioPlot
             dc.DrawRoundedRectangle(GridLine.Brush, null, new(unit * i, 3, width, height), 2, 2);
             if (i < _zone.Start || i > _zone.End) continue;
             var fill = height * _zone.Force / 8;
-            dc.DrawRoundedRectangle(Ink.Brush, null, new(unit * i, 3 + height - fill, width, fill), 2, 2);
+            dc.DrawRoundedRectangle(InkFill, Ink, new(unit * i + 1, 4 + height - fill, Math.Max(0, width - 2), Math.Max(0, fill - 2)), 3, 3);
         }
     }
 }
@@ -176,13 +214,14 @@ public sealed class ScopePlot : StudioPlot
         {
             double scale = w / (p.Attack + p.Decay + p.Hold + p.Release);
             var prev = new Point(0,h+2);
+            var points = new List<Point> { prev };
             foreach (var (duration, level) in new[] { (p.Attack,100), (p.Decay,p.Sustain), (p.Hold,p.Sustain), (p.Release,0) })
             {
                 var next = new Point(prev.X+duration*scale,2+h*(1-level/100d));
-                dc.DrawLine(Mint,prev,next);
-                dc.DrawEllipse(Violet.Brush,null,next,3,3);
-                prev = next;
+                points.Add(prev = next);
             }
+            Area(dc, Mint, MintFill, h+2, points.Count, i => points[i]);
+            foreach (var point in points.Skip(1)) Dot(dc, Violet, point, 3);
             return;
         }
         for (int i = 0; i < Bins.Length; i++)
@@ -214,15 +253,11 @@ public sealed class ResponsePlot : StudioPlot
     protected override void OnRender(DrawingContext dc)
     {
         var w=ActualWidth; var h=ActualHeight;
-        dc.DrawRectangle(GridLine.Brush,null,new Rect(RenderSize));
-        dc.DrawLine(Mark,new(0,h),new(w,0));
-        Point prev=new(0,h);
-        for(int i=1;i<=100;i++)
-        {
-            Point next=new(w*i/100,h*(1-Math.Pow(i/100d,Power)));
-            dc.DrawLine(Mint,prev,next);
-            if (i==50) dc.DrawEllipse(Violet.Brush,Mark,next,5,5);
-            prev=next;
-        }
+        dc.DrawRoundedRectangle(null,GridLine,new Rect(RenderSize),8,8);
+        for(int i=1;i<4;i++) { dc.DrawLine(GridLine,new(w*i/4,0),new(w*i/4,h)); dc.DrawLine(GridLine,new(0,h*i/4),new(w,h*i/4)); }
+        dc.DrawLine(GridLine,new(0,h),new(w,0));
+        Point Curve(int i)=>new(w*i/100,h*(1-Math.Pow(i/100d,Power)));
+        Area(dc,Mint,MintFill,h,101,Curve);
+        Dot(dc,Violet,Curve(50),5);
     }
 }

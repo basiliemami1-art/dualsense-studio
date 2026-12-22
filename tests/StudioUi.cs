@@ -138,6 +138,7 @@ public partial class MainWindow
         MemoryToggle.IsChecked = false;
         Check(saver && !CaptureSettings().MemorySaver,"Memory preference is persisted by settings capture");
         MemoryToggle.IsChecked = saver;
+        Model.Animate=false; // nothing advances a glow that fades in while the window is not on screen
         ShowModel(true); Model.Display(new()); Draw("model");
         Check(Mode3D.IsChecked==true && Mode2D.IsChecked!=true,"Preview switch marks the 3D view as the current one");
         Model.Display(new() { A=true, Y=true, LeftX=.8, RightTrigger=.9, Touchpad=true });
@@ -148,10 +149,10 @@ public partial class MainWindow
         big.Measure(new Size(1040,720));big.Arrange(new Rect(0,0,1040,720));big.UpdateLayout();
         Check(_largeModel is { ActualWidth: > 900 } && _largePreview==null,"Large view preserves 3D mode");
         var viewer = _largeModel!;
-        double CameraWidth() => ((System.Windows.Media.Media3D.OrthographicCamera)viewer.Camera).Width;
+        double CameraWidth() => viewer.CameraDistance;
         var initialWidth = CameraWidth();
         viewer.ViewAngle(90,0);
-        Check(CameraWidth()>initialWidth,"Camera widens when grips rotate across the short edge");
+        Check(CameraWidth()>initialWidth,"Camera steps back when grips rotate across the short edge");
         viewer.ViewAngle(0,0);
         Check(Math.Abs(CameraWidth()-initialWidth)<.0001,"Camera reset restores framing");
         viewer.SetMuted(true);
@@ -209,6 +210,17 @@ public partial class MainWindow
         var dot=((System.Windows.Shapes.Ellipse)probe.Template.FindName("ToggleDot",probe)).Fill;
         var lamp=((Border)probe.Template.FindName("ToggleLamp",probe)).Background;
         Check(dot is SolidColorBrush d && lamp is SolidColorBrush l && Contrast(d.Color,l.Color)>=3,"Light theme: an on switch's thumb stands out from its track (3:1)");
+        var press=new Button{Content="x"};
+        press.Measure(new Size(90,40));press.Arrange(new Rect(0,0,90,40));press.UpdateLayout();
+        static IEnumerable<DependencyObject> Parts(DependencyObject o)=>Enumerable.Range(0,VisualTreeHelper.GetChildrenCount(o)).Select(i=>VisualTreeHelper.GetChild(o,i)).SelectMany(c=>Parts(c).Prepend(c));
+        var caption=((SolidColorBrush)Parts(press).OfType<TextBlock>().Single().Foreground).Color;
+        foreach(var (hue,name) in new[]{("#387BFF","blue"),("#FFE14D","yellow"),("#53E6B6","mint")})
+        {
+            _accent=hue;ApplyTheme();
+            var stops=((LinearGradientBrush)Resources["AccentFill"]).GradientStops;
+            Check(stops.All(s=>Contrast(caption,s.Color)>=4.2),"Light theme: captions are readable on a "+name+" accent button");
+        }
+        _accent="#387BFF";ApplyTheme();
         var photo=new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/dualsense-studio-render.png"));
         var corner=new byte[4];new System.Windows.Media.Imaging.FormatConvertedBitmap(photo,PixelFormats.Bgra32,null,0).CopyPixels(new Int32Rect(2,2,1,1),corner,4,0);
         Check(corner[3]<16,"The 2D photo has a transparent background, so light panels show no dark tile");

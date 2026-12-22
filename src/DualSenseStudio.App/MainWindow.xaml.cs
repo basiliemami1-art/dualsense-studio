@@ -445,11 +445,11 @@ public partial class MainWindow : Window
         bool model = Model.Visibility == Visibility.Visible;
         var detail = new TextBlock { Text = model ? Model.ToolTip?.ToString() : Loc.T("روی دکمه‌ها کلیک کنید؛ نمایش زنده ادامه دارد."), FontSize = 15,
             Foreground = Brushes.LightSteelBlue, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(12), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
-        var panel = new DockPanel { Background = new SolidColorBrush(Color.FromRgb(16, 24, 39)) };
+        var panel = new DockPanel { Background = new LinearGradientBrush(Color.FromRgb(16, 26, 48), Color.FromRgb(9, 13, 26), 60) };
         DockPanel.SetDock(detail, Dock.Bottom); panel.Children.Add(detail);
         if (model)
         {
-            _largeModel = new Controls.TiltView { FlowDirection = FlowDirection.LeftToRight };
+            _largeModel = new Controls.TiltView { FlowDirection = FlowDirection.LeftToRight, Backdrop = true, Animate = Motion };
             _largeModel.Loaded += (view,_) => ((Controls.TiltView)view).Focus();
             _largeModel.Display(_pad);
             _largeModel.SetLight(Model.LightColor);
