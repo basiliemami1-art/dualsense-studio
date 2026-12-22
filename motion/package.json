@@ -8,7 +8,7 @@
   "dependencies": {
     "@remotion/cli": "4.0.380",
     "@remotion/google-fonts": "4.0.380",
-    "remotion": "4.0.380",
+    "remotion": "4.0.410",
     "react": "19.2.0",
     "react-dom": "19.2.0"
   },
