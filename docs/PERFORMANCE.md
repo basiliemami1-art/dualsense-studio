@@ -1,6 +1,6 @@
 # Performance and device checks
 
-## Unreleased · new graphics
+## 2.2.0 · new graphics
 
 **22 December 2026** · same PC, no controller connected, one run of `./scripts/benchmark.ps1`. 2.1.5 values in brackets.
 

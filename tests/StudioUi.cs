@@ -13,7 +13,7 @@ public partial class MainWindow
 {
     private static void RenderOrbit(string path)
     {
-        var view = new Controls.TiltView { FlowDirection=FlowDirection.LeftToRight };
+        var view = new Controls.TiltView { FlowDirection=FlowDirection.LeftToRight, Animate=false };
         view.SetLight(Color.FromRgb(35,144,255));
         view.Measure(new Size(1060,760));view.Arrange(new Rect(0,0,1060,760));
         for(int i=0;i<216;i++)
@@ -25,7 +25,8 @@ public partial class MainWindow
             view.Display(new(){ LeftX=.74*Math.Sin(move*7), RightY=Math.Sin(t*8)*.6,
                 RightTrigger=beat, A=beat>.55, B=beat>.8, LeftTrigger=.5+.5*Math.Sin(t*11)});
             view.UpdateLayout();
-            var image=new RenderTargetBitmap(1060,760,96,96,PixelFormats.Pbgra32);
+            // Twice the size, because a bitmap target has no anti-aliasing for 3D.
+            var image=new RenderTargetBitmap(2120,1520,192,192,PixelFormats.Pbgra32);
             image.Render(view);
             var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(image));
             using var file=File.Create(Path.Combine(path,"orbit",i+".png"));enc.Save(file);
@@ -41,12 +42,12 @@ public partial class MainWindow
         }
         Left=Top=0;
         var root=(FrameworkElement)Content;
-        void Draw(string name,int width=1340,int height=780)
+        void Draw(string name,int width=1340,int height=780,int scale=1)
         {
             var size=new Size(width,height);
             root.Measure(size);root.Arrange(new Rect(size));root.UpdateLayout();
             if (path.Length==0) return;
-            var img=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);
+            var img=new RenderTargetBitmap(width*scale,height*scale,96*scale,96*scale,PixelFormats.Pbgra32);
             img.Render(root);
             var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(img));
             using var f=File.Create(Path.Combine(path,lang+name+".png"));enc.Save(f);
@@ -92,15 +93,15 @@ public partial class MainWindow
         Draw("home");
         if (path.Length != 0)
         {
-            Draw("-controls",1540,900);
-            Navigation.SelectedIndex=1; Draw("-accuracy",1540,900);
-            Navigation.SelectedIndex=3; Draw("-haptics",1540,900);
+            Draw("-controls",1540,900,2);
+            Navigation.SelectedIndex=1; Draw("-accuracy",1540,900,2);
+            Navigation.SelectedIndex=3; Draw("-haptics",1540,900,2);
             Navigation.SelectedIndex=4;
             ShowModel(true);
             PatchPreset.SelectedIndex=1;
             Model.ViewAngle(-15,7);
             Model.Display(new(){ LeftX=.72, RightY=.4, A=true, LeftTrigger=.62, RightTrigger=.94 });
-            Draw("-studio",1540,900);
+            Draw("-studio",1540,900,2);
             ShowModel(false);
             PatchPreset.SelectedIndex=0;
         }

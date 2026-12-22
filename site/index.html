@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://basiliemami1-art.github.io/dualsense-studio/assets/social-preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0E1626">
-<link rel="icon" type="image/png" href="assets/icon.png?v=pulse4">
+<link rel="icon" type="image/png" href="assets/icon.png?v=v220">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -294,7 +294,7 @@ footer nav a:hover { color: var(--mint); }
 
 <header class="top" id="top">
   <div class="wrap">
-    <a class="brand" href="#"><img src="assets/icon.png?v=pulse4" alt="" width="30" height="30">DualSense Studio</a>
+    <a class="brand" href="#"><img src="assets/icon.png?v=v220" alt="" width="30" height="30">DualSense Studio</a>
     <nav aria-label="Sections">
       <a href="#video"><span data-l="en">Video</span><span data-l="fa">ویدیو</span></a>
       <a href="#screens"><span data-l="en">Screens</span><span data-l="fa">تصاویر</span></a>
@@ -346,7 +346,7 @@ footer nav a:hover { color: var(--mint); }
       </p>
       </div>
       <figure class="hero-shot">
-        <img id="hero-shot" src="assets/screen-studio-en.jpg?v=pulse4" width="1540" height="900" fetchpriority="high" alt="The Haptic Studio page of the app: live 3D controller beside the tuning controls">
+        <img id="hero-shot" src="assets/screen-studio-en.jpg?v=v220" width="1540" height="900" fetchpriority="high" alt="The Haptic Studio page of the app: live 3D controller beside the tuning controls">
       </figure>
       </div>
 
@@ -394,7 +394,7 @@ footer nav a:hover { color: var(--mint); }
         <span data-l="fa">نمای سه‌بعدی دسته، تنظیم مستقل دو کانال در استودیوی هپتیک و نحوهٔ کار پل اختیاری بلوتوث را ببینید.</span>
       </p>
       <figure class="film" style="margin:0">
-        <video controls playsinline preload="metadata" poster="assets/promo-poster.jpg?v=pulse4" width="1920" height="1080">
+        <video controls playsinline preload="metadata" poster="assets/promo-poster.jpg?v=v220" width="1920" height="1080">
           <source src="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.1.4/dualsense-studio-tour.mp4" type="video/mp4">
           <track kind="subtitles" src="assets/promo-fa.vtt" srclang="fa" label="فارسی">
           <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.1.4/dualsense-studio-tour.mp4">DualSense Studio video (MP4)</a>
@@ -755,14 +755,14 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualse
     current = name;
     tabs.forEach(b => { b.setAttribute("aria-selected", String(b.dataset.shot === name)); b.tabIndex = b.dataset.shot === name ? 0 : -1; });
     const img = document.getElementById("shot");
-    img.src = `assets/screen-${name}-${lang}.jpg?v=pulse4`;
+    img.src = `assets/screen-${name}-${lang}.jpg?v=v220`;
     img.alt = lang === "fa" ? shots[name].fa : `DualSense Studio — ${alts[name]}`;
     document.getElementById("shot-caption").textContent = shots[name][lang];
   }
 
   function setLang(lang) {
     root.lang = lang;
-    document.querySelector("video").poster = lang === "fa" ? "assets/promo-fa-poster.jpg" : "assets/promo-poster.jpg";
+    document.querySelector("video").poster = lang === "fa" ? "assets/promo-fa-poster.jpg?v=v220" : "assets/promo-poster.jpg?v=v220";
     const track = document.querySelector("video").textTracks[0];
     if (track) track.mode = lang === "fa" ? "showing" : "disabled";
     root.dir = lang === "fa" ? "rtl" : "ltr";
@@ -771,7 +771,7 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualse
     try { localStorage.setItem("lang", lang); } catch (e) {}
     showShot(current);
     const hero = document.getElementById("hero-shot");
-    hero.src = `assets/screen-studio-${lang}.jpg?v=pulse4`;
+    hero.src = `assets/screen-studio-${lang}.jpg?v=v220`;
     hero.alt = lang === "fa" ? "صفحهٔ استودیوی هپتیک برنامه: دستهٔ سه‌بعدی زنده در کنار تنظیمات" : "The Haptic Studio page of the app: live 3D controller beside the tuning controls";
     draw(1);
   }

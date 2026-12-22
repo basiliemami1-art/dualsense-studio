@@ -2,7 +2,7 @@
 
 All notable changes to DualSense Studio. Documentation is available in [English](README.md) and [Persian (فارسی)](README.fa.md).
 
-## Unreleased
+## 2.2.0 — 2026-12-22
 
 - **New look.** The 3D controller has studio lighting, reflections, soft contact shadows, light spilling from the light bar and keys that glow in their own colours. It turns smoothly, keeps turning when you let go, and stands still at once with **Reduce motion**. Both the 2D and 3D previews stand on a lit stage that follows your accent colour.
 - The rest of the app follows: glass panels over ambient light, accent gradients, filled charts, and quieter secondary buttons so the main action on each page stands out. Dark, light, black, high-contrast and glass themes are all covered.
