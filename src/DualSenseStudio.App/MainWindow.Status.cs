@@ -229,12 +229,15 @@ public partial class MainWindow
         Dashboard.Show($"{(s.Game.Length > 0 ? s.Game : "DualSense")}   /   {s.OutputName}   /   P{_activeProfile + 1}");
         ConnectionText.Show(s.BluetoothNative ? "DualSense · Bluetooth" : s.Native ? "حالت بومی"
             : s.Connected ? $"DualSense · {s.Transport}" : "در انتظار DualSense");
-        ConnectionDot.Fill = s.BluetoothNative || s.Connected ? ActiveControlBrush : s.Native ? Brushes.DeepSkyBlue : Brushes.Orange;
+        if (s.PadHidden) ConnectionText.Show("دسته پنهان است");
+        HiddenPadButton.Visibility = s.PadHidden ? Visibility.Visible : Visibility.Collapsed;
+        ConnectionDot.Fill = s.PadHidden ? Brushes.Orange : s.BluetoothNative || s.Connected ? ActiveControlBrush : s.Native ? Brushes.DeepSkyBlue : Brushes.Orange;
         FpsText.Show(s.Native ? s.BluetoothNative ? "پل بلوتوث" : "کنترل بازی"
             : s.Connected ? $"{s.PollHz:0} Hz ورودی" : "آماده اتصال");
         ReportsText.Show(s.Native ? "Native DualSense" : s.VirtualConnected ? $"{s.OutputName} · متصل" : $"{s.OutputName} · قطع");
         if (DateTime.UtcNow >= _noticeUntil)
-            StatusText.Show(s.BluetoothNative ? s.Bridge!.Detail
+            StatusText.Show(s.PadHidden ? NativeHapticTest.HiddenNote
+                : s.BluetoothNative ? s.Bridge!.Detail
                 : s.Native ? "حالت بومی فعال است. وضعیت پل بلوتوث را در بخش اتصال بومی بررسی کنید."
                 : s.Keyboard ? "حالت کیبورد فعال است؛ با خروج از پنجره همهٔ کلیدها آزاد می‌شوند."
                 : !s.Connected ? "دسته را با USB یا بلوتوث متصل کنید."
@@ -386,7 +389,7 @@ public partial class MainWindow
         return parts.Count == 0 ? "" : " · " + string.Join(" · ", parts);
     }
 
-    private void UpdateHd(ControllerAudioStatus? a, EngineStatus s)
+    private void UpdateHd(ControllerAudioStatus? a, EngineStatus s, bool padOutput = false)
     {
         a ??= new();
         var on = HdHapticsToggle.IsChecked == true;
@@ -395,12 +398,19 @@ public partial class MainWindow
         var key = new HdKey(a.Transport, a.Ready, a.Streaming, a.Error, a.WriteErrors, s.Connected, s.Native, s.Transport,
             s.HdRumble, on, (int)(a.PacketsPerSecond / 5), b?.State ?? BridgeState.Off,
             bridgeOn ? b!.Source : FeedbackSource.Waiting, bridgeOn ? b!.DisplayQueueDelay : null,
-            bridgeOn ? b!.Dropped : 0, bridgeOn ? b!.Underruns : 0);
+            bridgeOn ? b!.Dropped : 0, bridgeOn ? b!.Underruns : 0, _effectsPaused, s.PadHidden, padOutput,
+            s.Native && !bridgeOn ? b?.Detail ?? "" : "");
         if (key == _hdKey) return;
         _hdKey = key;
         Brush dot;
         string headline, detail;
-        if (bridgeOn)
+        if (_effectsPaused)
+        {
+            dot = WarningBrush;
+            headline = "لرزش و تریگرها متوقف‌اند";
+            detail = ControllerEngine.PausedNote;
+        }
+        else if (bridgeOn)
         {
             // Native over Bluetooth: say where the feeling comes from and how fresh it is, so a weak feeling
             // can be told apart: from the game, from the conversion, or from the link.
@@ -410,6 +420,7 @@ public partial class MainWindow
                 FeedbackSource.GameHaptics => "هپتیک خود بازی",
                 FeedbackSource.ConvertedRumble => "لرزش بازی، تبدیل‌شده به هپتیک",
                 FeedbackSource.PlainRumble => "لرزش سادهٔ بازی (موتور شبیه‌سازی دسته)",
+                FeedbackSource.OwnTest => "تست هپتیک برنامه",
                 _ => "در انتظار سیگنال بازی",
             };
             var parts = new List<string>();
@@ -419,6 +430,8 @@ public partial class MainWindow
                 parts.Add("در انتظار نخستین اندازه‌گیری صف هپتیک بازی");
             else if (b.Source == FeedbackSource.ConvertedRumble)
                 parts.Add("موج از شدت لرزش بازی در لحظهٔ ارسال ساخته می‌شود.");
+            else if (b.Source == FeedbackSource.OwnTest)
+                parts.Add("الگوی تست از مسیر هپتیک بازی‌ها به دسته می‌رود.");
             else parts.Add("دسته در اختیار بازی است؛ هر هپتیک یا لرزشی که بفرستد همین‌جا نشان داده می‌شود.");
             if (b.Dropped > 0) parts.Add($"{b.Dropped} بسته برای تازه ماندن حذف شد");
             if (b.Underruns > 0) parts.Add($"{b.Underruns} وقفه");
@@ -426,9 +439,9 @@ public partial class MainWindow
         }
         else if (s.Native)
         {
-            dot = Brushes.DeepSkyBlue;
-            headline = "حالت بومی";
-            detail = "برای هپتیک بومی از کابل USB داده یا پل بلوتوث استفاده کنید.";
+            dot = padOutput ? Brushes.DeepSkyBlue : WarningBrush;
+            headline = padOutput ? "خروجی هپتیک دسته آماده است" : s.PadHidden ? "دسته پنهان است" : "هپتیک بومی آماده نیست";
+            detail = padOutput ? "بازی‌ها هپتیک را مستقیم به دسته می‌فرستند؛ «تست هپتیک HD» از همین مسیر پخش می‌شود." : NativeHapticTest.NoOutput(b ?? new(), s.PadHidden);
         }
         else if (!s.Connected)
         {
@@ -471,7 +484,7 @@ public partial class MainWindow
         HdDot.Fill = dot;
         HdHeadline.Text = headline;
         HdDetail.Text = detail;
-        HdTestButton.IsEnabled = a.Ready && !s.Native;
+        HdTestButton.IsEnabled = a.Ready || s.Native || _effectsPaused; // paused: a click says how to resume
         SweepButton.IsEnabled = a.Ready && !s.Native;
     }
 

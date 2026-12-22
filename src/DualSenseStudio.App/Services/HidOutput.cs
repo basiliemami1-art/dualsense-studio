@@ -232,6 +232,34 @@ internal static class HidNative
         return found;
     }
 
+    /// <summary>
+    /// Windows lists a DualSense, but none can be opened: HidHide hides it from this program. (It is hidden per
+    /// program path, so a copy in another folder is a different program.) The bridge's virtual pad does not count.
+    /// </summary>
+    public static bool DualSenseHidden(string virtualPath) => DualSenseHidden(Candidates(null), virtualPath, path =>
+    {
+        using var handle = Open(path, 0, overlapped: false);
+        return handle.IsInvalid ? Marshal.GetLastWin32Error() : 0;
+    });
+
+    internal static bool DualSenseHidden(IEnumerable<string> paths, string virtualPath, Func<string, int> open)
+    {
+        const int AccessDenied = 5;
+        var hidden = false;
+        foreach (var path in paths)
+        {
+            if (!IsDualSensePath(path) || path.Equals(virtualPath, StringComparison.OrdinalIgnoreCase)) continue;
+            var error = open(path);
+            if (error == 0) return false;
+            hidden |= error == AccessDenied;
+        }
+        return hidden;
+    }
+
+    // "VID_054C&PID_0CE6" with a cable, "VID&0002054C_PID&0DF2" over Bluetooth.
+    private static bool IsDualSensePath(string path) => path.Contains("054C", StringComparison.OrdinalIgnoreCase)
+        && (path.Contains("0CE6", StringComparison.OrdinalIgnoreCase) || path.Contains("0DF2", StringComparison.OrdinalIgnoreCase));
+
     private static IEnumerable<string> Candidates(string? preferred)
     {
         if (!string.IsNullOrEmpty(preferred) && preferred.StartsWith(@"\\?\", StringComparison.Ordinal)) yield return preferred;

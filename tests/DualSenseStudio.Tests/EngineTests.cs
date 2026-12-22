@@ -52,7 +52,7 @@ public sealed class EngineTests : IDisposable
 
     private ControllerEngine Start(AppSettings settings)
     {
-        _engine = new ControllerEngine(settings, _output, new GameLibrary(Path.Combine(_folder, "games.json")));
+        _engine = new ControllerEngine(settings, _output, new GameLibrary(Path.Combine(_folder, "games.json")), padHidden: () => false);
         Until(() => _engine.Frame.Status is { Connected: true, VirtualConnected: true }, "controller and output ready");
         return _engine;
     }
@@ -230,6 +230,100 @@ public sealed class EngineTests : IDisposable
         engine.Configure(Safe);
         Until(() => !engine.Frame.Status.Native && WatchedPad.Closed == WatchedPad.Opened, "handle closed in compatibility mode");
         Assert.Equal(sent, _output.ReportsSent);
+    }
+
+    [Fact]
+    public void AControllerHiddenByHidHideIsReported()
+    {
+        const string cable = @"\\?\HID#VID_054C&PID_0CE6&MI_03#1", bluetooth = @"\\?\HID#{00001124}_VID&0002054c_PID&0df2#2", mouse = @"\\?\HID#VID_046D&PID_C077#3";
+        int Refused(string path) => path == cable ? 0 : 5;
+        Assert.True(HidNative.DualSenseHidden([mouse, bluetooth], "", Refused));
+        Assert.True(HidNative.DualSenseHidden([cable, bluetooth], cable, Refused)); // only the bridge's own pad is open
+        Assert.False(HidNative.DualSenseHidden([cable, bluetooth], "", Refused));
+        Assert.False(HidNative.DualSenseHidden([mouse], "", Refused));
+        Assert.False(HidNative.DualSenseHidden([bluetooth], "", _ => 32)); // in use by another program
+
+        var hidden = true;
+        _pad.Unplug();
+        _engine = new ControllerEngine(Safe, _output, new GameLibrary(Path.Combine(_folder, "games.json")), padHidden: () => Volatile.Read(ref hidden));
+        Until(() => _engine.Frame.Status.PadHidden, "hidden controller reported");
+        Volatile.Write(ref hidden, false);
+        Until(() => !_engine.Frame.Status.PadHidden, "visible again");
+        Until(() => Log().Any(l => l.Contains("جست‌وجوی مجدد")), "looked for it again");
+        _pad.Forget();
+        _pad.Plug();
+        Until(() => _engine.Frame.Status is { Connected: true, PadHidden: false }, "connected");
+    }
+
+    [Fact]
+    public void TheHapticTestNamesTheRealReasonItCannotBeFelt()
+    {
+        string Why(BridgeStatus bridge, bool hidden = false) => NativeHapticTest.Problem(null, false, bridge, hidden);
+        Assert.Equal(NativeHapticTest.HiddenNote, Why(new(BridgeState.WaitingForPad), hidden: true));
+        Assert.Equal("no usbip", Why(new(BridgeState.NeedsUsbIp, "no usbip")));
+        Assert.Equal("broken", Why(new(BridgeState.Failed, "broken")));
+        var reasons = new[] { Why(new()), Why(new(BridgeState.Starting)), Why(new(BridgeState.WaitingForPad)), NativeHapticTest.HiddenNote };
+        Assert.Equal(4, reasons.Distinct().Count());
+        Assert.DoesNotContain("", reasons);
+
+        // Played in Windows is not yet sent to the pad.
+        Assert.False(NativeHapticTest.Reached(() => 7, 7, waitMs: 120));
+        var sent = 7L;
+        Assert.True(NativeHapticTest.Reached(() => sent++, 7));
+    }
+
+    private sealed class PlayedStream : IHapticStream
+    {
+        public readonly List<float> Left = [], Right = [];
+        public float Speaker;
+        public volatile bool Closed, Fail;
+        public int Wanted() => Fail ? throw new InvalidOperationException("device in use") : 960;
+        public void Write(ReadOnlySpan<float> speaker, ReadOnlySpan<float> left, ReadOnlySpan<float> right)
+        {
+            foreach (var v in speaker) Speaker = Math.Max(Speaker, Math.Abs(v));
+            lock (Left) { Left.AddRange(left); Right.AddRange(right); }
+        }
+        public void Dispose() => Closed = true;
+    }
+
+    [Fact]
+    public void TheHapticTestPlaysOnTheGamesOutputInNativeMode()
+    {
+        var streams = new List<PlayedStream>(); var fail = false; var opened = "";
+        _engine = new ControllerEngine(Safe with { NativeHapticsPassthrough = true }, _output, new GameLibrary(Path.Combine(_folder, "games.json")), () => null,
+            id => { opened = id; var s = new PlayedStream { Fail = fail }; lock (streams) streams.Add(s); return s; });
+        var engine = _engine;
+        Until(() => engine.Frame.Status.Native, "native mode");
+        var pad = new AudioEndpointInfo("pad", "DualSense", HapticAudio.StateActive, 4, false, 1, 1, 1, 0x33, false);
+        foreach (var broken in new[] { null, pad with { State = HapticAudio.StateDisabled }, pad with { State = HapticAudio.StateNotPresent }, pad with { Channels = 2 }, pad with { Muted = true } })
+            Assert.NotEqual("", engine.TestNativeHaptics(broken));
+        Assert.Empty(streams);
+
+        Assert.Equal("", engine.TestNativeHaptics(pad));
+        Until(() => streams is [{ Closed: true }], "test played and closed");
+        var played = streams[0];
+        Assert.Equal("pad", opened);
+        Assert.Equal(0, played.Speaker); // felt, not heard
+        Assert.True(played.Left.Count >= HapticPatterns.HapticTestFrames);
+        for (var i = 0; i < HapticPatterns.HapticTestFrames; i += 97)
+            Assert.Equal(HapticPatterns.Haptic(i), (played.Left[i], played.Right[i]));
+        Assert.All(played.Left.Skip(HapticPatterns.HapticTestFrames), v => Assert.Equal(0, v));
+
+        Assert.Equal("", engine.TestNativeHaptics(pad));
+        Until(() => streams.Count == 2, "second test started");
+        engine.StopEffects();
+        Until(() => streams[1].Closed, "Stop effects ends it");
+        Assert.True(streams[1].Left.Count < HapticPatterns.HapticTestFrames);
+        Assert.Equal(ControllerEngine.PausedNote, engine.TestNativeHaptics(pad));
+        Thread.Sleep(100);
+        Assert.Equal(2, streams.Count); // paused
+        engine.ResumeEffects();
+        fail = true;
+        Assert.Equal("", engine.TestNativeHaptics(pad));
+        (string Title, string Text) notice = default;
+        Until(() => engine.TryReadNotice(out notice), "failure reported");
+        Assert.Contains("device in use", notice.Text);
+        _pad.Forget();
     }
 
     [Fact]

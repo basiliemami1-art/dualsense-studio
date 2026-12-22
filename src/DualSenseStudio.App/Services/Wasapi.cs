@@ -73,7 +73,7 @@ internal static class Wasapi
 }
 
 /// <summary>Four-channel stream to a USB DualSense: the same layout games use for native haptics.</summary>
-internal sealed class UsbControllerStream : IDisposable
+internal sealed class UsbControllerStream : IHapticStream
 {
     public const int TargetFrames = 960; // keep ~20 ms queued
     private readonly Wasapi.IAudioClient _client;

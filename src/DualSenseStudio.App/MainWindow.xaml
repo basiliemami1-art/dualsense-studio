@@ -14,7 +14,10 @@
      <Image Width="30" Height="30" Margin="0,0,9,0" Stretch="Uniform" SnapsToDevicePixels="True"><Image.Source><BitmapImage UriSource="Assets/dualsense-pulse-app.png" DecodePixelWidth="64"/></Image.Source></Image>
      <TextBlock Text="DualSense Studio" Foreground="{DynamicResource P_EAF0FA}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
     </StackPanel>
-    <Button x:Name="ResumeButton" Grid.Column="1" Click="Resume_Click" Visibility="Collapsed" Content="ادامهٔ افکت‌ها" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="9,5" FontSize="11"/>
+    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+     <Button x:Name="HiddenPadButton" Click="HidHideFix_Click" Visibility="Collapsed" Content="اجازهٔ دیدن دسته در HidHide (تأیید مدیر)" Padding="9,5" FontSize="11" Margin="0,0,8,0"/>
+     <Button x:Name="ResumeButton" Click="Resume_Click" Visibility="Collapsed" Content="ادامهٔ افکت‌ها" Padding="9,5" FontSize="11"/>
+    </StackPanel>
     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" FlowDirection="LeftToRight">
      <Button Style="{StaticResource WinChromeButton}" Click="Compact_Click" ToolTip="نمای جمع‌وجور" AutomationProperties.Name="نمای جمع‌وجور">
       <TextBlock Text="&#xE73F;" FontFamily="Segoe MDL2 Assets" FontSize="13"/>

@@ -2,6 +2,13 @@
 
 All notable changes to DualSense Studio. Documentation is available in [English](README.md) and [Persian (فارسی)](README.fa.md).
 
+## 2.2.2 — 2026-12-22
+
+- **Test HD haptics** also works while native haptics is on, over USB and through the Bluetooth bridge. The pattern plays on the same output games use, so it checks that path too, and it is never counted as a game's haptics. Over Bluetooth the app also checks that the pattern was really sent to the controller.
+- The haptics page says when effects are paused (the red button or **Esc**) and how to resume them; before, it kept saying it was waiting for the game.
+- When HidHide hides the controller from the app (it allows programs by their folder, so a portable or moved copy counts as a new one), the window says so and offers **Allow this app in HidHide**. Before, the app only waited for a controller.
+- When native haptics are not ready, the haptics page and the test name the real reason: HidHide, USBip missing, no controller, or the virtual controller still starting. The answer to the HidHide prompt is shown too.
+
 ## 2.2.1 — 2026-12-22
 
 - The live preview keeps moving while native haptics is on, over USB and Bluetooth. It only reads the controller and never sends it anything, so the game's haptics and triggers are not affected, and it stops reading while the window is minimised.

@@ -188,7 +188,7 @@ internal sealed class BridgeAudio : IDisposable
         // Decided on the filtered signal, not the 8-bit bytes: a very quiet texture may round to only a
         // few steps per packet and is still the game's haptics, not silence.
         var felt = _decimator.LastPeak >= HapticDecimator.FeltThreshold;
-        if (felt) { Interlocked.Exchange(ref _gameHapticsAt, Environment.TickCount64); _session.Drive.Haptic(Frames); }
+        if (felt) { Interlocked.Exchange(ref _gameHapticsAt, Environment.TickCount64); if (!_session.OwnTest) _session.Drive.Haptic(Frames); }
         // Vibration switched off by the player: what the game sent still counts as its own, but is not played.
         if (felt && _session.Options.Vibration == 3) { Array.Clear(haptics); felt = false; }
         if (peak > 1e-4f) _session.Drive.Speaker(Frames);

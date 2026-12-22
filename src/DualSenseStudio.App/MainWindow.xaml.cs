@@ -43,7 +43,7 @@ public partial class MainWindow : Window
     /// <summary>What the HD status line was last drawn from; compared field by field, no text built first.</summary>
     private readonly record struct HdKey(string Transport, bool Ready, bool Streaming, string Error, long WriteErrors,
         bool Connected, bool Native, string PadTransport, bool HdRumble, bool On, int Rate,
-        BridgeState Bridge, FeedbackSource Source, QueueDelay? QueueDelay, long Dropped, long Underruns);
+        BridgeState Bridge, FeedbackSource Source, QueueDelay? QueueDelay, long Dropped, long Underruns, bool Paused, bool Hidden, bool PadOutput, string BridgeDetail);
     private HdKey? _hdKey;
     private GyroState? _lastGyro;
     private ProfileSlot?[] _profiles = new ProfileSlot?[ProfileSlot.Count];
@@ -338,7 +338,9 @@ public partial class MainWindow : Window
             : "لرزش بازی‌های XInput به DualSense منتقل می‌شود. بازی‌های دارای پشتیبانی DualSense خودکار دسته را مستقیم می‌گیرند.");
         // Profiles, back buttons and stick options also reach a game in native mode (through the bridge).
         FeedbackControls.IsEnabled = !EffectiveNative && !_effectsPaused;
-        HdControls.IsEnabled = !EffectiveNative && !_effectsPaused;
+        // The haptic test works in both modes; the rest of the group only shapes compatibility mode's haptics.
+        foreach (UIElement control in HdControls.Children)
+            if (control != HdTestButton) control.IsEnabled = !EffectiveNative && !_effectsPaused;
     }
 
     private void Tick(object? sender, EventArgs e)
@@ -365,7 +367,7 @@ public partial class MainWindow : Window
         if (_engine != null && _engine.TrialRequest != _shownTrialRequest) _gamesDirty = true;
         if (_gamesDirty && GamesPanel.IsVisible && !_gameBoxes.Any(b => b.IsDropDownOpen)) { _gamesDirty = false; RefreshGames(); }
         UpdateHaptics(frame.Haptics, frame.Status, frame.Audio, frame.BridgePeaks);
-        UpdateHd(frame.Audio, frame.Status);
+        UpdateHd(frame.Audio, frame.Status, frame.Haptics?.Endpoint?.HasHapticChannels == true);
         var sweep = frame.Audio?.SweepHz ?? 0;
         SweepText.Text = sweep > 0 ? $"{sweep} Hz" : "—";
         UpdateGyro(frame.Gyro);
@@ -467,7 +469,14 @@ public partial class MainWindow : Window
         return panel;
     }
     private void TestRumble_Click(object sender, RoutedEventArgs e) => RumbleChannel(true, true);
-    private void HdTest_Click(object sender, RoutedEventArgs e) => _engine?.TestHdHaptics();
+    private void HdTest_Click(object sender, RoutedEventArgs e)
+    {
+        if (_engine == null) return;
+        if (_effectsPaused) { Notice(ControllerEngine.PausedNote); return; }
+        if (!_engine.Frame.Status.Native) { _engine.TestHdHaptics(); return; }
+        var problem = _engine.TestNativeHaptics();
+        Notice(problem.Length > 0 ? problem : "تست هپتیک بومی: جاروب چپ به راست و دو ضربان، از همان مسیری که بازی‌ها استفاده می‌کنند.");
+    }
     private void Sweep_Click(object sender, RoutedEventArgs e) => _engine?.TestSweep();
     private int _dsuPort = DsuServer.DefaultPort;
     private string _language = "";

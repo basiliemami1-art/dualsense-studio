@@ -24,7 +24,7 @@ public sealed record EngineStatus(bool Connected = false, bool Native = false, b
     bool Rumble = false, bool Led = false, long Reports = 0, double PollHz = 0, double ProcessingMs = 0,
     string Error = "", string Feedback = "لرزش: آماده", long FeedbackCount = 0, uint SelectedId = 0,
     DeviceChoice[]? Devices = null, bool Keyboard = false, int PlayerIndex = -1, string Game = "", bool AutoNative = false,
-    bool HdRumble = false, BridgeStatus? Bridge = null, string GameNote = "", VirtualPadKind OutputKind = VirtualPadKind.Xbox360, string TuningKey = "", bool Second = false, TimingStats Timing = default, bool MicMuted = false)
+    bool HdRumble = false, BridgeStatus? Bridge = null, string GameNote = "", VirtualPadKind OutputKind = VirtualPadKind.Xbox360, string TuningKey = "", bool Second = false, TimingStats Timing = default, bool MicMuted = false, bool PadHidden = false)
 {
     public bool BluetoothNative => Native && Bridge?.State == BridgeState.Running;
     public (float Left, float Right) Levels(HapticReport? monitor, ControllerAudioStatus? audio, (float, float) bridge)
@@ -54,7 +54,11 @@ public sealed partial class ControllerEngine : IDisposable
     private readonly GyroAim _gyroAim = new();
     private readonly EdgeButtons _edge = new();
     private readonly NativePadView _view;
+    private readonly NativeHapticTest _nativeTest;
     private volatile bool _previewWanted;
+    private readonly Func<bool> _padHidden;
+    private bool _hidden;
+    private long _nextHiddenCheck;
     /// <summary>Whether someone can see the live preview. Only then is the pad watched in native mode.</summary>
     public bool PreviewWanted { set => _previewWanted = value; }
     private readonly ConcurrentQueue<int> _profileRequests = new();
@@ -143,8 +147,11 @@ public sealed partial class ControllerEngine : IDisposable
     public ControllerEngine(AppSettings settings) : this(settings, new VirtualPadService(), new GameLibrary(background: true)) { }
 
     /// <summary>Tests pass a virtual pad that needs no driver, a library that is not the user's, and a pad to watch.</summary>
-    internal ControllerEngine(AppSettings settings, IVirtualPad output, GameLibrary library, Func<IPadReports?>? watch = null)
+    internal ControllerEngine(AppSettings settings, IVirtualPad output, GameLibrary library, Func<IPadReports?>? watch = null,
+        Func<string, IHapticStream>? play = null, Func<bool>? padHidden = null)
     {
+        _padHidden = padHidden ?? (() => HidNative.DualSenseHidden(DualSenseBridge.VirtualPath));
+        _nativeTest = new(play);
         _view = new(watch ?? (() => HidInput.OpenToWatch(DualSenseBridge.VirtualPath)));
         _requested = settings;
         _virtual = output;
@@ -154,6 +161,7 @@ public sealed partial class ControllerEngine : IDisposable
         _hdTimed = (low, high, duration, at) => _audio.PushRumble(low, high, duration, at);
         _virtual.RumbleFeedback += ReceiveFeedback;
         if (_library.LoadNote.Length > 0) _messages.Enqueue(_library.LoadNote);
+        _bridge.HidHideAnswered = text => _notices.Enqueue(("HidHide", text));
         _library.SaveFailed += error => _notices.Enqueue(("ذخیرهٔ بازی‌ها ناموفق بود", error));
         _tracker = new GameTracker(exe => Volatile.Read(ref _knownGames).Contains(exe) || _library.Contains(exe));
         _thread = new Thread(Run) { IsBackground = true, Name = "DualSense input and feedback" };
@@ -196,6 +204,28 @@ public sealed partial class ControllerEngine : IDisposable
         _rumble.Test(low, high, Environment.TickCount64);
         _messages.Enqueue("تست ۶۵۰ میلی‌ثانیه‌ای لرزش شروع شد.");
     });
+    /// <summary>
+    /// The same pattern in native mode, on the output games play their haptics on. Returns why it cannot be
+    /// played, or "" when it was started.
+    /// </summary>
+    public string TestNativeHaptics() => TestNativeHaptics(_haptics.Current.Endpoint);
+    internal const string PausedNote = "افکت‌ها متوقف‌اند؛ برای برگشتن لرزش و تریگرها «ادامهٔ افکت‌ها» را در بالای پنجره بزنید.";
+    internal string TestNativeHaptics(AudioEndpointInfo? endpoint)
+    {
+        var bridged = _bridge.Status.State == BridgeState.Running;
+        var problem = NativeHapticTest.Problem(endpoint, bridged && Volatile.Read(ref _requested).NativeVibration == 3, _bridge.Status, Frame.Status.PadHidden);
+        if (_paused) return PausedNote;
+        if (problem.Length > 0) return problem;
+        _bridge.ExpectTest(NativeHapticTest.LengthMs + 700);
+        var before = _bridge.Status.HapticPackets;
+        _nativeTest.Play(endpoint!.Id, why => _notices.Enqueue(("تست هپتیک انجام نشد", why)), () =>
+        {
+            if (!bridged) return;
+            if (NativeHapticTest.Reached(() => _bridge.Status.HapticPackets, before)) _messages.Enqueue("تست هپتیک از راه بلوتوث به دسته فرستاده شد.");
+            else _notices.Enqueue(("تست هپتیک به دسته نرسید", "الگوی تست پخش شد، ولی چیزی از راه بلوتوث به دسته فرستاده نشد. دسته را خاموش و دوباره روشن کنید و باز امتحان کنید."));
+        });
+        return "";
+    }
     /// <summary>Plays the built-in haptic pattern straight on the controller's haptic lane.</summary>
     public void TestHdHaptics() => _commands.Enqueue(() =>
     {
@@ -226,6 +256,7 @@ public sealed partial class ControllerEngine : IDisposable
     {
         _paused = true;
         _audio.Cancel();
+        _nativeTest.Cancel();
         _commands.Enqueue(() =>
         {
             StopFeedback();
@@ -250,7 +281,7 @@ public sealed partial class ControllerEngine : IDisposable
         _applied = settings;
         if (previous == null || previous.NativeHapticsPassthrough != settings.NativeHapticsPassthrough)
         {
-            StopFeedback(); _virtual.Dispose();
+            StopFeedback(); _virtual.Dispose(); _nativeTest.Cancel();
             // The virtual DualSense must be unplugged before SDL starts again, or SDL opens it as our
             // controller and everything sent to it would loop through the bridge back to the real pad.
             if (!settings.NativeHapticsPassthrough) _bridge.StopAndWait(3000);
@@ -401,6 +432,18 @@ public sealed partial class ControllerEngine : IDisposable
         if (!_sdl.SetAdaptiveTriggers(settings.AdaptiveTriggerMode, left, right)) _messages.Enqueue($"تنظیم مقاومت تریگر ارسال نشد: {_sdl.LastError}");
     }
 
+    // HidHide hides the pad per program, so a new copy of the app may be left without one and look broken.
+    private void UpdateHidden(AppSettings settings, bool connected, long now)
+    {
+        if (connected || _bridge.Status.State is BridgeState.Starting or BridgeState.Running) { _hidden = false; return; }
+        if (now < _nextHiddenCheck) return;
+        _nextHiddenCheck = now + 2000;
+        var hidden = _padHidden();
+        // Allowed again: Windows announces no new device, so SDL has to look for itself.
+        if (_hidden && !hidden && !settings.NativeHapticsPassthrough) Reconnect();
+        _hidden = hidden;
+    }
+
     // Native mode, for the screen only: the bridge already reads a Bluetooth pad; any other is watched
     // read-only. Nothing seen here reaches the virtual pad, the profiles or the controller.
     private void UpdateNativePreview(bool watching, PadState seen, PadState shown)
@@ -487,7 +530,7 @@ public sealed partial class ControllerEngine : IDisposable
             // A microphone this app muted must not stay muted after it closes.
             if (_windowsMicMutedByUs) HapticAudio.SetDefaultMicrophoneMute(false);
             if (_micMuted && _sdl.IsConnected) _sdl.SetMuteLight(false);
-            _virtual.Dispose(); StopFeedback(); _audio.Dispose(); _bridge.Dispose(); _view.Dispose(); _sdl.Dispose(); _haptics.Dispose();
+            _virtual.Dispose(); StopFeedback(); _audio.Dispose(); _nativeTest.Dispose(); _bridge.Dispose(); _view.Dispose(); _sdl.Dispose(); _haptics.Dispose();
             _dsu?.Dispose();
             InputClock.Restore(mmcss);
             _tracker.Dispose();
@@ -613,6 +656,7 @@ public sealed partial class ControllerEngine : IDisposable
                 else _triggerVibe = (0, 0);
                 var watching = settings.NativeHapticsPassthrough && _previewWanted;
                 UpdateNativePreview(watching, seen, shown);
+                UpdateHidden(settings, connected, now);
                 loops++;
                 var cost = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
                 processingTotal += cost;
@@ -637,7 +681,7 @@ public sealed partial class ControllerEngine : IDisposable
                         bridge, _decision.Note, _virtual.Kind,
                         connected && !string.IsNullOrWhiteSpace(_sdl.Serial) ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                             System.Text.Encoding.UTF8.GetBytes(_sdl.Serial)))[..20] : "", _sdl.SecondConnected,
-                        TimingStats.Measure(samples.AsSpan(0, Math.Min(loops, samples.Length))), _micMuted);
+                        TimingStats.Measure(samples.AsSpan(0, Math.Min(loops, samples.Length))), _micMuted, _hidden);
                     metricsStart = Stopwatch.GetTimestamp(); loops = 0; processingTotal = 0;
                 }
                 if (now >= nextPublish)

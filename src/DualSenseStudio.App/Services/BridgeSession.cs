@@ -48,6 +48,10 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
     /// <summary>When the game last wrote an output report (Environment.TickCount64).</summary>
     internal long LastCommand => Volatile.Read(ref _lastCommand);
     internal GameDriveCounter Drive { get; } = new();
+    private long _testUntil;
+    /// <summary>The app's own haptic test is on its way through the virtual pad: it is not something a game did.</summary>
+    internal bool OwnTest => Environment.TickCount64 < Volatile.Read(ref _testUntil);
+    internal void ExpectTest(int ms) => Volatile.Write(ref _testUntil, Environment.TickCount64 + ms);
     /// <summary>The pad's microphone is streaming (a game records and the player has not muted it).</summary>
     internal bool MicrophoneOn => _micOn;
     internal PadMicrophone Microphone => _mic;
@@ -146,7 +150,7 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
         _device.InputReports, _device.OutputReports, _device.AudioPackets, _audio.Sent, _audio.SpeakerActive, _audio.Underruns,
         Drive: Drive.Snapshot(), Battery: Volatile.Read(ref _battery), Charging: Volatile.Read(ref _charging),
         LastActivity: Volatile.Read(ref _lastActivity), PadPath: _input.Path,
-        Source: _audio.GameHapticsActive ? FeedbackSource.GameHaptics : _audio.SynthActive ? FeedbackSource.ConvertedRumble
+        Source: OwnTest ? FeedbackSource.OwnTest : _audio.GameHapticsActive ? FeedbackSource.GameHaptics : _audio.SynthActive ? FeedbackSource.ConvertedRumble
             : _plainRumble && Environment.TickCount64 - LastCommand < 15000 ? FeedbackSource.PlainRumble : FeedbackSource.Waiting,
         NativeQueueDelay: _audio.NativeQueueDelay, Dropped: _audio.Dropped, Peaks: _audio.Peaks);
 

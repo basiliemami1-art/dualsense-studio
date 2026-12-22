@@ -100,7 +100,7 @@ public sealed record BridgeStatus(BridgeState State = BridgeState.Off, string De
 public sealed record QueueDelay(int MedianMs, int P95Ms);
 
 /// <summary>Where the pad's vibration comes from at this moment.</summary>
-public enum FeedbackSource { Waiting, GameHaptics, ConvertedRumble, PlainRumble }
+public enum FeedbackSource { Waiting, GameHaptics, ConvertedRumble, PlainRumble, OwnTest }
 
 /// <summary>
 /// Running totals of what games drove through the virtual pad, every command counted (the log samples).
@@ -205,6 +205,8 @@ public sealed class DualSenseBridge : IDisposable
     public BridgeStatus Status => Volatile.Read(ref _status);
     /// <summary>The real pad's current input while the bridge carries it to a game.</summary>
     public bool CopyInput(PadState pad) => Volatile.Read(ref _session)?.CopyInput(pad) == true;
+    /// <summary>The app is about to play its own test on the virtual pad.</summary>
+    public void ExpectTest(int ms) => Volatile.Read(ref _session)?.ExpectTest(ms);
     public bool TryReadMessage(out string? message) => _messages.TryDequeue(out message);
     /// <summary>
     /// HID path of the virtual pad this bridge last plugged in. GenericPad itself must never open it as
@@ -221,6 +223,8 @@ public sealed class DualSenseBridge : IDisposable
 
     /// <summary>Asks HidHide (one UAC prompt) to allow GenericPad and hide the connected Bluetooth pad.</summary>
     public void FixHidHide() { _fixHidHide = true; _wake.Set(); }
+    /// <summary>What came of <see cref="FixHidHide"/>, also when the player declined the prompt.</summary>
+    public Action<string>? HidHideAnswered { get; set; }
 
     /// <summary>The player's native-mode settings; they apply to the running session at once.</summary>
     public void Configure(BridgeOptions options)
@@ -271,6 +275,15 @@ public sealed class DualSenseBridge : IDisposable
         }
         while (!_stop)
         {
+            // Also with the bridge off: in compatibility mode the app needs to see the pad just as much.
+            if (_fixHidHide)
+            {
+                _fixHidHide = false;
+                var (_, message) = HidHideGuard.Fix(HidNative.FindBluetoothDualSense(null));
+                HidHideAnswered?.Invoke(message);
+                BridgeLog.Write($"HidHide fix: {message}");
+                nextHidHide = 0;
+            }
             if (!_enabled) { Publish(new()); last = ""; _idle.Set(); _wake.WaitOne(500); continue; }
             if (FindUsbIp() == null)
             {
@@ -278,15 +291,6 @@ public sealed class DualSenseBridge : IDisposable
                 _wake.WaitOne(5000); continue;
             }
             var path = HidNative.FindBluetoothDualSense(null);
-            if (_fixHidHide)
-            {
-                _fixHidHide = false;
-                var (_, message) = HidHideGuard.Fix(path);
-                _messages.Enqueue(message);
-                BridgeLog.Write($"HidHide fix: {message}");
-                nextHidHide = 0;
-                path = HidNative.FindBluetoothDualSense(null);
-            }
             if (Environment.TickCount64 >= nextHidHide)
             {
                 var state = HidHideGuard.Check(path);
