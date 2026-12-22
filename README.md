@@ -26,7 +26,7 @@
 
 <a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=en#video"><img width="100%" src="site/assets/promo-readme.jpg" alt="Watch the one-minute tour with Persian subtitles"></a>
 
-<p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.1.4/dualsense-studio-tour.mp4">Download MP4</a> · <a href="motion/README.md">Motion source</a></p>
+<p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.2.0/dualsense-studio-tour.mp4">Download MP4</a> · <a href="motion/README.md">Motion source</a></p>
 
 ## Start in three steps
 

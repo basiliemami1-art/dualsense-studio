@@ -28,7 +28,7 @@
 
 <a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=fa#video"><img width="100%" src="site/assets/promo-fa.jpg" alt="تماشای معرفی یک‌دقیقه‌ای با زیرنویس فارسی"></a>
 
-<p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.1.4/dualsense-studio-tour.mp4">دانلود ویدیو</a> · <a href="motion/README.md">سورس موشن</a></p>
+<p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.2.0/dualsense-studio-tour.mp4">دانلود ویدیو</a> · <a href="motion/README.md">سورس موشن</a></p>
 
 ## راه‌اندازی در سه گام
 

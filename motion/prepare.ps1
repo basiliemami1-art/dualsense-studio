@@ -1,4 +1,4 @@
-param([string]$Film = 'https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.1.4/dualsense-studio-tour.mp4')
+param([string]$Film = 'https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.2.0/dualsense-studio-tour.mp4')
 $ErrorActionPreference = 'Stop'
 $public = Join-Path $PSScriptRoot 'public'
 New-Item -ItemType Directory -Force "$public/orbit" | Out-Null
