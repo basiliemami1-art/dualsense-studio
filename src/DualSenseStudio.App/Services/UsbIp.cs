@@ -49,6 +49,8 @@ public sealed class UsbIpServer : IDisposable
 
     public event Action<string>? Log;
     public bool Imported => Volatile.Read(ref _active) != null;
+    /// <summary>The port in use; asked for port 0, Windows gives a free one.</summary>
+    internal int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
 
     public UsbIpServer(IUsbIpDevice device, int port = DefaultPort)
     {

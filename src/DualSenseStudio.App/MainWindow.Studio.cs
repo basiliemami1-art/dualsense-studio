@@ -22,10 +22,24 @@ public partial class MainWindow
     {
         if (e.OriginalSource != SideTabs || SideTabs.SelectedItem is not TabItem page) return;
         PageHeading.Text = Loc.T(page.Header.ToString() ?? "");
+        PageHint.Text = Loc.T(PageHints[Math.Clamp(SideTabs.SelectedIndex, 0, PageHints.Length - 1)]);
         if (_uiReady) _lastDrawn = null;
-        if (_uiReady && ReduceToggle.IsChecked != true && SystemParameters.ClientAreaAnimation)
-            SideTabs.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(.62,1,TimeSpan.FromMilliseconds(150)));
+        if (!_uiReady || !Motion || page.Content is not UIElement sheet) return;
+        // The new page settles into place; once there, nothing keeps running.
+        var ease = new System.Windows.Media.Animation.CubicEase();
+        var slide = new TranslateTransform();
+        sheet.RenderTransform = slide;
+        slide.BeginAnimation(TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
+        sheet.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(.3, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
     }
+
+    // What each page is for, in the order of the menu.
+    private static readonly string[] PageHints =
+    [
+        "دسته، خروجی بازی و پروفایل‌ها", "منحنی، ددزون و حساسیت استیک‌ها", "نشانه‌گیری با حرکت دسته", "لرزش HD و شدت آن",
+        "الگوی لرزش خودتان را بسازید", "تریگر و ضربه، هماهنگ با کاری که در بازی می‌کنید", "مقاومت L2 و R2",
+        "وقتی دسته در اختیار خود بازی است", "حالت هر بازی، جداگانه", "پروفایل‌ها، ظاهر برنامه و سلامت دسته", "سرعت، پیش‌نیازها و گزارش‌ها",
+    ];
 
     private void Rail_Click(object sender, RoutedEventArgs e)
     {
@@ -38,11 +52,12 @@ public partial class MainWindow
         var narrow = (ActualWidth > 0 ? ActualWidth : Width) < 1130;
         var collapsed = _railClosed ?? narrow;
         var slim = !_compact && (ActualWidth > 0 ? ActualWidth : Width) < 960;
-        Hero.Visibility = slim ? Visibility.Collapsed : Visibility.Visible;
+        Hero.Visibility = Stage.Visibility = slim ? Visibility.Collapsed : Visibility.Visible;
         PreviewColumn.Width = slim ? new GridLength(0) : new GridLength(1.24, GridUnitType.Star);
         Navigation.Tag = collapsed;
-        Navigation.Width = collapsed ? 48 : 140;
-        Dashboard.Visibility = ActualHeight is > 0 and < 690 ? Visibility.Collapsed : Visibility.Visible;
+        // The switch in the title bar keeps its glyph and gives up its words when there is no room.
+        Tag = (ActualWidth > 0 ? ActualWidth : Width) < 960 ? "Narrow" : null;
+        Navigation.Width = collapsed ? 48 : 154;
     }
 
     private void Compact_Click(object sender, RoutedEventArgs e)

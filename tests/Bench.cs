@@ -16,7 +16,8 @@ public partial class MainWindow
         app.InitializeComponent();
         var settings = new AppSettings(Language:"en", AutoNativeForGames:false, BluetoothBridge:false,
             CheckForUpdates:false, PadMicrophone:false, HeadphoneAuto:false, MuteButtonMic:false);
-        var window = new MainWindow(settings) { Width=1200, Height=760, ShowActivated=false, ShowInTaskbar=false };
+        var window = new MainWindow(settings) { Width=1200, Height=760, ShowActivated=false, ShowInTaskbar=false,
+            Topmost=true }; // covered by another window it would rightly draw nothing, and nothing would be measured
         window.ContentRendered += async (_,_) =>
         {
             if (window._engine != null) return;
@@ -35,6 +36,7 @@ public partial class MainWindow
                 var cpu = process.TotalProcessorTime;
                 var allocated = GC.GetTotalAllocatedBytes();
                 var collections = GC.CollectionCount(0);
+                var pictures = Controls.Pad.PadStudio.Pictures;
                 var timer = Stopwatch.StartNew();
                 var rss = new List<double>();
                 var priv = new List<double>();
@@ -48,6 +50,7 @@ public partial class MainWindow
                 var gc = GC.GetGCMemoryInfo();
                 var status = window._engine.Frame.Status;
                 rows.Add(new { mode, seconds=timer.Elapsed.TotalSeconds, samples=rss.Count,
+                    picturesPerSecond=(Controls.Pad.PadStudio.Pictures-pictures)/timer.Elapsed.TotalSeconds,
                     meanMiB=rss.Average(), maxMiB=rss.Max(),
                     // Task Manager's "Memory" column: pages only this process uses (DLL code shared with others excluded).
                     privateMeanMiB=priv.Average(), privateMaxMiB=priv.Max(),

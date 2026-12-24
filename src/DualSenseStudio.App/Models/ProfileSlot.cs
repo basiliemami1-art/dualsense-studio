@@ -13,7 +13,8 @@ public sealed record ProfileSlot(
     bool GyroAim = false, int GyroActivation = 0, int GyroSensitivity = 100, int GyroAntiDeadzone = 15, bool GyroInvertY = false,
     int LeftBackButton = 2, int RightBackButton = 1,
     int L2ResistStart = 2, int L2ResistEnd = 9, int L2ResistForce = 6,
-    int R2ResistStart = 1, int R2ResistEnd = 9, int R2ResistForce = 2, StudioPatch? Studio = null, double CurvePower = 0)
+    int R2ResistStart = 1, int R2ResistEnd = 9, int R2ResistForce = 2, StudioPatch? Studio = null, double CurvePower = 0,
+    SmartProfile? Smart = null)
 {
     public const int Count = 4;
 
@@ -24,11 +25,11 @@ public sealed record ProfileSlot(
         s.AdaptiveTriggerMode, s.LightbarColor, s.TouchpadAsBack,
         s.GyroAim, s.GyroActivation, s.GyroSensitivity, s.GyroAntiDeadzone, s.GyroInvertY,
         s.LeftBackButton, s.RightBackButton,
-        s.L2ResistStart, s.L2ResistEnd, s.L2ResistForce, s.R2ResistStart, s.R2ResistEnd, s.R2ResistForce, s.Studio, s.CurvePower);
+        s.L2ResistStart, s.L2ResistEnd, s.L2ResistForce, s.R2ResistStart, s.R2ResistEnd, s.R2ResistForce, s.Studio, s.CurvePower, s.Smart);
 
     public AppSettings ApplyTo(AppSettings s) => s with
     {
-        Studio = Studio, CurvePower = CurvePower, ProfileIndex = ProfileIndex, Deadzone = Deadzone, Sensitivity = Sensitivity, TriggerThreshold = TriggerThreshold,
+        Smart = Smart, Studio = Studio, CurvePower = CurvePower, ProfileIndex = ProfileIndex, Deadzone = Deadzone, Sensitivity = Sensitivity, TriggerThreshold = TriggerThreshold,
         InvertLeftY = InvertLeftY, InvertRightY = InvertRightY, SwapSticks = SwapSticks, SwapTriggers = SwapTriggers,
         RumblePercent = RumblePercent, LowRumblePercent = LowRumblePercent, HighRumblePercent = HighRumblePercent, RumbleTexture = RumbleTexture,
         AdaptiveTriggerMode = AdaptiveTriggerMode, LightbarColor = LightbarColor, TouchpadAsBack = TouchpadAsBack,

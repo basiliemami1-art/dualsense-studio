@@ -2,6 +2,28 @@
 
 All notable changes to DualSense Studio. Documentation is available in [English](README.md) and [Persian (فارسی)](README.fa.md).
 
+## 2.3.0 — 2026-12-24
+
+- **Smart haptics**, for games without DualSense support, with a switch of its own on a new page and in the title bar. It is off until you turn it on.
+  - It reacts to what you do. Your fire button, the game's own vibration and the sound of the game in front together tell when a shot of yours goes off, and each one is felt as a single clean push: short for a pistol, deep and long for a shotgun. The game's own vibration steps back for that moment, so no shot knocks twice. Shots of others while you fire, and hits you take, are told apart from your own.
+  - Trigger feel: a gun trigger with free travel, then a short stiff stretch that breaks as the shot goes off. It fits itself to your weapon (light, heavy or automatic), and the aiming trigger gets as heavy as the weapon. Or a bowstring that gets harder the further you pull and snaps when you let go, or pedals.
+  - Explosions, heartbeats, rain, wind, road, engine and gear changes can be felt too. Everything but shots and explosions is off in the shooter profile. Every effect has its own strength and a **Try** button.
+  - Four ready profiles (shooter, driving, bow and adventure, gentle). Your own can be saved as a small `.dshaptic` file and sent to others; it holds only a name and numbers.
+  - Two optional helpers, both off by default: a heartbeat while the edge of the game's picture stays red, and the official Data Out of Forza games for gears, engine speed, road surface and crashes.
+  - Any program can be ruled out with **Not for this program**. In native mode it stands aside, because the game makes its own haptics.
+  - It works from sound, so it guesses: in busy scenes it misses some shots, and it can take a beat in the music for one. [How it works and what was measured](https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/SMART-HAPTICS.md).
+- **A new 3D controller.** Drawn from a new, far more detailed model with real light, shadows, reflections and engraving: it looks like a photograph and turns under your hand. Pressed keys, sticks and triggers glow and light up the shell around them, and rings of light run over the grip that vibrates.
+  - It is drawn on a thread of its own, so the window stays fluid, at up to 60 pictures a second instead of 30, with about half the processor time of 2.2.0. While it moves it takes about 32 MiB more memory. At rest nothing is drawn, and the memory is given back after ten seconds.
+  - Nothing at all is drawn while the window is minimised, in the notification area, or covered by a game or another window.
+  - It uses the graphics chip that needs the least power, so the one your game runs on is left alone. If a driver fails, Windows' software renderer takes over, and then the 2D view.
+- **A calmer window around it.** The controller stands free on a stage that lights the whole window in the colour of its light bar. Boxes within boxes are gone: soft glass surfaces, one status strip, one bar for profile and active inputs, and a line under every page title that says what the page is for. Persian text is set in Vazirmatn throughout. All five themes follow, and high contrast draws every edge in white.
+- **Large view** and **Test display** are icons next to the 2D | 3D switch.
+- Settings: if another program holds the settings file while the app starts, the app waits for it. Before, it took the file for damaged and went back to the older backup.
+- English: the line that says how many packets a second the game sends to the controller is translated too; before, it stayed in Persian.
+- All pages stay in view in the side menu, also in a low window; before, the last one could be cut off.
+- DSU: slot 0 is reported as empty while no controller is connected.
+- An error that repeats is shown and logged once a minute instead of every time.
+
 ## 2.2.2 — 2026-12-22
 
 - **Test HD haptics** also works while native haptics is on, over USB and through the Bluetooth bridge. The pattern plays on the same output games use, so it checks that path too, and it is never counted as a game's haptics. Over Bluetooth the app also checks that the pattern was really sent to the controller.

@@ -117,6 +117,7 @@ public partial class MainWindow
 
     private void ShowModel(bool model)
     {
+        model &= !Controls.Pad.PadStudio.Broken;
         Photo.Visibility = model ? Visibility.Collapsed : Visibility.Visible;
         Model.Visibility = model ? Visibility.Visible : Visibility.Collapsed;
         // The segment shows the view on screen; setting it here does not count as a user choice.
@@ -244,10 +245,9 @@ public partial class MainWindow
         var accent = Deep(hue);
         Resources["StudioAccent"] = new SolidColorBrush(accent);
         Resources["AccentFill"] = new LinearGradientBrush(accent, Deep(Color.FromRgb((byte)((hue.R+2*128)/3),(byte)((hue.G+2*82)/3),(byte)((hue.B+2*255)/3))),35);
-        Hero.BorderBrush = new LinearGradientBrush(Color.FromArgb(210,hue.R,hue.G,hue.B),Color.FromArgb(150,150,115,255),40);
-        Brush hero = new LinearGradientBrush(Color.FromRgb(14,24,45), Color.FromRgb(
-            (byte)(10+hue.R*.13),(byte)(16+hue.G*.13),(byte)(30+hue.B*.13)),35);
-        Hero.Background = Controls.Palette.Light ? Controls.Palette.Map(hero) : hero;
+        // The current page: a wash of the accent, and a mark that stands out from it.
+        Resources["AccentSoft"] = new SolidColorBrush(Color.FromArgb((byte)(theme == 1 ? 38 : 62), hue.R, hue.G, hue.B));
+        Resources["AccentLine"] = new SolidColorBrush(theme == 1 ? accent : Color.FromRgb((byte)((hue.R + 255) / 2), (byte)((hue.G + 255) / 2), (byte)((hue.B + 255) / 2)));
         int effect = theme == 4 ? 2 : theme == 5 ? 3 : 1;
         bool glass = hwnd!=0 && OperatingSystem.IsWindowsVersionAtLeast(10,0,22621)
             && DwmSetWindowAttribute(hwnd,38,ref effect,sizeof(int))==0 && theme is 4 or 5;
@@ -259,15 +259,15 @@ public partial class MainWindow
             _ => glass ? new SolidColorBrush(Color.FromArgb(135,8,13,24)) : Controls.StageBackdrop.Ambient(hue,false)
         };
         PageHeading.Foreground = theme==1 ? Brushes.MidnightBlue : Brushes.White;
-        ProductVersion.Foreground = theme==1 ? Brushes.DarkSlateBlue : Frozen(160,188,229);
         if (theme==3)
         {
-            Resources["StudioAccent"]=Resources["AccentFill"]=Brushes.DarkBlue;
-            Resources["PanelSurface"]=Brushes.Black; Resources["PanelEdge"]=Brushes.White;
-            Hero.Background=Brushes.Black;
-            Hero.BorderBrush=Brushes.White;
+            Resources["StudioAccent"]=Resources["AccentFill"]=Resources["AccentSoft"]=Brushes.DarkBlue;
+            Resources["AccentLine"]=Brushes.White;
         }
-        else { Resources.Remove("PanelSurface"); Resources.Remove("PanelEdge"); }
+        // High contrast: black surfaces, and every edge drawn in white.
+        foreach (var key in new[] {"PanelSurface","P_Fill","P_FillDown","P_Well","PanelEdge","P_Line","P_FillHover"})
+            if (theme==3) Resources[key]=key is "PanelEdge" or "P_Line" ? Brushes.White : key=="P_FillHover" ? Brushes.DarkSlateBlue : Brushes.Black;
+            else Resources.Remove(key);
     }
 
     // Every colour in App.xaml and MainWindow.xaml is a palette resource, so one swap repaints the

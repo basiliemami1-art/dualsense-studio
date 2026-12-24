@@ -7,13 +7,13 @@ using System.Text.Json;
 namespace DualSenseStudio.App.Services;
 
 /// <summary>
-/// One game GenericPad has seen. Mode: 0 = automatic, 1 = always native DualSense, 2 = always the virtual
+/// One game the app has seen. Mode: 0 = automatic, 1 = always native DualSense, 2 = always the virtual
 /// Xbox pad. Profile: the profile slot (0-3) to switch to while it runs, -1 = leave the profile alone.
 /// Learned: 0 = not known yet, 1 = the game drove the DualSense itself, 2 = it ignored the DualSense.
 /// </summary>
-public sealed record GameEntry(string Exe, int Mode = 0, int Profile = -1, int Learned = 0, DateTime LastPlayed = default, string Evidence = "", string CoverPath = "");
+public sealed record GameEntry(string Exe, int Mode = 0, int Profile = -1, int Learned = 0, DateTime LastPlayed = default, string Evidence = "", string CoverPath = "", bool NoSmart = false);
 
-/// <summary>%LOCALAPPDATA%\GenericPad\games.json: what was learned and chosen per game. Thread-safe.</summary>
+/// <summary>%AppData%\DualSenseStudio\games.json: what was learned and chosen per game. Thread-safe.</summary>
 public sealed class GameLibrary : IDisposable
 {
     public static string DefaultPath { get; } = Path.Combine(AppPaths.DataDir, "games.json");

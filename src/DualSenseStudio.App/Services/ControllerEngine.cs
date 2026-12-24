@@ -55,6 +55,8 @@ public sealed partial class ControllerEngine : IDisposable
     private readonly EdgeButtons _edge = new();
     private readonly NativePadView _view;
     private readonly NativeHapticTest _nativeTest;
+    private readonly SmartHaptics _smart;
+    private TriggerFeelState? _feel;
     private volatile bool _previewWanted;
     private readonly Func<bool> _padHidden;
     private bool _hidden;
@@ -148,8 +150,9 @@ public sealed partial class ControllerEngine : IDisposable
 
     /// <summary>Tests pass a virtual pad that needs no driver, a library that is not the user's, and a pad to watch.</summary>
     internal ControllerEngine(AppSettings settings, IVirtualPad output, GameLibrary library, Func<IPadReports?>? watch = null,
-        Func<string, IHapticStream>? play = null, Func<bool>? padHidden = null)
+        Func<string, IHapticStream>? play = null, Func<bool>? padHidden = null, Func<uint, SoundTap, IGameCapture>? listen = null)
     {
+        _smart = new(_messages.Enqueue, listen);
         _padHidden = padHidden ?? (() => HidNative.DualSenseHidden(DualSenseBridge.VirtualPath));
         _nativeTest = new(play);
         _view = new(watch ?? (() => HidInput.OpenToWatch(DualSenseBridge.VirtualPath)));
@@ -158,7 +161,7 @@ public sealed partial class ControllerEngine : IDisposable
         _library = library;
         _sdlRumble = _sdl.Rumble;
         _hdRumble = (low, high, duration) => { _audio.SetRumble(low, high, duration); return true; };
-        _hdTimed = (low, high, duration, at) => _audio.PushRumble(low, high, duration, at);
+        _hdTimed = (low, high, duration, at) => { _smart.Vibration(Math.Max(low, high) / 65535f, at); _audio.PushRumble(low, high, duration, at); };
         _virtual.RumbleFeedback += ReceiveFeedback;
         if (_library.LoadNote.Length > 0) _messages.Enqueue(_library.LoadNote);
         _bridge.HidHideAnswered = text => _notices.Enqueue(("HidHide", text));
@@ -210,22 +213,44 @@ public sealed partial class ControllerEngine : IDisposable
     /// </summary>
     public string TestNativeHaptics() => TestNativeHaptics(_haptics.Current.Endpoint);
     internal const string PausedNote = "افکت‌ها متوقف‌اند؛ برای برگشتن لرزش و تریگرها «ادامهٔ افکت‌ها» را در بالای پنجره بزنید.";
-    internal string TestNativeHaptics(AudioEndpointInfo? endpoint)
+    internal string TestNativeHaptics(AudioEndpointInfo? endpoint, ControllerAudio.Clip? clip = null)
     {
         var bridged = _bridge.Status.State == BridgeState.Running;
         var problem = NativeHapticTest.Problem(endpoint, bridged && Volatile.Read(ref _requested).NativeVibration == 3, _bridge.Status, Frame.Status.PadHidden);
         if (_paused) return PausedNote;
         if (problem.Length > 0) return problem;
-        _bridge.ExpectTest(NativeHapticTest.LengthMs + 700);
+        _bridge.ExpectTest(NativeHapticTest.LengthMs + 700 + (clip?.Length ?? 0) / 48);
         var before = _bridge.Status.HapticPackets;
         _nativeTest.Play(endpoint!.Id, why => _notices.Enqueue(("تست هپتیک انجام نشد", why)), () =>
         {
             if (!bridged) return;
             if (NativeHapticTest.Reached(() => _bridge.Status.HapticPackets, before)) _messages.Enqueue("تست هپتیک از راه بلوتوث به دسته فرستاده شد.");
             else _notices.Enqueue(("تست هپتیک به دسته نرسید", "الگوی تست پخش شد، ولی چیزی از راه بلوتوث به دسته فرستاده نشد. دسته را خاموش و دوباره روشن کنید و باز امتحان کنید."));
-        });
+        }, clip);
         return "";
     }
+    /// <summary>What smart haptics hears and plays right now, for the page.</summary>
+    public SmartStatus Smart => _smart.Status();
+    internal RecoilClock Shots => _smart.Clock;
+    /// <summary>
+    /// Plays one effect as the profile has it, in either mode and whether smart haptics is on or not. Returns why
+    /// it cannot be played, or "" when it was started.
+    /// </summary>
+    public string TrySmart(SmartEffect effect, SmartProfile profile)
+    {
+        var settings = Volatile.Read(ref _requested);
+        if (_paused) return PausedNote;
+        var native = Frame.Status.Native;
+        if (!native && settings.MuteGameRumble) return "لرزش قطع است؛ برای امتحان، «توقف لرزش بازی و آزمایش» را خاموش کنید.";
+        if (!native && !_audio.Ready) return Frame.Status.PadHidden ? NativeHapticTest.HiddenNote
+            : !Frame.Status.Connected ? "دسته وصل نیست؛ آن را با بلوتوث یا کابل USB وصل کنید."
+            : !settings.HdHaptics ? SmartNeedsHd : "هپتیک HD هنوز آماده نشده است؛ چند ثانیه صبر کنید و دوباره امتحان کنید.";
+        var clip = SmartVoice.Sample(effect, profile.Safe());
+        if (native) return TestNativeHaptics(_haptics.Current.Endpoint, clip);
+        _audio.Replay(clip);
+        return "";
+    }
+    internal const string SmartNeedsHd = "هپتیک هوشمند به «هپتیک HD» نیاز دارد؛ آن را در صفحهٔ هپتیک روشن کنید.";
     /// <summary>Plays the built-in haptic pattern straight on the controller's haptic lane.</summary>
     public void TestHdHaptics() => _commands.Enqueue(() =>
     {
@@ -262,6 +287,7 @@ public sealed partial class ControllerEngine : IDisposable
             StopFeedback();
             if (_sdl.IsConnected) _sdl.SetAdaptiveTriggers(0);
             _triggerVibe = (0, 0);
+            _feel = null;
             _effectDevice = 0;
         });
     }
@@ -282,6 +308,7 @@ public sealed partial class ControllerEngine : IDisposable
         if (previous == null || previous.NativeHapticsPassthrough != settings.NativeHapticsPassthrough)
         {
             StopFeedback(); _virtual.Dispose(); _nativeTest.Cancel();
+            _feel = null;
             // The virtual DualSense must be unplugged before SDL starts again, or SDL opens it as our
             // controller and everything sent to it would loop through the bridge back to the real pad.
             if (!settings.NativeHapticsPassthrough) _bridge.StopAndWait(3000);
@@ -318,13 +345,15 @@ public sealed partial class ControllerEngine : IDisposable
         if (settings.MuteGameRumble && previous?.MuteGameRumble != true) _audio.Cancel();
         _audio.Configure(new(settings.HdHaptics, (HapticStyle)Math.Clamp(settings.HapticStyle, 0, 1), settings.HapticLowHz, settings.HapticHighHz,
             settings.GameAudioHaptics, settings.GameAudioGain / 100f, settings.Studio?.Safe()));
+        _smart.Configure(new(settings.SmartHaptics && !_paused, (settings.Smart ?? SmartProfile.Shooter).Safe(), settings.SmartScreen,
+            settings.SmartTelemetry ? Math.Clamp(settings.SmartTelemetryPort, 1024, 65535) : 0, Math.Clamp(settings.SmartDelayMs, 0, 300)));
         // Native mode on Bluetooth: the game gets a virtual wired DualSense, the bridge carries its output.
         if (!settings.MuteButtonMic && _micMuted) SetMuted(false, settings, announce: false);
         _bridge.Configure(BridgeOptionsFor(settings));
         _bridge.SetEnabled(settings.NativeHapticsPassthrough && settings.BluetoothBridge);
         if (previous?.MuteButtonMic != settings.MuteButtonMic && _sdl.IsConnected) _sdl.SetMuteLight(_micMuted);
         if ((previous?.AdaptiveTriggerMode != settings.AdaptiveTriggerMode
-             || settings.AdaptiveTriggerMode is 3 or 4 && TriggerZone.From(previous!) != TriggerZone.From(settings)) && _sdl.IsConnected)
+             || settings.AdaptiveTriggerMode is 3 or 4 && TriggerZone.From(previous!) != TriggerZone.From(settings)) && _sdl.IsConnected && _feel == null)
             ApplyTriggers(settings);
         if (previous?.LightbarColor != settings.LightbarColor && _sdl.IsConnected)
             _sdl.SetLightbar(settings.LightbarColor);
@@ -358,6 +387,34 @@ public sealed partial class ControllerEngine : IDisposable
         _triggerVibe = level; _triggerVibeAt = now;
         _sdl.SetTriggerEffects(DualSenseEffects.TriggerVibration(level.Item1, level.Item2));
     }
+
+    // Smart haptics works beside the game's own vibration, in compatibility mode only: a game that has the pad
+    // as a DualSense makes haptics of its own. Its trigger feel replaces the player's setting while it is on.
+    private void UpdateSmart(AppSettings settings, PadState pad, double pull, bool connected, long now)
+    {
+        var tracked = _tracker.Current;
+        var state = SmartStateFor(settings, _paused, connected, _audio.Ready, tracked,
+            settings.SmartHaptics && tracked.Foreground && _library.Get(tracked.Exe) is { NoSmart: true });
+        var playing = state is SmartState.Listening or SmartState.NoGame;
+        _smart.Update(state, playing ? (uint)tracked.Pid : 0, tracked.Exe, pad, now, pull);
+        _audio.Smart = playing ? _smart.Voice : null;
+
+        var feel = connected && state is not (SmartState.Off or SmartState.Paused or SmartState.Native or SmartState.Excluded) ? _smart.Triggers(settings.SwapTriggers) : null;
+        if (feel == _feel) return;
+        if (feel is { } wanted) _sdl.SetTriggerEffects(DualSenseEffects.Feel(wanted));
+        else if (connected && !settings.NativeHapticsPassthrough) { ApplyTriggers(settings); _triggerVibe = (0, 0); }
+        _feel = feel;
+    }
+
+    internal static SmartState SmartStateFor(AppSettings settings, bool paused, bool connected, bool audioReady, GameTracker.Tracked tracked, bool excluded) =>
+        !settings.SmartHaptics ? SmartState.Off
+        : paused || settings.MuteGameRumble ? SmartState.Paused
+        : settings.NativeHapticsPassthrough ? SmartState.Native
+        : !connected ? SmartState.NoPad
+        // Any full-screen window counts as a game, a film as well: the player can rule one out.
+        : excluded ? SmartState.Excluded
+        : !settings.HdHaptics || !audioReady ? SmartState.NoHd
+        : tracked is { Foreground: true, Pid: not 0 } ? SmartState.Listening : SmartState.NoGame;
 
     // Motion in DSU units: degrees per second and g. Axes are SDL's (X right, Y up, Z toward the player).
     private DsuFrame DsuFrameFor(PadState pad)
@@ -530,7 +587,7 @@ public sealed partial class ControllerEngine : IDisposable
             // A microphone this app muted must not stay muted after it closes.
             if (_windowsMicMutedByUs) HapticAudio.SetDefaultMicrophoneMute(false);
             if (_micMuted && _sdl.IsConnected) _sdl.SetMuteLight(false);
-            _virtual.Dispose(); StopFeedback(); _audio.Dispose(); _nativeTest.Dispose(); _bridge.Dispose(); _view.Dispose(); _sdl.Dispose(); _haptics.Dispose();
+            _virtual.Dispose(); StopFeedback(); _audio.Dispose(); _nativeTest.Dispose(); _smart.Dispose(); _bridge.Dispose(); _view.Dispose(); _sdl.Dispose(); _haptics.Dispose();
             _dsu?.Dispose();
             InputClock.Restore(mmcss);
             _tracker.Dispose();
@@ -600,6 +657,7 @@ public sealed partial class ControllerEngine : IDisposable
                 if (connected && _effectDevice != _sdl.SelectedId)
                 {
                     _effectDevice = _sdl.SelectedId;
+                    _feel = null;
                     if (settings.AdaptiveTriggerMode != 0) ApplyTriggers(settings);
                     if (settings.LightbarColor != 0) _sdl.SetLightbar(settings.LightbarColor);
                     ShowProfile(settings.ActiveProfile, false);
@@ -623,6 +681,9 @@ public sealed partial class ControllerEngine : IDisposable
                 else _keyboardX = _keyboardY = 0;
                 pad.CopyFrom(raw);
                 _processor.Process(pad);
+                // Before the back buttons: one of them may stand for this trigger, and has no click to wait for.
+                var pull = settings.SwapTriggers ? raw.LeftTrigger : raw.RightTrigger;
+                if (connected && _feel is { Feel: TriggerFeel.Gun }) pad.RightTrigger = _smart.Click(pull, pad.RightTrigger);
                 if (settings.TouchpadAsBack) pad.Back |= pad.Touchpad;
                 var requested = _edge.DetectProfileSwitch(raw);
                 if (requested >= 0 && connected) _profileRequests.Enqueue(requested);
@@ -630,6 +691,7 @@ public sealed partial class ControllerEngine : IDisposable
                 var dt = (started - previousLoop) / (double)Stopwatch.Frequency;
                 previousLoop = started;
                 _hasMotion = connected && (settings.GyroAim || _dsu != null) && _sdl.ReadMotion(_gyro, _accel, out _hasAccel);
+                if (_dsu != null) _dsu.Connected = connected;
                 if (_dsu is { Clients: > 0 } && connected) _dsu.Publish(DsuFrameFor(raw));
                 _gyroState = connected ? ApplyGyro(settings, pad, dt) : GyroState.Off;
                 if ((connected || keyboard) && !settings.NativeHapticsPassthrough && !_manualOff)
@@ -652,7 +714,9 @@ public sealed partial class ControllerEngine : IDisposable
                 if (!_virtual.IsConnected && Volatile.Read(ref _acceptFeedback) != 0) StopFeedback();
                 Volatile.Write(ref _acceptFeedback, _virtual.IsConnected && connected && !settings.NativeHapticsPassthrough && !_manualOff ? 1 : 0);
                 _rumble.Tick(now, settings, connected, hd ? _hdRumble : _sdlRumble, hd ? _hdTimed : null);
-                if (connected && settings.AdaptiveTriggerMode == 5 && !settings.NativeHapticsPassthrough) UpdateTriggerRumble(settings, now);
+                UpdateSmart(settings, pad, pull, connected, now);
+                if (_feel != null) _triggerVibe = (0, 0);
+                else if (connected && settings.AdaptiveTriggerMode == 5 && !settings.NativeHapticsPassthrough) UpdateTriggerRumble(settings, now);
                 else _triggerVibe = (0, 0);
                 var watching = settings.NativeHapticsPassthrough && _previewWanted;
                 UpdateNativePreview(watching, seen, shown);

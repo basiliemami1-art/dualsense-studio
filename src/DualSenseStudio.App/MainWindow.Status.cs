@@ -14,7 +14,8 @@ namespace DualSenseStudio.App;
 
 public partial class MainWindow
 {
-    private void UpdateVisuals()
+    private bool _wroteNumbers;
+    private void UpdateVisuals(bool words = true)
     {
         var preview = DateTime.UtcNow < _previewTestUntil;
         var phase = DateTime.UtcNow.TimeOfDay.TotalSeconds * 3.2;
@@ -34,6 +35,7 @@ public partial class MainWindow
         _largeModel?.Display(display);
         LtProgress.Value = Math.Clamp(display.LeftTrigger * 100, 0, 100);
         RtProgress.Value = Math.Clamp(display.RightTrigger * 100, 0, 100);
+        if (!words) return;
         LtText.Text = $"L2  {LtProgress.Value:0}%";
         RtText.Text = $"R2  {RtProgress.Value:0}%";
         StickCoordsText.Text = FormattableString.Invariant($"L {display.LeftX:+0.00;-0.00;0.00} · {display.LeftY:+0.00;-0.00;0.00}     R {display.RightX:+0.00;-0.00;0.00} · {display.RightY:+0.00;-0.00;0.00}");
@@ -244,10 +246,10 @@ public partial class MainWindow
                 : s.ManualOff ? "خروجی بازی به انتخاب شما قطع است؛ پیش‌نمایش دسته همچنان فعال است."
                 : s.VirtualConnected ? $"آمادهٔ بازی با {s.OutputName}"
                 : $"دسته متصل است، خروجی بازی آماده نیست: {s.Error}");
-        DiagSdl.Show($"دسته: {(s.Connected ? s.Device : s.Native ? "واگذار به بازی" : "قطع")} · اتصال: {s.Transport}");
+        DiagSdl.Show(s.Connected ? $"دسته: {s.Device} · اتصال: {s.Transport}" : s.Native ? "دسته: واگذار به بازی" : "دسته: قطع");
         DiagVirtual.Show(s.Native ? ReportsText.Text : $"{ReportsText.Text} · {s.Reports} گزارش");
         DiagRumble.Show($"{s.Feedback} · {s.FeedbackCount} بازخورد بازی");
-        DiagPerformance.Show($"حلقه ورودی: {s.PollHz:0.0} Hz · پردازش متوسط: {s.ProcessingMs:0.000} ms\nاین زمان، تأخیر کامل دسته تا بازی نیست. پیش‌نمایش حداکثر ۳۰ فریم است.");
+        DiagPerformance.Show($"حلقه ورودی: {s.PollHz:0.0} Hz · پردازش متوسط: {s.ProcessingMs:0.000} ms\nاین زمان، تأخیر کامل دسته تا بازی نیست. پیش‌نمایش حداکثر ۶۰ تصویر در ثانیه است.");
         CapabilityText.Show(s.Native ? "هپتیک و تریگر تطبیقی: وابسته به پشتیبانی بازی"
             : s.Connected ? $"لرزش: {(s.Rumble ? "پشتیبانی می‌شود" : "ناموجود")} · چراغ: {(s.Led ? "قابل تنظیم" : "ناموجود")}" : "قابلیت‌های دسته پس از اتصال نمایش داده می‌شوند.");
         VirtualToggleButton.Show(s.ManualOff ? "وصل خروجی بازی" : "قطع خروجی بازی");
@@ -281,6 +283,9 @@ public partial class MainWindow
         var peaks = s.Levels(r, audio, bridgePeaks);
         HapticLeftMeter.Value = Math.Sqrt(Math.Clamp(peaks.Item1, 0, 1)) * 100;
         HapticRightMeter.Value = Math.Sqrt(Math.Clamp(peaks.Item2, 0, 1)) * 100;
+        double left = HapticLeftMeter.Value / 100, right = HapticRightMeter.Value / 100;
+        if (Model.Visibility == Visibility.Visible) Model.Hum(left, right);
+        _largeModel?.Hum(left, right);
         if (r == null) return;
         var e = r.Endpoint;
         var signature = new HapticKey(e, s.BluetoothNative ? s.Bridge?.Detail : null, r.Game, r.GameFromAudio,

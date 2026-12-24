@@ -41,7 +41,7 @@ public static class HidHideGuard
         return body.Replace('#', '\\');
     }
 
-    /// <summary>Reads HidHide's lists for the pad at <paramref name="padPath"/> (or none when GenericPad cannot see it).</summary>
+    /// <summary>Reads HidHide's lists for the pad at <paramref name="padPath"/> (or none when the app cannot see it).</summary>
     public static HidHideState Check(string? padPath)
     {
         var cli = FindCli();
@@ -59,7 +59,7 @@ public static class HidHideGuard
         return lines.Contains("--cloak-on") ? HidHideState.Ok : HidHideState.CloakOff;
     }
 
-    /// <summary>Allows GenericPad, hides the pad and turns hiding on; one UAC prompt.</summary>
+    /// <summary>Allows this app, hides the pad and turns hiding on; one UAC prompt.</summary>
     public static (bool Ok, string Message) Fix(string? padPath)
     {
         var cli = FindCli();

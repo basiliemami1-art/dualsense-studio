@@ -202,10 +202,12 @@ internal static class FeatureChecks
             "DSU version reply: header, length, type and CRC");
 
         var frame = new DsuFrame(new PadState { A = true, Up = true, LeftX = 1, RightTrigger = 1 }, 0, 1, 0, 10, -20, 30, true, 50, false);
-        var info0 = DsuServer.BuildInfo(7, frame, 0);
-        var info1 = DsuServer.BuildInfo(7, frame, 1);
+        var info0 = DsuServer.BuildInfo(7, frame, 0, true);
+        var info1 = DsuServer.BuildInfo(7, frame, 1, true);
+        var gone = DsuServer.BuildInfo(7, frame, 0, false);
         check(info0.Length == 32 && info0[21] == 2 && info0[23] == 2 && info0[30] == 0x03 && info1[20] == 1 && info1[21] == 0 && Sealed(info0) && Sealed(info1),
             "DSU info: slot 0 connected over Bluetooth with its battery, other slots empty");
+        check(gone[20] == 0 && gone[21] == 0 && gone[30] == 0 && Sealed(gone), "DSU info: slot 0 is empty without a controller");
 
         var data = new byte[100];
         DsuServer.BuildData(data, frame, 7, 42, 123456);
@@ -255,6 +257,10 @@ internal static class FeatureChecks
             check(Loc.T("نسخهٔ 1.7.0 دانلود شده و با اجرای دوباره نصب می‌شود.") == "Version 1.7.0 is downloaded and installs on the next start.",
                 "Text with a value is translated through its pattern");
             check(Loc.T("لرزش: بازی · بم 40٪ · ریز 10٪") == "Rumble: game · heavy 40% · light 10%", "Values inside a pattern are kept");
+            check(Loc.T("بازی در حال لرزاندن دسته است · 47 بسته در ثانیه · لرزش بازی ← هپتیک · 3 ارسال ناموفق")
+                == "The game is vibrating the controller · 47 packets per second · game rumble → haptics · 3 failed sends", "A sentence with a dot of its own survives in a joined list");
+            check(Loc.T("لرزش بازی ← هپتیک · بازی در حال لرزاندن دسته است · 47 بسته در ثانیه")
+                == "game rumble → haptics · The game is vibrating the controller · 47 packets per second", "… wherever it stands in the list");
             check(Loc.T("Hello") == "Hello" && Loc.T("") == "", "Text without Persian is left alone");
             check(Loc.T("وضعیت\nبازی‌ها").Split('\n').SequenceEqual(["Status", "Games"]), "Multi-line text is translated line by line");
             Loc.Set(false);
@@ -276,6 +282,22 @@ internal static class FeatureChecks
             var loaded = store.Load();
             check(loaded.RumblePercent == 40 && store.LoadNote.Length > 0 && Directory.GetFiles(folder, "settings.corrupt-*.json").Length == 1,
                 "A damaged settings file is kept aside and the backup is loaded");
+            // Held by another program: waited for, and never taken for damaged or lost.
+            store.Save(new AppSettings(RumblePercent: 10)); store.Save(new AppSettings(RumblePercent: 90));
+            var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+            var free = Task.Run(async () => { await Task.Delay(300); held.Dispose(); });
+            check(store.Load().RumblePercent == 90 && store.LoadNote.Length == 0, "A settings file that is held for a moment is waited for");
+            free.Wait();
+            AppSettings older;
+            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                older = store.Load();
+                check(older.RumblePercent == 10 && store.LoadNote.Length > 0 && !store.Save(older with { RumblePercent = 20 }), "A settings file that stays held gives way to the backup and is not replaced");
+            }
+            check(store.Save(older) && new SettingsStore(path).Load().RumblePercent == 90, "Without a change the newer file stays in place");
+            check(store.Save(older with { RumblePercent = 20 }) && new SettingsStore(path).Load().RumblePercent == 20
+                && Directory.GetFiles(folder, "settings.unread-*.json") is [var unread] && new SettingsStore(unread).Load().RumblePercent == 90
+                && Directory.GetFiles(folder, "settings.corrupt-*.json").Length == 1, "After a change the newer file is kept beside the new one");
             File.Delete(store.BackupPath);
             File.WriteAllText(path, "nonsense");
             check(store.Load().RumblePercent == new AppSettings().RumblePercent, "Damaged settings without a backup fall back to defaults");

@@ -11,7 +11,7 @@ body:
     id: version
     attributes:
       label: App version
-      placeholder: "e.g. 2.2.2 (shown on the Status tab)"
+      placeholder: "e.g. 2.3.0 (shown on the Status tab)"
     validations:
       required: true
   - type: dropdown

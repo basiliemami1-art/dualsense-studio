@@ -69,7 +69,7 @@ public static class BluetoothPower
             return false;
         });
         if (!done) error = lastError == 0 ? "رادیوی بلوتوث ویندوز پیدا نشد." : $"ویندوز اتصال بلوتوث دسته را قطع نکرد (خطای {lastError}).";
-        else BridgeLog.Write($"Bluetooth pad {Format(address)} turned off from GenericPad");
+        else BridgeLog.Write($"Bluetooth pad {Format(address)} turned off from DualSense Studio");
         return done;
     }
 

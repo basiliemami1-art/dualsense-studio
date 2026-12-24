@@ -126,6 +126,76 @@ public sealed class EngineTests : IDisposable
         Until(() => { _output.Rumble(255, 0); return _pad.Effects.Any(e => e.AsSpan().SequenceEqual(DualSenseEffects.TriggerVibration(8, 0))); }, "L2 buzzes with the heavy motor");
     }
 
+    /// <summary>Whether this is what the triggers were last told; lights travel in packets of their own.</summary>
+    private bool Triggers(byte[] effect) => _pad.Effects.LastOrDefault(e => (e[0] & 0x0C) != 0)?.AsSpan().SequenceEqual(effect) == true;
+
+    [Fact]
+    public void SmartHapticsTakesTheTriggersWhileOnAndGivesThemBack()
+    {
+        var own = Safe with { AdaptiveTriggerMode = 2 };
+        var engine = Start(own);
+        var strong = DualSenseEffects.TriggerPreset(2);
+        var bow = DualSenseEffects.Feel(new(TriggerFeel.Bow, 6, false, 0, 0));
+        Until(() => Triggers(strong), "the player's own triggers");
+        Assert.Equal(SmartState.Off, engine.Smart.State);
+        engine.Configure(own with { SmartHaptics = true, Smart = SmartProfile.Adventure with { TriggerForce = 6 } });
+        Until(() => Triggers(bow), "bowstring");
+        // The test never opens an HD lane: the page must say what is missing, and so must a try button.
+        Until(() => engine.Smart.State == SmartState.NoHd, "waiting for HD haptics");
+        Assert.Equal(ControllerEngine.SmartNeedsHd, engine.TrySmart(SmartEffect.Shot, SmartProfile.Shooter));
+        engine.StopEffects();
+        Until(() => engine.Smart.State == SmartState.Paused, "paused with everything else");
+        engine.ResumeEffects();
+        Until(() => engine.Smart.State == SmartState.NoHd && Triggers(bow), "bowstring after the pause");
+        engine.Configure(own);
+        Until(() => engine.Smart.State == SmartState.Off && Triggers(strong), "the player's own triggers again");
+    }
+
+    [Fact]
+    public void WithTheGunTriggerTheGameSeesThePullFromTheClickOn()
+    {
+        var engine = Start(Safe with { SmartHaptics = true, Smart = SmartProfile.Shooter, RightBackButton = 8 });
+        var gun = DualSenseEffects.Feel(new(TriggerFeel.Gun, SmartProfile.Shooter.TriggerForce, false, 0, 0));
+        Until(() => Triggers(gun), "gun trigger");
+        void Pull(double to, Func<double, bool> seen, string what) { _pad.Trigger(5, to); Until(() => Math.Abs(engine.Frame.Raw.RightTrigger - to) < .02 && seen(_output.Last.RightTrigger), what); }
+        // Until it was heard to fire, R2 may just as well be an accelerator.
+        Pull(.5, t => t is > .45 and < .55, "a plain trigger at first");
+        Pull(0, t => t == 0, "let go");
+        // No game makes a sound here, so the two shots are told to the clock itself.
+        for (var shot = 0; shot < 2; shot++)
+        {
+            long at = System.Diagnostics.Stopwatch.GetTimestamp(), ms = System.Diagnostics.Stopwatch.Frequency / 1000;
+            engine.Shots.Hold(true, at);
+            Assert.Equal(Round.Now, engine.Shots.Heard(at + 60 * ms, Tone.Own, 0, out _));
+            engine.Shots.Hold(false, at + 150 * ms);
+        }
+        Thread.Sleep(50); // the rule changes only while the trigger is seen at rest
+        Pull(.5, t => t == 0, "nothing before the click");
+        Pull(1, t => t > .95, "shot at the click");
+        Pull(.45, t => t >= .4, "still held");
+        Pull(.2, t => t == 0, "let go");
+        // A back button that stands for R2 has no click to wait for.
+        _pad.Button(16, true); _pad.Button(17, true); _pad.Button(18, true); _pad.Button(19, true);
+        Until(() => _output.Last.RightTrigger == 1, "back button fires");
+        _pad.Button(16, false); _pad.Button(17, false); _pad.Button(18, false); _pad.Button(19, false);
+        Until(() => _output.Last.RightTrigger == 0, "back button released");
+        engine.Configure(Safe with { SmartHaptics = true, Smart = SmartProfile.Shooter with { Click = false } });
+        Pull(.5, t => t is > .45 and < .55, "the plain trigger without the option");
+    }
+
+    [Fact]
+    public void SmartGunTriggerSurvivesReconnectingTheController()
+    {
+        var engine = Start(Safe with { SmartHaptics = true, Smart = SmartProfile.Shooter });
+        var gun = DualSenseEffects.Feel(new(TriggerFeel.Gun, SmartProfile.Shooter.TriggerForce, false, 0, 0));
+        Until(() => Triggers(gun), "gun trigger");
+        _pad.Unplug();
+        Until(() => engine.Smart.State == SmartState.NoPad, "no controller");
+        _pad.Effects.Clear();
+        _pad.Plug();
+        Until(() => Triggers(gun), "gun trigger on the controller that came back");
+    }
+
     [Fact]
     public void UnpluggingReleasesTheGameAndPluggingInRestoresIt()
     {

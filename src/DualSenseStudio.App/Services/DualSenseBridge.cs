@@ -11,7 +11,7 @@ namespace DualSenseStudio.App.Services;
 public enum BridgeState { Off, NeedsUsbIp, WaitingForPad, Starting, Running, Failed }
 
 /// <summary>
-/// %LOCALAPPDATA%\GenericPad\bridge-log.txt: what a game actually sent through the virtual pad, so a
+/// %AppData%\DualSenseStudio\bridge-log.txt: what a game actually sent through the virtual pad, so a
 /// "does not feel like a PS5" report can be traced to rumble fallback, trigger effects or audio levels.
 /// Callers sit on the audio, USB/IP and input threads, so a line is only time-stamped and queued; one
 /// background thread writes it. The queue is bounded: past 2000 waiting lines new ones are counted and
@@ -209,7 +209,7 @@ public sealed class DualSenseBridge : IDisposable
     public void ExpectTest(int ms) => Volatile.Read(ref _session)?.ExpectTest(ms);
     public bool TryReadMessage(out string? message) => _messages.TryDequeue(out message);
     /// <summary>
-    /// HID path of the virtual pad this bridge last plugged in. GenericPad itself must never open it as
+    /// HID path of the virtual pad this bridge last plugged in. This app itself must never open it as
     /// its controller: everything it wrote there would be forwarded back to the real pad.
     /// </summary>
     public static string VirtualPath => Volatile.Read(ref _virtualPath);
@@ -221,7 +221,7 @@ public sealed class DualSenseBridge : IDisposable
         _thread.Start();
     }
 
-    /// <summary>Asks HidHide (one UAC prompt) to allow GenericPad and hide the connected Bluetooth pad.</summary>
+    /// <summary>Asks HidHide (one UAC prompt) to allow this app and hide the connected Bluetooth pad.</summary>
     public void FixHidHide() { _fixHidHide = true; _wake.Set(); }
     /// <summary>What came of <see cref="FixHidHide"/>, also when the player declined the prompt.</summary>
     public Action<string>? HidHideAnswered { get; set; }

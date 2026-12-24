@@ -107,6 +107,9 @@ public sealed class ControllerAudio : IDisposable
     public void Cancel() => Interlocked.Exchange(ref _session, new Session());
     private ControllerAudioStatus _status = new();
     private uint _gameProcess;
+    private SmartVoice? _smart;
+    /// <summary>Smart haptics' own effects, added to the game's vibration while set. Needs the HD lane.</summary>
+    internal SmartVoice? Smart { set => Volatile.Write(ref _smart, value); }
 
     public ControllerAudio()
     {
@@ -178,9 +181,11 @@ public sealed class ControllerAudio : IDisposable
             var l = left.AsSpan(0, frames); var r = right.AsSpan(0, frames);
             l.Clear(); r.Clear();
             var active = Volatile.Read(ref _session);
+            var smart = Volatile.Read(ref _smart);
             if (active != session)
             {
                 session = active;
+                smart?.Reset();
                 sweepHz = 0;
                 peakL = peakR = 0;
                 synth.Reset(); gate.Reset(); decimator.Reset();
@@ -192,13 +197,15 @@ public sealed class ControllerAudio : IDisposable
                 synth.Style = options.Style;
                 synth.LowHz = Math.Clamp(options.LowHz, 20, 400);
                 synth.HighHz = Math.Clamp(options.HighHz, 20, 400);
-                session.Timeline.Render(synth, l, r, Stopwatch.GetTimestamp(), TicksPerFrame);
+                var now = Stopwatch.GetTimestamp();
+                session.Timeline.Render(synth, l, r, now, TicksPerFrame);
                 if (capture != null)
                 {
                     var b = bass.AsSpan(0, frames);
                     capture.Read(b);
                     gate.Apply(b, session.Timeline.Level, Math.Clamp(options.GameAudioGain, 0, 3) * 2, l, r);
                 }
+                smart?.Render(l, r, now, TicksPerFrame, session.Timeline.Level);
             }
             else session.Timeline.Clear();
             var replaying = session.Mix(l, r);

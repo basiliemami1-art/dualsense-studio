@@ -79,4 +79,8 @@ public sealed record AppSettings(
     // "" follows Windows (Persian when Windows is Persian, otherwise English), "fa" or "en".
     string Language = "", StudioPatch? Studio = null, double CurvePower = 0,
     int Theme = 0, bool ReduceMotion = false, bool SyncLight = false, bool Tray = false,
-    bool ModelView = false, string Accent = "", bool MultiPad = false, bool MemorySaver = true);
+    bool ModelView = false, string Accent = "", bool MultiPad = false, bool MemorySaver = true,
+    // Smart haptics: effects made from what happens in the game. The switch, what else it may look at, and a
+    // delay for wireless headphones are this PC's; the profile itself belongs to the controller profile.
+    bool SmartHaptics = false, SmartProfile? Smart = null, bool SmartScreen = false,
+    bool SmartTelemetry = false, int SmartTelemetryPort = 5657, int SmartDelayMs = 0);

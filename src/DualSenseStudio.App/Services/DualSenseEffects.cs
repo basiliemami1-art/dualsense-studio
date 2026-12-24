@@ -106,6 +106,73 @@ public static class DualSenseEffects
         return report;
     }
 
+    /// <summary>
+    /// Resistance that grows as the trigger goes in (effect 0x21 again, with a force of its own for every zone):
+    /// from <paramref name="first"/> at zone <paramref name="start"/> to <paramref name="last"/> at the end, 1-8.
+    /// </summary>
+    internal static void Slope(Span<byte> effect, int start, int first, int last)
+    {
+        effect.Clear();
+        start = Math.Clamp(start, 0, 8);
+        uint active = 0, forces = 0;
+        for (var i = start; i < 10; i++)
+        {
+            var force = Math.Clamp((int)Math.Round(first + (last - first) * (i - start) / (9d - start)), 1, 8);
+            active |= 1u << i; forces |= (uint)(force - 1) << (3 * i);
+        }
+        effect[0] = 0x21;
+        effect[1] = (byte)active; effect[2] = (byte)(active >> 8);
+        effect[3] = (byte)forces; effect[4] = (byte)(forces >> 8); effect[5] = (byte)(forces >> 16); effect[6] = (byte)(forces >> 24);
+    }
+
+    /// <summary>
+    /// Where a gun's trigger resists and how hard. As on a real one the finger first takes up some free travel, then
+    /// meets a short stiff stretch, and the shot breaks at its end. A pistol's is light, an automatic's early, a
+    /// shotgun's or sniper rifle's late and heavy.
+    /// </summary>
+    internal static TriggerZone GunWall(WeaponKind weapon, int force) => weapon switch
+    {
+        WeaponKind.Light => new(3, 5, Math.Max(1, force - 1)),
+        WeaponKind.Automatic => new(2, 4, Math.Max(1, force - 1)),
+        WeaponKind.Heavy => new(4, 6, Math.Min(8, force + 2)),
+        _ => new(3, 5, force),
+    };
+
+    /// <summary>How heavy the aiming trigger is: as heavy as the weapon that is raised with it.</summary>
+    internal static TriggerZone AimWeight(WeaponKind weapon) => new(1, 9, weapon switch { WeaponKind.Heavy => 4, WeaponKind.Automatic => 3, _ => 2 });
+
+    /// <summary>
+    /// The triggers while smart haptics is on. Gun: the fire trigger stiffens and breaks, and is left alone while the
+    /// shot goes off, for its motor would knock beside the recoil in the hands. Only if the player wants it does it
+    /// tremble softly at an automatic's rate. The other trigger is as heavy as the weapon.
+    /// Bow: it gets heavier the further the string is drawn. Pedals: a light accelerator and a firm brake, and
+    /// each buzzes while its tyres slip.
+    /// </summary>
+    internal static byte[] Feel(TriggerFeelState s)
+    {
+        var report = new byte[47];
+        report[0] = 0x0c;
+        var main = report.AsSpan(s.Swapped ? 21 : 10, 11); var other = report.AsSpan(s.Swapped ? 10 : 21, 11);
+        switch (s.Feel)
+        {
+            case Models.TriggerFeel.Gun:
+                if (s.Rate > 0) Vibration(main, GunWall(s.Weapon, s.Force).End, 2, s.Rate);
+                else Weapon(main, GunWall(s.Weapon, s.Force));
+                Zone(other, AimWeight(s.Aim));
+                break;
+            case Models.TriggerFeel.Bow:
+                Slope(main, 1, 1, s.Force);
+                Zone(other, new(2, 9, 2));
+                break;
+            case Models.TriggerFeel.Pedals:
+                if (s.GasBuzz > 0) Vibration(main, 1, s.GasBuzz, 45); else Slope(main, 0, 1, Math.Max(1, s.Force - 2));
+                if (s.BrakeBuzz > 0) Vibration(other, 1, s.BrakeBuzz, 24); else Slope(other, 1, 2, Math.Min(8, s.Force + 2));
+                break;
+            default: main[0] = other[0] = 0x05; break;
+        }
+        return report;
+    }
+
     /// <summary>Only the mute button's light (valid_flag1 bit 0): on while the microphone is muted, as on a PS5.</summary>
     public static byte[] MuteLight(bool muted)
     {

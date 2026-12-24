@@ -40,6 +40,9 @@ internal sealed class BassBuffer
     }
 }
 
+/// <summary>Receives a game's sound as it is captured: interleaved 48 kHz stereo.</summary>
+internal delegate void SoundTap(ReadOnlySpan<float> stereo);
+
 internal interface IGameCapture : IDisposable
 {
     WaitHandle Available { get; }
@@ -53,13 +56,15 @@ internal sealed class GameAudioWorker : IDisposable
     private readonly Thread _thread;
     private readonly Action<string> _report;
     private readonly Func<uint, IGameCapture> _open;
+    private readonly string _started;
     private sealed record Request(uint Pid, BassBuffer Buffer);
     private volatile Request? _requested, _active;
     private volatile bool _stop;
 
-    public GameAudioWorker(Action<string> report, Func<uint, IGameCapture>? open = null)
+    public GameAudioWorker(Action<string> report, Func<uint, IGameCapture>? open = null,
+        string started = "بافت صدای بازی فعال شد: صدای بم خود بازی فقط هنگام لرزش به هپتیک اضافه می‌شود.")
     {
-        _report = report;
+        _report = report; _started = started;
         _open = open ?? (pid => new GameAudioCapture(pid));
         _thread = new Thread(Run) { IsBackground = true, Name = "Game audio capture" };
         _thread.SetApartmentState(ApartmentState.MTA);
@@ -96,7 +101,7 @@ internal sealed class GameAudioWorker : IDisposable
                 if (_stop || !ReferenceEquals(request, _requested)) continue;
                 WaitHandle[] signals = [_changed, capture.Available];
                 _active = request;
-                _report("بافت صدای بازی فعال شد: صدای بم خود بازی فقط هنگام لرزش به هپتیک اضافه می‌شود.");
+                _report(_started);
                 while (!_stop && ReferenceEquals(request, _requested))
                     if (WaitHandle.WaitAny(signals) == 1) capture.Pull(request.Buffer);
             }
@@ -136,8 +141,12 @@ internal sealed class GameAudioCapture : IGameCapture
     private float[] _scratch = new float[2048];
     private readonly Biquad _lowPass = Biquad.LowPass(120, Rate), _dcBlock = Biquad.HighPass(25, Rate);
 
-    public GameAudioCapture(uint processId)
+    private readonly SoundTap? _tap;
+
+    /// <param name="tap">Gets all of the sound; without it only the bass goes to the buffer.</param>
+    public GameAudioCapture(uint processId, SoundTap? tap = null)
     {
+        _tap = tap;
         try { _client = ProcessLoopback.Activate(processId); }
         catch { _event.Dispose(); throw; }
         try
@@ -171,6 +180,12 @@ internal sealed class GameAudioCapture : IGameCapture
                 if (!silent)
                 {
                     Marshal.Copy(data, _scratch, 0, (int)frames * 2);
+                }
+                if (_tap != null)
+                {
+                    if (silent) Array.Clear(_scratch, 0, (int)frames * 2);
+                    _tap(_scratch.AsSpan(0, (int)frames * 2));
+                    continue;
                 }
                 for (var i = 0; i < frames; i++)
                 {

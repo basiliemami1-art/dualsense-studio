@@ -11,26 +11,12 @@ namespace DualSenseStudio.App;
 
 public partial class MainWindow
 {
-    private static void RenderOrbit(string path)
+    // The picture itself has to change, not only the numbers behind it.
+    private bool ModelChanges()
     {
-        var view = new Controls.TiltView { FlowDirection=FlowDirection.LeftToRight, Animate=false };
-        view.SetLight(Color.FromRgb(35,144,255));
-        view.Measure(new Size(1060,760));view.Arrange(new Rect(0,0,1060,760));
-        for(int i=0;i<216;i++)
-        {
-            double t = i/215d;
-            double move = t*t*(3-2*t);
-            view.ViewAngle(-25+45*move, 18*Math.Cos(move*Math.PI)-3);
-            var beat = Math.Max(0,Math.Sin((i-25)*.73))*Math.Clamp(Math.Min(i-24,85-i)/7d,0,1);
-            view.Display(new(){ LeftX=.74*Math.Sin(move*7), RightY=Math.Sin(t*8)*.6,
-                RightTrigger=beat, A=beat>.55, B=beat>.8, LeftTrigger=.5+.5*Math.Sin(t*11)});
-            view.UpdateLayout();
-            // Twice the size, because a bitmap target has no anti-aliasing for 3D.
-            var image=new RenderTargetBitmap(2120,1520,192,192,PixelFormats.Pbgra32);
-            image.Render(view);
-            var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(image));
-            using var file=File.Create(Path.Combine(path,"orbit",i+".png"));enc.Save(file);
-        }
+        byte[] Look(PadState pad) { Model.Display(pad); Model.Finish(); return Model.Seen(); }
+        byte[] rest=Look(new()), pressed=Look(new(){ A=true, RightTrigger=1 }), again=Look(new());
+        return rest.Length>1000 && !rest.AsSpan().SequenceEqual(pressed) && rest.AsSpan().SequenceEqual(again);
     }
 
     public void Audit(string lang,string path)
@@ -47,6 +33,11 @@ public partial class MainWindow
             var size=new Size(width,height);
             root.Measure(size);root.Arrange(new Rect(size));root.UpdateLayout();
             if (path.Length==0) return;
+            // Drawn on their own thread otherwise; a picture waits for them.
+            Controls.TiltView.Sharper=scale;
+            if (Model.Visibility==Visibility.Visible) Model.Finish();
+            if (Tilt.ActualWidth>0) Tilt.Finish();
+            root.UpdateLayout();
             var img=new RenderTargetBitmap(width*scale,height*scale,96*scale,96*scale,PixelFormats.Pbgra32);
             img.Render(root);
             var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(img));
@@ -89,27 +80,37 @@ public partial class MainWindow
             }
         }
         UpdateVisuals(); UpdateHd(new(),new());
-        if (lang=="en" && path.Length > 0 && Directory.Exists(Path.Combine(path,"orbit"))) RenderOrbit(path);
         Draw("home");
         if (path.Length != 0)
         {
-            Draw("-controls",1540,900,2);
-            Navigation.SelectedIndex=1; Draw("-accuracy",1540,900,2);
-            Navigation.SelectedIndex=3; Draw("-haptics",1540,900,2);
-            Navigation.SelectedIndex=4;
-            ShowModel(true);
-            PatchPreset.SelectedIndex=1;
-            Model.ViewAngle(-15,7);
-            Model.Display(new(){ LeftX=.72, RightY=.4, A=true, LeftTrigger=.62, RightTrigger=.94 });
-            Draw("-studio",1540,900,2);
-            ShowModel(false);
-            PatchPreset.SelectedIndex=0;
+            Navigation.SelectedIndex=5; Draw("-smart-off",1540,900,2);
+            SmartSwitch.IsChecked=true;
+            ShowSmart(new(SmartState.Listening,"ExampleGame"));
+            LampShot.Opacity=1; LampRain.Opacity=.6;
+            Draw("-smart-on",1540,900,2);
+            Draw("-smart-narrow",930,700,2);
+            foreach (var part in ((StackPanel)((ScrollViewer)SideTabs.SelectedContent).Content).Children.OfType<Expander>()) part.IsExpanded=true;
+            SmartTriggerBox.SelectedIndex=2;
+            Draw("-smart-more",1540,900,2);
+            ((ScrollViewer)SideTabs.SelectedContent).ScrollToVerticalOffset(690); Draw("-smart-more1",1540,900,2);
+            ((ScrollViewer)SideTabs.SelectedContent).ScrollToVerticalOffset(1330); Draw("-smart-more3",1540,900,2);
+            ((ScrollViewer)SideTabs.SelectedContent).ScrollToEnd(); Draw("-smart-more2",1540,900,2);
+            ((ScrollViewer)SideTabs.SelectedContent).ScrollToTop(); SmartTriggerBox.SelectedIndex=1;
+            SmartSwitch.IsChecked=false;
         }
-        for(int page=0;page<10;page++)
+        for(int page=0;page<11;page++)
         {
             Navigation.SelectedIndex=page;
-            if(page==5)AdaptiveTriggerBox.SelectedIndex=4;
+            if(page==6)AdaptiveTriggerBox.SelectedIndex=4;
             Draw(page.ToString());
+            if (page==10) foreach (var (width,height) in new[]{(1340,780),(1232,736),(980,590),(790,520)})
+            {
+                // A low window makes the items lower; it never hides one.
+                Draw("-menu"+height,width,height);
+                var items=Navigation.Items.Cast<ListBoxItem>().ToArray();
+                var seen=items.All(i=>{ var top=i.TranslatePoint(new Point(),Navigation).Y; return top>=0 && i.ActualHeight>=20 && top+i.ActualHeight<=Navigation.ActualHeight+.5; });
+                Check(seen && Rail.TranslatePoint(new Point(0,Rail.ActualHeight),root).Y<=height,lang+$" every page in the menu at {width}x{height}, {items[0].ActualHeight:0} high");
+            }
             Check(SideTabs.SelectedIndex==page && SideTabs.SelectedContent is ScrollViewer { ActualHeight: > 240 },lang+" page "+page);
         }
         NativeHapticsToggle.IsChecked=true;
@@ -147,6 +148,55 @@ public partial class MainWindow
         PatchPreset.SelectedIndex=1;StoreA_Click(this,new());PatchPreset.SelectedIndex=2;
         SwapA_Click(this,new());
         Check(CapturePatch()==StudioPatch.Presets[1],"A/B patch recall");
+        // The new feature has one switch in two places, and nothing changes until it is used.
+        Check(!CaptureSettings().SmartHaptics && CaptureSettings().Smart==SmartProfile.Shooter && ((RadioButton)SmartPresets.Children[0]).IsChecked==true,lang+" smart haptics starts off, with the shooter profile");
+        HdHapticsToggle.IsChecked=false;
+        SmartQuick.IsChecked=true;
+        Check(SmartSwitch.IsChecked==true && CaptureSettings().SmartHaptics && HdHapticsToggle.IsChecked==true,lang+" title-bar button turns smart haptics on, with the HD haptics it needs");
+        SmartSwitch.IsChecked=false;
+        Check(SmartQuick.IsChecked==false && !CaptureSettings().SmartHaptics,lang+" page button turns it off again");
+        for (int i=0;i<SmartProfile.Presets.Length;i++)
+        {
+            SmartPreset_Click(SmartPresets.Children[i],new());
+            Check(CaptureSmart()==SmartProfile.Presets[i] && ((RadioButton)SmartPresets.Children[i]).IsChecked==true,lang+" smart preset "+i);
+        }
+        SmartShots.Value=33;
+        Check(SmartPresets.Children.OfType<RadioButton>().All(b=>b.IsChecked!=true),lang+" own values belong to no preset");
+        SmartName.Text="My profile"; SmartTriggerBox.SelectedIndex=2;
+        Check(SmartBowTry.Visibility==Visibility.Visible && SmartForcePanel.Visibility==Visibility.Visible,lang+" bow offers its try button");
+        SmartTriggerBox.SelectedIndex=1;SmartFireBox.SelectedIndex=0;
+        Check(SmartClickPanel.Visibility==Visibility.Visible,lang+" gun trigger offers the shot on its click");
+        SmartFireBox.SelectedIndex=1;
+        Check(SmartClickPanel.Visibility==Visibility.Collapsed,lang+" no click option when another button fires");
+        Check(!CaptureSmart().Tremble,lang+" trigger motor is quiet in automatic fire");
+        SmartTrembleToggle.IsChecked=true;
+        Check(CaptureSettings().Smart!.Tremble,lang+" trigger tremble can be switched on");
+        ShowSmart(new(SmartState.Listening,"MockGame",Led:true));
+        Check(SmartDetail.Text.Length>0 && (lang!="en" || !Loc.HasPersian(SmartDetail.Text)),lang+" says when the game's vibration gives the moment");
+        ShowSmart(new(SmartState.Listening,"MockGame",Pedal:true));
+        Check(SmartDetail.Text.Contains("R2") && (lang!="en" || !Loc.HasPersian(SmartDetail.Text)),lang+" says when R2 behaves like a throttle");
+        foreach (var weapon in Enum.GetValues<WeaponKind>())
+        {
+            ShowSmart(new(SmartState.Listening,"MockGame",Weapon:weapon,Rate:weapon==WeaponKind.Automatic?700:0));
+            Check(SmartDetail.Text.Contains("700")==(weapon==WeaponKind.Automatic) && (lang!="en" || !Loc.HasPersian(SmartDetail.Text)),lang+" weapon shown as "+weapon);
+        }
+        SmartFireBox.SelectedIndex=0;SmartTriggerBox.SelectedIndex=2;
+        var shared=SmartProfileFile.Encode(CaptureSmart());
+        LoadSmart(SmartProfile.Gentle);
+        LoadSmart(SmartProfileFile.Decode(shared));
+        Check(CaptureSmart() is { Name: "My profile", Shots: 33, Trigger: TriggerFeel.Bow, Tremble: true },lang+" shared smart profile comes back the same");
+        foreach (var state in Enum.GetValues<SmartState>())
+        {
+            ShowSmart(new(state,"MockGame"));
+            Check(SmartThisGame.Visibility==Visibility.Visible == state is SmartState.Listening or SmartState.Starting or SmartState.Excluded,lang+" program button in state "+state);
+            Check(SmartHeadline.Text.Length>0 && SmartDetail.Text.Length>0 && (lang!="en" || !Loc.HasPersian(SmartHeadline.Text+SmartDetail.Text)),lang+" smart state "+state);
+        }
+        NativeHapticsToggle.IsChecked=true;
+        _shownSmart=new(SmartState.Native); ShowSmart(_shownSmart);
+        Check(SmartThisGame.Visibility==Visibility.Visible && SmartThisGame.Content.ToString()==(lang=="en"?"Switch to compatibility mode":"رفتن به حالت سازگاری"),lang+" native mode offers the way out");
+        SmartThisGame_Click(this,new());
+        Check(NativeHapticsToggle.IsChecked==false && !CaptureSettings().NativeHapticsPassthrough,lang+" one click returns to compatibility mode");
+        LoadSmart(SmartProfile.Shooter);PushSettings();
         _lastEdit=0;PatchLeftHz.Value=300;Undo_Click(this,new());
         Check(PatchLeftHz.Value==85,"Undo");
         Redo_Click(this,new());Check(PatchLeftHz.Value==300,"Redo");
@@ -159,7 +209,7 @@ public partial class MainWindow
         Check(Mode3D.IsChecked==true && Mode2D.IsChecked!=true,"Preview switch marks the 3D view as the current one");
         Model.Display(new() { A=true, Y=true, LeftX=.8, RightTrigger=.9, Touchpad=true });
         Model.Set(16,-14);Draw("pressed");
-        Check(Model.Children.Count>0 && Model.Visibility==Visibility.Visible,"3D controller responds to input and rotation");
+        Check(Model.Visibility==Visibility.Visible && ModelChanges(),"3D controller responds to input and rotation");
         Model.Set(0,0);Model.Display(new());
         var big=BuildLargePreview();
         big.Measure(new Size(1040,720));big.Arrange(new Rect(0,0,1040,720));big.UpdateLayout();
@@ -175,9 +225,11 @@ public partial class MainWindow
         viewer.Display(new(){Mic=true,LeftTrigger=1,RightTrigger=.4});
         viewer.SetMuted(false);
         viewer.Display(new());
+        Controls.TiltView.Sharper=2;
         if(path.Length!=0)
         {
-            var image=new RenderTargetBitmap(1040,720,96,96,PixelFormats.Pbgra32);
+            viewer.Finish();big.UpdateLayout();
+            var image=new RenderTargetBitmap(2080,1440,192,192,PixelFormats.Pbgra32);
             image.Render(big);
             var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(image));
             using var file=File.Create(Path.Combine(path,lang+"large.png"));png.Save(file);
@@ -186,8 +238,8 @@ public partial class MainWindow
         {
             foreach (var (name,yaw,pitch) in new[]{("rear",0d,143d),("detail",-24d,14d),("ports",12d,-75d)})
             {
-                _largeModel!.ViewAngle(yaw,pitch);
-                var image=new RenderTargetBitmap(1040,720,96,96,PixelFormats.Pbgra32);
+                _largeModel!.ViewAngle(yaw,pitch);_largeModel.Finish();big.UpdateLayout();
+                var image=new RenderTargetBitmap(2080,1440,192,192,PixelFormats.Pbgra32);
                 image.Render(big);
                 var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(image));
                 using var file=File.Create(Path.Combine(path,lang+name+".png"));png.Save(file);
@@ -248,7 +300,7 @@ public partial class MainWindow
         var glyphs=Tree(root).OfType<TextBlock>().Where(t=>t.Text is "\uE7A7" or "\uE7A6" or "\uE721").ToList();
         Check(glyphs.Count==3 && glyphs.All(t=>t.FontFamily.Source.Contains("MDL2")),"Top bar icons use the icon font");
         foreach(var exp in _index.Select(x=>x.Item).OfType<Expander>())exp.IsExpanded=true;
-        for(int page=0;page<10;page++)
+        for(int page=0;page<11;page++)
         {
             Navigation.SelectedIndex=page;
             root.Measure(new Size(980,590));root.Arrange(new Rect(0,0,980,590));root.UpdateLayout();
@@ -267,7 +319,11 @@ internal static class StudioUi
         {
             var app=new App();app.InitializeComponent();
             foreach(var lang in new[]{"fa","en"})
-                new MainWindow(new AppSettings(Language:lang,ReduceMotion:true)).Audit(lang,args.FirstOrDefault()??"");
+            {
+                // "only" makes the pictures for the website without the checks.
+                if (args.Length<2) new MainWindow(new AppSettings(Language:lang,ReduceMotion:true)).Audit(lang,args.FirstOrDefault()??"");
+                if (args.FirstOrDefault() is { Length: >0 } path) new MainWindow(new AppSettings(Language:lang,ReduceMotion:true)).Showcase(lang,path);
+            }
             return 0;
         }
         catch(Exception e){Console.WriteLine(e);return 1;}

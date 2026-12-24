@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -18,6 +19,10 @@ public static class Loc
 {
     private static Dictionary<string, string> _exact = new(StringComparer.Ordinal);
     private static List<(Regex Pattern, string English)> _patterns = [];
+    // Sentences that have a " · " of their own: a list joined with the same sign must not cut them in two.
+    private static List<(Regex Pattern, string English)> _dotted = [];
+    // What was said lately: status lines ask for the same sentences several times a second.
+    private static readonly ConcurrentDictionary<string, string> Said = new(StringComparer.Ordinal);
     private static readonly Regex Hole = new(@"\\\{(\d+)}", RegexOptions.Compiled);
 
     public static bool English { get; private set; }
@@ -81,6 +86,8 @@ public static class Loc
         }
         _exact = exact;
         _patterns = patterns.OrderByDescending(p => p.Item3).Select(p => (p.Item1, p.Item2)).ToList();
+        _dotted = _patterns.Where(p => p.Pattern.ToString().Contains(@"\ ·\ ", StringComparison.Ordinal)).ToList();
+        Said.Clear();
     }
 
     /// <summary>Forces a language without reading Windows' setting (tests).</summary>
@@ -89,7 +96,10 @@ public static class Loc
     public static string T(string text)
     {
         if (!English || string.IsNullOrEmpty(text) || !HasPersian(text)) return text;
-        return Translate(text, 0);
+        if (Said.TryGetValue(text, out var known)) return known;
+        var english = Translate(text, 0);
+        if (Said.Count >= 256) Said.Clear();
+        return Said[text] = english;
     }
 
     private static string Translate(string text, int depth)
@@ -100,24 +110,48 @@ public static class Loc
         if (trimmed.Length != text.Length && _exact.TryGetValue(trimmed, out exact)) return text.Replace(trimmed, exact);
         if (depth < 4)
         {
-            foreach (var (pattern, english) in _patterns)
-            {
-                var match = pattern.Match(text);
-                if (!match.Success) continue;
-                var values = new object[match.Groups.Count - 1];
-                for (var i = 1; i < match.Groups.Count; i++) values[i - 1] = Translate(match.Groups[i].Value, depth + 1);
-                try { return string.Format(CultureInfo.InvariantCulture, english, values); }
-                catch (FormatException) { return text; }
-            }
+            if (Fill(_patterns, text, depth) is { } filled) return filled;
             // Parts joined with " · " (a name, a purpose, a state): each on its own.
-            if (text.Contains(" · ", StringComparison.Ordinal))
-                return string.Join(" · ", text.Split(" · ").Select(part => Translate(part, depth + 1)));
+            if (text.Contains(" · ", StringComparison.Ordinal)) return Parts(text.Split(" · "), depth);
             // Several lines or bullet points: each on its own.
             if (text.Contains('\n'))
                 return string.Join("\n", text.Split('\n').Select(line => Translate(line, depth + 1)));
             if (text.StartsWith("• ", StringComparison.Ordinal)) return "• " + Translate(text[2..], depth + 1);
         }
         return text;
+    }
+
+    private static string? Fill(List<(Regex Pattern, string English)> patterns, string text, int depth)
+    {
+        foreach (var (pattern, english) in patterns)
+        {
+            var match = pattern.Match(text);
+            if (!match.Success) continue;
+            var values = new object[match.Groups.Count - 1];
+            for (var i = 1; i < match.Groups.Count; i++) values[i - 1] = Translate(match.Groups[i].Value, depth + 1);
+            try { return string.Format(CultureInfo.InvariantCulture, english, values); }
+            catch (FormatException) { return text; }
+        }
+        return null;
+    }
+
+    private static string Parts(string[] parts, int depth)
+    {
+        var done = new List<string>();
+        for (var i = 0; i < parts.Length;)
+        {
+            var next = i + 1;
+            string? run = null;
+            for (var end = Math.Min(parts.Length, i + 4); run == null && end > i + 1; end--)
+            {
+                var text = string.Join(" · ", parts[i..end]);
+                run = _exact.GetValueOrDefault(text) ?? Fill(_dotted, text, depth);
+                if (run != null) next = end;
+            }
+            done.Add(run ?? Translate(parts[i], depth + 1));
+            i = next;
+        }
+        return string.Join(" · ", done);
     }
 
     internal static bool HasPersian(string text)

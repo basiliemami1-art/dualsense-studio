@@ -38,6 +38,9 @@ public sealed class DsuServer : IDisposable
 
     public int Port { get; }
     public int Clients => _clients.Count;
+    /// <summary>Whether there is a controller behind slot 0 right now.</summary>
+    public bool Connected { get => _connected; set => _connected = value; }
+    private volatile bool _connected;
 
     public DsuServer(int port = DefaultPort)
     {
@@ -80,7 +83,7 @@ public sealed class DsuServer : IDisposable
             {
                 // One answer per slot asked about (clients usually ask for 0-3).
                 var count = Math.Clamp(BinaryPrimitives.ReadInt32LittleEndian(request.AsSpan(20)), 0, 4);
-                for (var i = 0; i < count && 24 + i < request.Length; i++) replies.Add(BuildInfo(_serverId, _last, request[24 + i]));
+                for (var i = 0; i < count && 24 + i < request.Length; i++) replies.Add(BuildInfo(_serverId, _last, request[24 + i], _connected));
             }
             else if (type == MsgData) _clients[client] = Environment.TickCount64;
             foreach (var reply in replies)
@@ -96,12 +99,12 @@ public sealed class DsuServer : IDisposable
         return Seal(packet);
     }
 
-    /// <summary>Slot 0 is our controller; any other slot is reported as not connected.</summary>
-    internal static byte[] BuildInfo(uint serverId, DsuFrame frame, byte slot)
+    /// <summary>Slot 0 is our controller, if there is one; any other slot is reported as not connected.</summary>
+    internal static byte[] BuildInfo(uint serverId, DsuFrame frame, byte slot, bool connected)
     {
         var packet = new byte[32];
         Header(packet, serverId, MsgInfo);
-        Shared(packet.AsSpan(20), slot, slot == 0, frame);
+        Shared(packet.AsSpan(20), slot, connected && slot == 0, frame);
         return Seal(packet);
     }
 

@@ -43,11 +43,19 @@ public partial class App : Application
             Shutdown(); return;
         }
         // Nothing unexpected is lost silently: it goes to %AppData%\DualSenseStudio\logs\app.log.
+        var shown = ""; var shownAt = 0L; var open = false;
         DispatcherUnhandledException += (_, args) =>
         {
-            AppLog.Error("UI thread", args.Exception);
             args.Handled = true;
-            MessageBox.Show(Loc.T("خطای پیش‌بینی‌نشده‌ای رخ داد و در فایل گزارش ثبت شد:") + $"\n{args.Exception.Message}\n\n{AppLog.FilePath}", "DualSense Studio");
+            // A timer fails again and again, also behind the message about it; once a minute is enough.
+            var what = args.Exception.GetType().Name + args.Exception.Message;
+            if (what == shown && Environment.TickCount64 - shownAt < 60_000) return;
+            shown = what; shownAt = Environment.TickCount64;
+            AppLog.Error("UI thread", args.Exception);
+            if (open) return;
+            open = true;
+            try { MessageBox.Show(Loc.T("خطای پیش‌بینی‌نشده‌ای رخ داد و در فایل گزارش ثبت شد:") + $"\n{args.Exception.Message}\n\n{AppLog.FilePath}", "DualSense Studio"); }
+            finally { open = false; shownAt = Environment.TickCount64; }
         };
         AppDomain.CurrentDomain.UnhandledException += (_, args) => { if (args.ExceptionObject is Exception ex) AppLog.Error("Unhandled", ex); };
         TaskScheduler.UnobservedTaskException += (_, args) => { AppLog.Error("Background task", args.Exception); args.SetObserved(); };

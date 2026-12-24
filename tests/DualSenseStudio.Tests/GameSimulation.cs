@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using DualSenseStudio.App.Services;
 
 /// <summary>
-/// Plays a game against an already running GenericPad bridge (another process): reads input, sends a
+/// Plays a game against an already running DualSense Studio bridge (another process): reads input, sends a
 /// trigger effect and plays haptics and a speaker chime into the virtual pad's own audio device.
 /// </summary>
 internal static class GameSimulation
@@ -20,7 +20,7 @@ internal static class GameSimulation
                 if (hid == null || endpoint is not { HasHapticChannels: true }) await Task.Delay(500);
             }
         }
-        if (hid == null || endpoint is not { HasHapticChannels: true }) throw new Exception("No virtual DualSense: start GenericPad in native mode first");
+        if (hid == null || endpoint is not { HasHapticChannels: true }) throw new Exception("No virtual DualSense: start DualSense Studio in native mode first");
         Console.WriteLine($"Game sees: {hid}");
         using (var input = HidInput.Open(hid, out var error) ?? throw new Exception(error))
         {

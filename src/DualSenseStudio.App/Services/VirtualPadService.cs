@@ -10,7 +10,7 @@ namespace DualSenseStudio.App.Services;
 /// The Xbox 360 controller games see in compatibility mode, through the MIT-licensed ViGEm .NET client and
 /// the signed ViGEmBus driver. The driver is never installed by this service. (A virtual Xbox Series pad
 /// over USB/IP was tried: Windows' Xbox driver demands Xbox security authentication, which only a licensed
-/// controller can answer, so it never reaches games. See tests/GenericPad.Tests/XboxResearch.)
+/// controller can answer, so it never reaches games. See tests/DualSenseStudio.Tests/XboxResearch.)
 /// </summary>
 public enum VirtualPadKind { Xbox360 = 0, DualShock4 = 1 }
 

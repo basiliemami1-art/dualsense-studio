@@ -92,10 +92,10 @@ internal static class UsbIpChecks
 
     public static void Run(Action<bool, string> check)
     {
-        const int port = 3299;
         var pad = new FakePad();
         using var device = new VirtualDualSense(pad);
-        using var server = new UsbIpServer(device, port);
+        using var server = new UsbIpServer(device, 0); // any free port: test runs side by side must not meet
+        var port = server.Port;
 
         // Device list, as `usbip list -r` asks for it.
         using (var list = new TcpClient("127.0.0.1", port))

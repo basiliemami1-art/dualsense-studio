@@ -6,7 +6,7 @@ namespace DualSenseStudio.App.Services;
 /// <summary>
 /// The game lists that used to be compiled into HapticMonitor: games with native DualSense support,
 /// apps that are not games, and tools that hide the controller. The defaults ship in Data/games.json;
-/// %LocalAppData%\GenericPad\known-games.json (same keys) adds to them without a new build, and an update of
+/// %AppData%\DualSenseStudio\known-games.json (same keys) adds to them without a new build, and an update of
 /// the app brings a new default list.
 /// </summary>
 public sealed record GameCatalog(string[] NativeGames, string[] NotGames, string[] Tools)

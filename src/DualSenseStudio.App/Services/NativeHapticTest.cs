@@ -56,16 +56,17 @@ internal sealed class NativeHapticTest : IDisposable
 
     /// <summary>
     /// Starts the test, replacing one that is still playing. <paramref name="failed"/> gets the reason when it
-    /// breaks off, <paramref name="played"/> is called when all of it was played.
+    /// breaks off, <paramref name="played"/> is called when all of it was played. <paramref name="clip"/>: played
+    /// instead of the built-in pattern.
     /// </summary>
-    public void Play(string endpointId, Action<string> failed, Action? played = null)
+    public void Play(string endpointId, Action<string> failed, Action? played = null, ControllerAudio.Clip? clip = null)
     {
         lock (_lock)
         {
             _current?.Cancel();
             var cancel = _current = new CancellationTokenSource();
             var before = _thread;
-            _thread = new Thread(() => { before?.Join(1000); Run(endpointId, cancel.Token, failed, played); }) { IsBackground = true, Name = "DualSense native haptic test" };
+            _thread = new Thread(() => { before?.Join(1000); Run(endpointId, cancel.Token, failed, played, clip); }) { IsBackground = true, Name = "DualSense native haptic test" };
             _thread.SetApartmentState(ApartmentState.MTA);
             _thread.Start();
         }
@@ -73,12 +74,12 @@ internal sealed class NativeHapticTest : IDisposable
 
     public void Cancel() { lock (_lock) _current?.Cancel(); }
 
-    private void Run(string endpointId, CancellationToken cancel, Action<string> failed, Action? played)
+    private void Run(string endpointId, CancellationToken cancel, Action<string> failed, Action? played, ControllerAudio.Clip? clip)
     {
         try
         {
             if (cancel.IsCancellationRequested) return;
-            using (var stream = _open(endpointId)) Stream(stream, cancel);
+            using (var stream = _open(endpointId)) Stream(stream, cancel, clip);
             if (!cancel.IsCancellationRequested) played?.Invoke();
         }
         catch (Exception ex)
@@ -88,17 +89,18 @@ internal sealed class NativeHapticTest : IDisposable
         }
     }
 
-    private static void Stream(IHapticStream stream, CancellationToken cancel)
+    private static void Stream(IHapticStream stream, CancellationToken cancel, ControllerAudio.Clip? clip)
     {
+        var length = clip?.Length ?? HapticPatterns.HapticTestFrames;
         float[] left = new float[MaxChunk], right = new float[MaxChunk], speaker = new float[MaxChunk * 2];
         var moved = Environment.TickCount64;
-        for (var at = 0; at < HapticPatterns.HapticTestFrames + TailFrames && !cancel.IsCancellationRequested;)
+        for (var at = 0; at < length + TailFrames && !cancel.IsCancellationRequested;)
         {
             var frames = Math.Min(stream.Wanted(), MaxChunk);
             if (frames >= 240)
             {
                 for (var i = 0; i < frames; i++)
-                    (left[i], right[i]) = at + i < HapticPatterns.HapticTestFrames ? HapticPatterns.Haptic(at + i) : (0, 0);
+                    (left[i], right[i]) = at + i >= length ? (0, 0) : clip != null ? (clip.Left[at + i], clip.Right[at + i]) : HapticPatterns.Haptic(at + i);
                 stream.Write(speaker.AsSpan(0, frames * 2), left.AsSpan(0, frames), right.AsSpan(0, frames));
                 at += frames;
                 moved = Environment.TickCount64;

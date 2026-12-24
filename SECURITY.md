@@ -6,8 +6,8 @@ Security fixes are released on the latest minor release line and delivered autom
 
 | Version | Supported |
 | --- | :---: |
-| `2.1.x` | Yes |
-| `< 2.1.0` | No |
+| Latest minor release (`2.2.x` now) | Yes |
+| Older | No |
 
 ## Reporting a Vulnerability
 
@@ -34,6 +34,7 @@ DualSense Studio runs per-user (`%LocalAppData%\DualSenseStudio`, configuration 
   - Automatic updates use Velopack against `https://github.com/basiliemami1-art/dualsense-studio` (or a user-configured `UpdateSource`). Releases are built reproducibly on GitHub-hosted runners from tagged commits by [`.github/workflows/release.yml`](.github/workflows/release.yml) and published with `SHA256SUMS.txt` and cryptographic SLSA build provenance attestations (`actions/attest-build-provenance`, verifiable via `gh attestation verify`).
   - Automated static security analysis runs on every push and weekly via **GitHub CodeQL** (`.github/workflows/codeql.yml`), and dependencies are monitored weekly by **Dependabot** (`.github/dependabot.yml`).
 - **Audio & privacy isolation:**
+  - Optional smart haptics (off by default) uses the same in-memory loopback of the foreground game; nothing of it is stored. Its two helpers are separate opt-ins: one reads 48 × 27 points of the game window four times a second and keeps no picture; the other receives Forza Data Out on `127.0.0.1` (UDP). Shared `.dshaptic` files are size-limited, strictly parsed JSON and cannot turn either helper on.
   - Optional game-audio haptic texture uses Windows per-process WASAPI loopback on the foreground game PID in memory only and never writes audio to disk or transmits telemetry.
 
 ## Out of Scope

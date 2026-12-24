@@ -67,6 +67,13 @@ under = np.clip(1 - k[by, bx], 0, 1) * SHADOW_STRENGTH
 alpha = np.where(usable, a + (1 - a) * under, alpha)
 color = np.where(usable[..., None], (F * a[..., None]) / np.maximum(alpha, 1e-6)[..., None], color)
 
+# The shadow fades out before the picture ends, so the app needs no mask over it.
+def fade(n):
+    x = (np.arange(n) + .5) / n
+    return np.clip(np.minimum(x, 1 - x) / .055, 0, 1)
+alpha = alpha * fade(alpha.shape[0])[:, None] * fade(alpha.shape[1])[None, :]
+color = np.where(np.round(alpha * 255)[..., None] > 0, color, 0)
+
 rgba = np.dstack([np.clip(color, 0, 255), np.clip(alpha * 255, 0, 255)]).round().astype(np.uint8)
 Image.fromarray(rgba, "RGBA").save(out, optimize=True)
 print(f"stage {bg.round(1)}, background {background.mean():.1%}, rim unmixed {usable.sum()} px")

@@ -3,7 +3,7 @@ using System.IO;
 namespace DualSenseStudio.App.Services;
 
 /// <summary>
-/// A small file log for errors that used to be swallowed: %LocalAppData%\GenericPad\logs\app.log, kept
+/// A small file log for errors that used to be swallowed: %AppData%\DualSenseStudio\logs\app.log, kept
 /// under 1 MB (the previous file is renamed app.1.log). Never throws, so it is safe in catch blocks and
 /// in shutdown paths.
 /// </summary>

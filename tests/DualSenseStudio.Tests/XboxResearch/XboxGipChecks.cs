@@ -36,15 +36,14 @@ internal static class XboxGipChecks
             && BinaryPrimitives.ReadInt16LittleEndian(input.AsSpan(6)) == short.MinValue && BinaryPrimitives.ReadInt16LittleEndian(input.AsSpan(12)) == short.MaxValue,
             "GIP input core: menu + A, D-pad up + R3, 10-bit trigger, signed axes with Y up");
 
-        const int port = 3298;
         using var device = new VirtualXboxSeries();
-        using var server = new UsbIpServer(device, port);
+        using var server = new UsbIpServer(device, 0); // any free port: test runs side by side must not meet
         (byte Strong, byte Weak) rumble = default;
         (byte Left, byte Right) triggers = default;
         device.RumbleFeedback += (s, w) => rumble = (s, w);
         device.TriggerFeedback += (l, r) => triggers = (l, r);
 
-        using var tcp = new TcpClient("127.0.0.1", port);
+        using var tcp = new TcpClient("127.0.0.1", server.Port);
         var stream = tcp.GetStream();
         stream.Write([0x01, 0x11, 0x80, 0x03, 0, 0, 0, 0, .. Encoding.ASCII.GetBytes(VirtualXboxSeries.BusId), .. new byte[29]]);
         var import = new byte[8 + 312];

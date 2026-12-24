@@ -30,7 +30,7 @@ public sealed partial class ControllerEngine
             _lowWarned = true;
             _messages.Enqueue($"باتری DualSense کم است ({percent}٪)؛ دسته را به شارژ بزنید.");
             _batteryNotices.Enqueue(percent);
-            // Five short ticks on the pad itself, where GenericPad owns the actuators (a game in front hides notifications).
+            // Five short ticks on the pad itself, where the app owns the actuators (a game in front hides notifications).
             if (_applied?.NativeHapticsPassthrough != true && _sdl.IsConnected)
             {
                 if (_audio.Ready && !_paused && _applied?.MuteGameRumble != true) _audio.PlayTest(15);

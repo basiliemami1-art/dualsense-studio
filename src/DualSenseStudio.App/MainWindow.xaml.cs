@@ -77,7 +77,7 @@ public partial class MainWindow : Window
         Loc.Init(saved.Language);
         InitializeComponent();
         if (Loc.English) FlowDirection = FlowDirection.LeftToRight;
-        ProductVersion.Text = $"DualSense Studio   /   {UpdateService.Version}";
+        ProductVersion.Text = $"{UpdateService.Version}";
         UiLocalizer.Attach(this);
         SizeChanged += (_, _) => UpdateRail();
         UpdateRail();
@@ -123,6 +123,7 @@ public partial class MainWindow : Window
         _uiReady = true;
         ApplyTheme();
         RefreshSettingLabels();
+        ShowSmart(new(config.SmartHaptics ? SmartState.NoPad : SmartState.Off));
         UpdateConnectionUi(new(Native: _nativeHapticsPassthrough, OutputKind: (VirtualPadKind)Math.Clamp(config.VirtualPadType,0,1)));
         Log("DualSense Studio آماده است؛ دسته را با USB یا Bluetooth وصل کنید.");
         if (_settings.LoadNote.Length > 0) Log(_settings.LoadNote);
@@ -207,6 +208,12 @@ public partial class MainWindow : Window
         NativeHapticsToggle.IsChecked = _nativeHapticsPassthrough;
         LeftBackBox.SelectedIndex = Math.Clamp(config.LeftBackButton, 0, EdgeButtons.TargetNames.Length - 1);
         RightBackBox.SelectedIndex = Math.Clamp(config.RightBackButton, 0, EdgeButtons.TargetNames.Length - 1);
+        SmartSwitch.IsChecked = config.SmartHaptics;
+        SmartScreenToggle.IsChecked = config.SmartScreen;
+        SmartDataToggle.IsChecked = config.SmartTelemetry;
+        SmartDelay.Value = Math.Clamp(config.SmartDelayMs, 0, 300);
+        _smartPort = Math.Clamp(config.SmartTelemetryPort, 1024, 65535);
+        LoadSmart(config.Smart ?? SmartProfile.Shooter);
         _profiles = new ProfileSlot?[ProfileSlot.Count];
         if (config.Profiles != null) Array.Copy(config.Profiles, _profiles, Math.Min(config.Profiles.Length, ProfileSlot.Count));
         _activeProfile = Math.Clamp(config.ActiveProfile, 0, ProfileSlot.Count - 1);
@@ -253,7 +260,9 @@ public partial class MainWindow : Window
         VirtualPadType: Math.Max(0, VirtualPadBox.SelectedIndex), DsuServer: DsuToggle.IsChecked == true, DsuPort: _dsuPort,
         Theme: ThemeBox.SelectedIndex, Accent: _accent, SyncLight: LightSync.IsChecked == true, ModelView: Model.Visibility == Visibility.Visible,
         Tray: TrayToggle.IsChecked == true, ReduceMotion: ReduceToggle.IsChecked == true, CurvePower: _power,
-        MemorySaver: MemoryToggle.IsChecked == true, MultiPad: MultiToggle.IsChecked == true, Studio: CapturePatch(), Language: _language);
+        MemorySaver: MemoryToggle.IsChecked == true, MultiPad: MultiToggle.IsChecked == true, Studio: CapturePatch(), Language: _language,
+        SmartHaptics: SmartSwitch.IsChecked == true, Smart: CaptureSmart(), SmartScreen: SmartScreenToggle.IsChecked == true,
+        SmartTelemetry: SmartDataToggle.IsChecked == true, SmartTelemetryPort: _smartPort, SmartDelayMs: (int)SmartDelay.Value);
         // The active profile always mirrors the screen; the other three keep what was saved in them.
         var profiles = (ProfileSlot?[])_profiles.Clone();
         profiles[_activeProfile] = ProfileSlot.From(settings);
@@ -272,7 +281,7 @@ public partial class MainWindow : Window
         if (_engine == null) return;
         if (LightSync.IsChecked == true) ApplyTheme();
         _saveTimer.Stop(); _saveTimer.Start();
-        _lastStatus = null; _lastGyro = null;
+        _lastStatus = null; _lastGyro = null; _shownSmart = null;
     }
 
     private void RefreshSettingLabels()
@@ -346,7 +355,7 @@ public partial class MainWindow : Window
     private void Tick(object? sender, EventArgs e)
     {
         if (_engine == null) return;
-        _engine.PreviewWanted = WindowState != WindowState.Minimized && IsVisible;
+        _engine.PreviewWanted = !_unseen;
         var frame = _engine.Frame;
         _pad = frame.Pad;
         if (_calibrationUntil != default) SampleCalibration(frame);
@@ -362,7 +371,7 @@ public partial class MainWindow : Window
         }
         UpdateTools(frame);
         UpdateStudio(frame);
-        if (WindowState == WindowState.Minimized || !IsVisible) return;
+        if (Unseen()) return;
         // A trial request that ends without a verdict (the virtual pad never came up) changes no game entry.
         if (_engine != null && _engine.TrialRequest != _shownTrialRequest) _gamesDirty = true;
         if (_gamesDirty && GamesPanel.IsVisible && !_gameBoxes.Any(b => b.IsDropDownOpen)) { _gamesDirty = false; RefreshGames(); }
@@ -371,13 +380,38 @@ public partial class MainWindow : Window
         var sweep = frame.Audio?.SweepHz ?? 0;
         SweepText.Text = sweep > 0 ? $"{sweep} Hz" : "—";
         UpdateGyro(frame.Gyro);
+        UpdateSmart();
         UpdateCharts(frame);
         var preview = DateTime.UtcNow < _previewTestUntil;
         if (_lastDrawn != _pad || preview || _wasPreview)
         {
-            UpdateVisuals(); _lastDrawn = _pad; _wasPreview = preview;
+            // Numbers that change thirty times a second cannot be read; half of that is enough, and the last one always shows.
+            var words = !(_wroteNumbers = !_wroteNumbers);
+            UpdateVisuals(words); _lastDrawn = words ? _pad : null; _wasPreview = preview;
         }
     }
+
+    // Minimized, in the tray, or behind a game or another window: nothing is drawn then, by anyone.
+    private bool Unseen()
+    {
+        var now = Environment.TickCount64;
+        var hidden = WindowState == WindowState.Minimized || !IsVisible;
+        if (now - _lookedAt >= 300 || hidden != _hidden)
+        {
+            (_lookedAt, _hidden) = (now, hidden);
+            Model.Paused = Tilt.Paused = _unseen = hidden || Away(this);
+            if (_previewWindow is { } large)
+            {
+                var away = Away(large);
+                if (_largeModel != null) _largeModel.Paused = away;
+                _unseen &= away;
+            }
+        }
+        return _unseen;
+        static bool Away(Window window) => window.WindowState == WindowState.Minimized || !window.IsActive && OnScreen.Covered(new WindowInteropHelper(window).Handle);
+    }
+    private long _lookedAt;
+    private bool _unseen, _hidden;
 
     private void Window_KeyDown(object sender, KeyEventArgs e)
     {

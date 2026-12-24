@@ -5,9 +5,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>DualSenseStudio</AssemblyName>
     <RootNamespace>DualSenseStudio.App</RootNamespace>
-    <Version>2.2.2</Version>
+    <Version>2.3.0</Version>
     <ApplicationIcon>Assets\dualsense-pulse.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
@@ -31,6 +32,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Localization\en.json" LogicalName="DualSenseStudio.App.Localization.en.json" />
     <EmbeddedResource Include="Data\games.json" LogicalName="DualSenseStudio.App.Data.games.json" />
+    <EmbeddedResource Include="Assets\pad.model" LogicalName="DualSenseStudio.App.Assets.pad.model" />
+    <EmbeddedResource Include="Assets\pad.shaders" LogicalName="DualSenseStudio.App.Assets.pad.shaders" />
     <Resource Include="Assets\dualsense-pulse-app.png" />
     <Resource Include="Assets\dualsense-studio-render.png" />
     <Resource Include="Assets\Vazirmatn-*.ttf" />

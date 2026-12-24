@@ -27,6 +27,10 @@
     <Content Include="../../site/assets/patches/*.json" Link="patches/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../src/DualSenseStudio.App/Models/*.cs" Link="Models/%(Filename)%(Extension)" />
     <Compile Include="../../src/DualSenseStudio.App/Services/*.cs" Exclude="../../src/DualSenseStudio.App/Services/UpdateService.cs;../../src/DualSenseStudio.App/Services/RawInputGamepadService.cs" Link="Services/%(Filename)%(Extension)" />
+    <Compile Include="../../src/DualSenseStudio.App/Controls/Pad/Direct3D.cs;../../src/DualSenseStudio.App/Controls/Pad/PadModel.cs;../../src/DualSenseStudio.App/Controls/Pad/PadPose.cs;../../src/DualSenseStudio.App/Controls/Pad/PadRenderer.cs" Link="Pad/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../src/DualSenseStudio.App/Assets/pad.model" LogicalName="DualSenseStudio.App.Assets.pad.model" />
+    <EmbeddedResource Include="../../src/DualSenseStudio.App/Assets/pad.shaders" LogicalName="DualSenseStudio.App.Assets.pad.shaders" />
+    <EmbeddedResource Include="../../src/DualSenseStudio.App/Controls/Pad/pad.hlsl" LogicalName="pad.hlsl" />
     <EmbeddedResource Include="../../src/DualSenseStudio.App/Data/games.json" LogicalName="DualSenseStudio.App.Data.games.json" />
     <EmbeddedResource Include="../../src/DualSenseStudio.App/Localization/en.json" LogicalName="DualSenseStudio.App.Localization.en.json" />
     <Content Include="$(Sdl3Dir)\SDL3.dll" Link="SDL3.dll" CopyToOutputDirectory="PreserveNewest" />

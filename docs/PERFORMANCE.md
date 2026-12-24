@@ -1,5 +1,20 @@
 # Performance and device checks
 
+## 2.3.0 · new 3D controller
+
+**24 December 2026** · same PC (screen at 300 %), no controller connected, one run of `./scripts/benchmark.ps1`. 2.2.0 values in brackets. The picture is drawn on the Intel graphics of this PC, whose memory counts as the app's own.
+
+| View | Working set mean MiB | Private MiB | Allocated KiB/s | CPU |
+|---|---:|---:|---:|---:|
+| Controls, idle | 123 (115.6) | 47.9 (48.1) | 157 (165) | 0.34% (0.26%) |
+| Moving 3D test input, 30 pictures/s | 235 (194.9) | 141 (108.6) | 679 (939) | 0.62% (1.30%) |
+| Studio, after the test input | 121 (110.5) | 81 (56.9) | 228 (198) | 0.16% (0.29%) |
+
+- The benchmark's window is in the background, where 30 pictures a second are drawn. In front it is 54 to 55, at 0.5 to 0.9 % CPU. Single runs differ by about 0.15 points and 8 MiB.
+- Moving costs 32 MiB more than before: about 37 bytes for each of up to 1.2 million pixels, and the graphics driver's own share. Ten seconds after the last change the graphics device is released and private memory falls to about 80 MiB in a window that has just been busy.
+- Covered by another window or minimised: 0 pictures, 0.13 to 0.23 % CPU.
+- A covered window rightly draws nothing, so the benchmark keeps its own on top and records the pictures per second it saw.
+
 ## 2.2.0 · new graphics
 
 **22 December 2026** · same PC, no controller connected, one run of `./scripts/benchmark.ps1`. 2.1.5 values in brackets.

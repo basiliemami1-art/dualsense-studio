@@ -73,7 +73,7 @@ public sealed class UpdateService
     }
 }
 
-/// <summary>A driver or tool GenericPad works with but never installs itself.</summary>
+/// <summary>A driver or tool the app works with but never installs itself.</summary>
 public sealed record Prerequisite(string Name, bool Installed, string Purpose, string Url);
 
 public static class Prerequisites

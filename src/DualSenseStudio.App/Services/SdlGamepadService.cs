@@ -137,7 +137,7 @@ public sealed class SdlGamepadService : IDisposable
                 var id = unchecked((uint)Marshal.ReadInt32(ids, i * sizeof(uint)));
                 // PS5 and Edge only: an emulated Xbox can never feed back into itself.
                 if (SDL_GetRealGamepadTypeForID(id) != 6) continue;
-                // Nor the bridge's virtual DualSense: whatever GenericPad wrote there would loop back to the real pad.
+                // Nor the bridge's virtual DualSense: whatever the app wrote there would loop back to the real pad.
                 var virtualPath = DualSenseBridge.VirtualPath;
                 if (virtualPath.Length > 0 && string.Equals(Marshal.PtrToStringUTF8(SDL_GetGamepadPathForID(id)), virtualPath, StringComparison.OrdinalIgnoreCase)) continue;
                 Devices.Add((id, Marshal.PtrToStringUTF8(SDL_GetGamepadNameForID(id)) ?? "DualSense"));
