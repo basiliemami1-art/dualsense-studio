@@ -31,5 +31,10 @@ for link in re.findall(r'href="#([^"]+)"', html):
     assert f'id="{link}"' in html, link
 for patch in (site / "assets/patches").glob("*.json"):
     assert f'assets/patches/{patch.name}' in html, patch.name
-assert (site / "assets/promo-fa.vtt").read_text(encoding="utf-8").count("-->") == 25
+# The subtitles follow each other inside the one-minute film.
+cues = [[60 * int(m) + float(x) for m, x in pair] for pair in
+        (re.findall(r"00:(\d\d):(\d\d\.\d{3})", line) for line in (site / "assets/promo-fa.vtt").read_text(encoding="utf-8").splitlines() if "-->" in line)]
+assert len(cues) > 20 and all(a < b for a, b in cues) and all(a[1] <= b[0] for a, b in zip(cues, cues[1:])) and cues[-1][1] <= 60, cues
+# The turning controller of the start page: 72 views, all of one size.
+assert sorted(p.name for p in (site / "assets/turn").iterdir()) == [f"{i:02}.webp" for i in range(72)]
 print("PASS bilingual pages, links, patches, gallery, controls and caption inventory")

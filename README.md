@@ -3,7 +3,7 @@
   <img src="site/assets/banner-dark.jpg" width="100%" alt="DualSense Studio • Windows • USB + Bluetooth">
 </picture>
 
-<p align="center"><strong>Tune both grips, set trigger resistance and aim with gyro on DualSense and DualSense Edge.</strong></p>
+<p align="center"><strong>Feel each shot, tune both grips, set trigger resistance and aim with gyro on DualSense and DualSense Edge.</strong></p>
 
 <p align="center" dir="ltr">
 <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/basiliemami1-art/dualsense-studio?color=53E6B6&amp;label=release&amp;cacheSeconds=300"></a>
@@ -26,7 +26,7 @@
 
 <a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=en#video"><img width="100%" src="site/assets/promo-readme.jpg" alt="Watch the one-minute tour with Persian subtitles"></a>
 
-<p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.2.0/dualsense-studio-tour.mp4">Download MP4</a> · <a href="motion/README.md">Motion source</a></p>
+<p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.3.0/dualsense-studio-tour.mp4">Download MP4</a> · <a href="motion/README.md">Motion source</a></p>
 
 ## Start in three steps
 
@@ -36,6 +36,20 @@
 2. Connect over USB or Bluetooth. Start with **native USB** for games with built-in DualSense support. For Xbox games, install [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases) and choose compatibility mode.
 3. Check **Controls** for live input. In compatibility mode, enable HD haptics and try **Studio → Play pattern**.
 
+## Smart haptics
+
+New in 2.3.0, for games that have no DualSense support. The trigger stiffens where a gun's does and breaks as the shot goes off, and each shot of yours is one clean push in both grips: short for a pistol, deep and long for a shotgun.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="site/assets/screen-smart-en.jpg">
+  <img src="site/assets/smart.webp" width="100%" alt="R2 gets stiffer until it breaks, then one shot is one push through both grips">
+</picture>
+
+- It works out your shots from the fire button, the game's own vibration and the sound of the game in front, then fits the trigger to a light, heavy or automatic weapon.
+- Explosions, heartbeats, rain, wind, road, engine and gears can be added, each with its own strength and a **Try** button.
+- One switch in the title bar turns it on; it is off at first. Games with their own DualSense haptics are left alone.
+- It guesses, so in busy scenes it misses some shots. [How it works and what was measured](docs/SMART-HAPTICS.md) · [Pull the trigger on the website](https://basiliemami1-art.github.io/dualsense-studio/?lang=en#smart)
+
 ## Haptic Studio
 
 Choose a patch, save your current settings in A, then select **Import patch**. Use **A/B** to compare and **Export patch** to share only the tuning values. Requires v2.1.4 or later.
@@ -44,20 +58,23 @@ Choose a patch, save your current settings in A, then select **Import patch**. U
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="site/assets/screen-studio-en.jpg">
-  <img src="site/assets/studio.gif" width="100%" alt="Animated demo of separate left and right tuning">
+  <img src="site/assets/studio.webp" width="100%" alt="The left grip vibrates at 85 Hz, then the right one at 238 Hz, then both">
 </picture>
 
 <details>
-<summary><b>View all four screenshots</b></summary>
+<summary><b>View all five screenshots</b></summary>
 
 <table>
   <tr>
-    <td width="50%"><img src="site/assets/screen-studio-en.jpg" alt="Haptic Studio with live spectrum, ADSR envelope and 3D controller preview"><br><sub><b>Haptic Studio</b> — ADSR envelope, L/R tuning, 3-band EQ, 6 s replay and 3D input preview</sub></td>
-    <td width="50%"><img src="site/assets/screen-haptics-en.jpg" alt="HD haptics, adaptive triggers and frequency sweep settings"><br><sub><b>Haptics & Triggers</b> — sample-timed Bluetooth HD haptics, 30–400 Hz sweep and Weapon trigger</sub></td>
+    <td colspan="2"><img src="site/assets/screen-smart-en.jpg" alt="Smart haptics page with its switch, game profiles and a strength for every effect"><br><sub><b>Smart haptics</b>: its switch, what it hears right now, four ready profiles and a strength for every effect</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="site/assets/screen-controls-en.jpg" alt="Live controller input monitor and profile controls"><br><sub><b>Controls & Profiles</b> — virtual Xbox 360 / DualShock 4, gyro aiming and DualSense Edge slots</sub></td>
-    <td width="50%"><img src="site/assets/screen-accuracy-en.jpg" alt="Stick radial deadzone accuracy and gyroscope tilt plots"><br><sub><b>Accuracy & Diagnostics</b> — raw stick circularity, radial deadzone curve and 3D tilt monitor</sub></td>
+    <td width="50%"><img src="site/assets/screen-studio-en.jpg" alt="Haptic Studio with live spectrum, ADSR envelope and 3D controller preview"><br><sub><b>Haptic Studio</b>: ADSR envelope, L/R tuning, 3-band EQ, 6 s replay and 3D input preview</sub></td>
+    <td width="50%"><img src="site/assets/screen-haptics-en.jpg" alt="HD haptics, adaptive triggers and frequency sweep settings"><br><sub><b>Haptics & Triggers</b>: sample-timed Bluetooth HD haptics, 30–400 Hz sweep and Weapon trigger</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="site/assets/screen-controls-en.jpg" alt="Live controller input monitor and profile controls"><br><sub><b>Controls & Profiles</b>: live 3D view, virtual Xbox 360 / DualShock 4, gyro aiming and DualSense Edge slots</sub></td>
+    <td width="50%"><img src="site/assets/screen-accuracy-en.jpg" alt="Stick radial deadzone accuracy and gyroscope tilt plots"><br><sub><b>Accuracy & Diagnostics</b>: raw stick circularity, radial deadzone curve and 3D tilt monitor</sub></td>
   </tr></table>
 
 </details>
@@ -66,7 +83,7 @@ Choose a patch, save your current settings in A, then select **Import patch**. U
 
 - **Native USB** passes through the game's own haptics and triggers in supported titles. No extra driver is required.
 - **Native Bluetooth** uses [usbip-win2](https://github.com/vadimgrn/usbip-win2/releases) and [HidHide](https://github.com/nefarius/HidHide/releases) for a virtual wired DualSense. Player 1 only.
-- **Compatibility** converts standard rumble into HD effects over either connection. Choose virtual Xbox 360 or DualShock 4. ViGEmBus is retired upstream.
+- **Compatibility** converts standard rumble into HD effects over either connection. Choose virtual Xbox 360 or DualShock 4. **Smart haptics** is an extra for this mode. ViGEmBus is retired upstream.
 
 [Game compatibility](docs/GAMES.md) · [Measured performance](docs/PERFORMANCE.md) · [Tool comparison](docs/COMPARE.md) · [Roadmap](https://github.com/users/basiliemami1-art/projects/1)
 
@@ -113,15 +130,17 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe --repo basiliemami1-art/du
   - *Rich* DSP style with attack transient clicks, dynamic pitch tracking and subtle harmonic texture, plus a 30–400 Hz frequency sweep.
   - **Haptic Studio**: ADSR envelope, independent L/R frequency and gain, 3-band EQ, limiter ceiling, live FFT spectrum, A/B slot compare and 6-second stereo replay.
   - Optional *game-audio texture* (experimental): mixes in bass from the foreground game's own audio (Windows 10 2004+ per-process WASAPI loopback — never music or browsers) only while the game rumbles.
+- **Smart haptics** for games without DualSense support (own on/off switch, off by default): the trigger stiffens and breaks like a gun's and fits itself to your weapon, and each shot of yours is felt as one clean push, worked out from your fire button, the game's vibration and its sound. Explosions, heartbeats, rain, wind, road, engine and gear changes can be added. Profiles can be shared as `.dshaptic` files. It guesses from sound and is sometimes wrong: [how it works](docs/SMART-HAPTICS.md).
 - **Adaptive triggers** in compatibility mode: resistance presets, custom L2/R2 zones per profile, *Weapon* (R2 breaks with a crisp mechanical click) and *trigger rumble*.
 - **Native mode**: DualSense-enabled games drive haptics, adaptive triggers, light bar and speaker directly — over USB natively, or over Bluetooth via a virtual wired DualSense (`usbip-win2` + `HidHide`). Games are detected and learned automatically, or configured per game with custom cover art.
 - **Gyro aiming** (gyro → right stick with calibration) and a **DSU motion server** (cemuhook UDP protocol on `127.0.0.1:26760`) for Cemu, Dolphin and Switch emulators.
 - **DualSense Edge** back buttons and four profiles switched with `Fn + D-pad`, plus 2-player support (a second DualSense gets its own virtual pad and rumble).
 - Battery alerts, idle Bluetooth power-off, PS5-style mic mute LED, controller microphone/headphone routing, system-tray mode, and automatic input-engine recovery.
 
-## Interface guide (2.1)
+## Interface guide
 
-- **3D controller preview**: select **3D** (and **Large view** to expand). Drag or use arrow keys to rotate, scroll to zoom, `End` to view the rear paddles, and `Home` or double-click to reset framing. **Test display** simulates live inputs.
+- **3D controller preview**: select **3D** (the arrows next to it open the **Large view**). Drag or use arrow keys to rotate, scroll to zoom, `End` to see the back of the controller, and `Home` or double-click to reset framing. The play icon (**Test display**) simulates live inputs. Keys, sticks and triggers glow as you press them, and rings of light run over the grip that vibrates.
+- **Smart haptics**: the button in the title bar turns it on and off from every page; its own page holds the profiles, the trigger feel and the strength of every effect.
 - **Navigation & productivity**: collapse the sidebar via the menu button, switch to compact monitor mode from the title bar, search any setting with `Ctrl+F`, and undo/redo changes with `Ctrl+Z` / `Ctrl+Y`.
 - **Game covers**: in **Games**, click a card's initials to pick a local PNG/JPEG cover (right-click to remove).
 - **Status & memory saver**: *Status* plots app CPU, loop rate and P50/P95/P99 processing time (RAM shows resident working set; GC heap shows managed memory). *Memory saver* compacts idle startup allocations once without imposing a hard cap during gameplay.
@@ -177,7 +196,7 @@ dotnet test DualSenseStudio.sln -c Release --collect:"XPlat Code Coverage" --set
 - Every regression check is a separate xUnit test; the coverage run writes a Cobertura report for `Models` and `Services` under `TestResults`.
 - Set `$env:STUDIO_STRESS='1'` before running tests to exercise the optional 1,000-reconnect USB/IP audio loopback and 24-hour synthetic 48 kHz packet-clock stress checks.
 - Hardware probes remain opt-in via `dotnet run --project tests/DualSenseStudio.Tests/DualSenseStudio.Tests.csproj -c Release -- --hardware` (also `--bt-haptics`, `--gyro`, `--edge`, `--bridge`, `--attach`, `--mic`).
-- **Releasing**: bump `<Version>` in `src/DualSenseStudio.App/DualSenseStudio.App.csproj` and push a matching tag (`git tag v2.1.4 && git push origin v2.1.4`).
+- **Releasing**: bump `<Version>` in `src/DualSenseStudio.App/DualSenseStudio.App.csproj` and push a matching tag (`git tag v2.3.0 && git push origin v2.3.0`).
 - **Translating**: Persian strings in source act as keys mapped to English in [`src/DualSenseStudio.App/Localization/en.json`](src/DualSenseStudio.App/Localization/en.json).
 
 </details>
@@ -192,7 +211,7 @@ dotnet test DualSenseStudio.sln -c Release --collect:"XPlat Code Coverage" --set
 
 ## Privacy & security
 
-Configuration lives locally in `%AppData%\DualSenseStudio`. The app sends **zero telemetry**; its only network request checks the configured update feed. Foreground game audio is analyzed in memory only when experimental game-audio texture is turned on and is never recorded. To report a security issue, see [`SECURITY.md`](SECURITY.md).
+Configuration lives locally in `%AppData%\DualSenseStudio`. The app sends **zero telemetry**; its only network request checks the configured update feed. Foreground game audio is analyzed in memory only when smart haptics or the experimental game-audio texture is turned on, and is never recorded. The optional red-edge heartbeat reads a few points of the game window and keeps no picture. To report a security issue, see [`SECURITY.md`](SECURITY.md).
 
 ## Code signing policy
 

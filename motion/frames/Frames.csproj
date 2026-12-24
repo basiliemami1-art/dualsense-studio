@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Draws the controller for the film and the website with the app's own renderer. Not part of the app or of the solution. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <WindowsSdkPackageVersion>10.0.19041.57</WindowsSdkPackageVersion>
+    <RootNamespace>DualSenseStudio.Film</RootNamespace>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <App>$(MSBuildProjectDirectory)/../../src/DualSenseStudio.App</App>
+    <!-- A finer skin for the close-ups; prepare.ps1 makes it. -->
+    <Model>$(MSBuildProjectDirectory)/../../artifacts/frames/pad.model</Model>
+    <Model Condition="!Exists('$(Model)')">$(App)/Assets/pad.model</Model>
+    <BaseIntermediateOutputPath>../../artifacts/frames/obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>../../artifacts/frames/bin/</BaseOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(App)/Controls/Pad/Direct3D.cs;$(App)/Controls/Pad/PadModel.cs;$(App)/Controls/Pad/PadPose.cs;$(App)/Controls/Pad/PadRenderer.cs" Link="Pad/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Model)" LogicalName="DualSenseStudio.App.Assets.pad.model" />
+    <EmbeddedResource Include="$(App)/Assets/pad.shaders" LogicalName="DualSenseStudio.App.Assets.pad.shaders" />
+  </ItemGroup>
+</Project>

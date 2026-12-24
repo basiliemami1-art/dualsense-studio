@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DualSense Studio — PS5 controller haptics on Windows</title>
-<meta name="description" content="Free, open-source Windows app for the PS5 DualSense and DualSense Edge: HD haptics from game rumble over Bluetooth, adaptive triggers, gyro aiming, DSU motion for emulators and native DualSense mode.">
+<meta name="description" content="Free, open-source Windows app for the PS5 DualSense and DualSense Edge: HD haptics from game rumble over Bluetooth, Smart haptics for games without DualSense support, adaptive triggers, gyro aiming, DSU motion for emulators and native DualSense mode.">
 <meta property="og:title" content="DualSense Studio">
 <meta property="og:description" content="HD haptics, adaptive triggers and gyro for the PS5 DualSense on Windows — over USB and Bluetooth.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://basiliemami1-art.github.io/dualsense-studio/">
-<meta property="og:image" content="https://basiliemami1-art.github.io/dualsense-studio/assets/social-preview.jpg">
+<meta property="og:image" content="https://basiliemami1-art.github.io/dualsense-studio/assets/social-preview.jpg?v=v230">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0E1626">
-<link rel="icon" type="image/png" href="assets/icon.png?v=v220">
+<link rel="icon" type="image/png" href="assets/icon.png?v=v230">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -26,6 +26,8 @@
   --ice: #7FD8FF;
   --pearl: #EEF2F8;
   --slate: #93A1BC;
+  --ember: #FFA25E;
+  --bar: 56,123,255;
   --display: "Bricolage Grotesque", "Vazirmatn", system-ui, sans-serif;
   --body: "Vazirmatn", system-ui, -apple-system, "Segoe UI", sans-serif;
   --wrap: 1180px;
@@ -61,7 +63,7 @@ html[lang="en"] [data-l="fa"], html[lang="fa"] [data-l="en"] { display: none !im
 }
 .top.scrolled { border-bottom-color: var(--line); }
 .top .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--pearl); text-decoration: none; font: 700 1.05rem var(--display); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--pearl); text-decoration: none; font: 700 1.05rem var(--display); white-space: nowrap; }
 .brand img { width: 30px; height: 30px; }
 .top nav { display: flex; gap: 22px; margin-inline-start: auto; }
 .top nav a { color: var(--slate); text-decoration: none; font-size: .95rem; }
@@ -78,7 +80,7 @@ html[lang="en"] [data-l="fa"], html[lang="fa"] [data-l="en"] { display: none !im
 .gh:hover { color: var(--pearl); }
 
 /* Hero */
-.hero { padding: 56px 0 0; position: relative; overflow: hidden; isolation: isolate; }
+.hero { padding: 56px 0 0; background: var(--navy); position: relative; overflow: hidden; isolation: isolate; }
 .hero h1 {
   font: 800 clamp(2.4rem, 4.3vw, 3.75rem)/1.04 var(--display);
   letter-spacing: -.035em; margin: 0 0 20px; max-width: 14ch;
@@ -98,29 +100,41 @@ html[lang="fa"] .hero h1 { letter-spacing: 0; line-height: 1.3; max-width: 22ch;
 .fine { color: var(--slate); font-size: .9rem; margin-top: 14px; }
 .fine b { color: var(--pearl); font-weight: 500; }
 
-/* The app itself, beside the headline */
-.hero-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr); gap: 48px; align-items: center; }
-.hero-shot { margin: 0; perspective: 1500px; position: relative; }
-.hero-shot::before {
-  content: ""; position: absolute; inset: -12% -8%; z-index: -1;
-  background: radial-gradient(closest-side at 32% 45%, rgba(56,123,255,.42), transparent), radial-gradient(closest-side at 72% 60%, rgba(148,117,255,.36), transparent);
+/* The controller, drawn by the app's own renderer: drag to turn it, pick the colour of its light bar */
+.hero-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr); gap: 28px; align-items: center; }
+.turn { margin: 0; position: relative; }
+.turn::before {
+  content: ""; position: absolute; inset: -16% -22% -12%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side at 50% 46%, rgba(var(--bar), .62), rgba(var(--bar), .20) 52%, transparent);
+  transition: background .3s;
 }
-.hero-shot img {
-  display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid #3A5380;
-  box-shadow: 0 34px 80px rgba(0,0,0,.55); transform: rotateY(-9deg) rotateX(2deg);
-}
-html[lang="fa"] .hero-shot img { transform: rotateY(9deg) rotateX(2deg); }
+.turn-view { position: relative; aspect-ratio: 800 / 627; width: 120%; margin: -5% -10%; left: -1.4%; }
+.turn-view img, .turn-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#glow { mix-blend-mode: screen; pointer-events: none; }
+#turn { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+#turn:active { cursor: grabbing; }
+#turn:focus-visible { outline-offset: -6px; border-radius: 24px; }
+.turn figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 26px; margin-top: 2px; color: #C9D3E6; font-size: .95rem; }
+.turn figcaption > span { display: inline-flex; align-items: center; gap: 9px; }
+.bars { display: inline-flex; align-items: center; gap: 4px; border: 0; margin: 0; padding: 0; }
+.bars legend { float: inline-start; padding: 0; margin-inline-end: 8px; }
+.bars label { display: grid; place-items: center; width: 32px; height: 32px; cursor: pointer; }
+.bars input { appearance: none; width: 18px; height: 18px; margin: 0; border-radius: 50%; background: rgb(var(--c)); cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.bars input:hover { transform: scale(1.15); }
+.bars input:checked { box-shadow: 0 0 0 3px var(--navy), 0 0 0 5px rgb(var(--c)); }
 
 /* Two kinds of haptics, right under the download */
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 30px; max-width: 980px; }
+.two { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 44px; }
 .kind { background: var(--panel); border-radius: 14px; padding: 18px 20px; border-inline-start: 3px solid; }
 .kind-compat { border-color: var(--mint); }
 .kind-native { border-color: var(--ice); }
+.kind-smart { border-color: var(--ember); }
 .kind p { margin: 0; color: #C3CDE0; font-size: .98rem; }
 .kind .kind-tag { font: 700 1.08rem var(--display); color: var(--pearl); margin-bottom: 6px; }
-.kind-tag small { font: 400 .88rem var(--body); color: var(--slate); margin-inline-start: 10px; }
+.kind-tag small { display: block; font: 400 .88rem/1.5 var(--body); color: var(--slate); margin-top: 2px; }
 .kind-compat .kind-tag span { color: var(--mint); }
 .kind-native .kind-tag span { color: var(--ice); }
+.kind-smart .kind-tag span { color: var(--ember); }
 .kind .kind-needs { margin-top: 10px; color: var(--slate); font-size: .9rem; }
 .two-more { grid-column: 1 / -1; margin: 0; font-size: .95rem; }
 
@@ -137,7 +151,7 @@ h3.sub { font: 700 1.35rem var(--display); margin: 56px 0 6px; }
 .verify pre { background: var(--deep); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; color: var(--pearl); font-size: .9rem; direction: ltr; text-align: left; }
 
 /* The waveform: the page's one signature element */
-.scope { margin-top: 48px; position: relative; }
+.scope { position: relative; }
 .scope-head {
   display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: end; justify-content: space-between;
   margin-bottom: 14px;
@@ -162,9 +176,29 @@ h3.sub { font: 700 1.35rem var(--display); margin: 56px 0 6px; }
 .events b { display: block; color: var(--pearl); font-weight: 500; }
 
 section { padding: 110px 0 0; }
-h2 { font: 700 clamp(1.9rem, 3.6vw, 2.8rem)/1.1 var(--display); letter-spacing: -.02em; margin: 0 0 14px; }
+h2 { font: 700 clamp(1.9rem, 3.6vw, 2.8rem)/1.1 var(--display); letter-spacing: -.02em; margin: 0 0 14px; text-wrap: balance; }
 html[lang="fa"] h2 { letter-spacing: 0; line-height: 1.35; }
 .intro { color: var(--slate); max-width: 64ch; margin: 0 0 40px; font-size: 1.08rem; }
+
+/* Smart haptics: a trigger to pull */
+.pull { background: var(--deep); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.pull-bar { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.pull-bar .style-switch button[aria-pressed="true"] { color: var(--ember); }
+.pull-hold {
+  border: 0; border-radius: 12px; background: var(--ember); color: #2A1203; font: 700 1rem var(--body); padding: 12px 22px; cursor: pointer;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: background .15s, transform .1s;
+}
+.pull-hold:hover { background: #FFB985; }
+.pull-hold.down { transform: translateY(2px); background: #F08A40; }
+.pull-charts { display: grid; grid-template-columns: 1fr 1fr; }
+.pull-charts figure { margin: 0; padding: 18px 20px 14px; min-width: 0; }
+.pull-charts figure + figure { border-inline-start: 1px solid var(--line); }
+.pull-charts figcaption { color: var(--pearl); font-weight: 500; font-size: .98rem; }
+.pull-charts canvas { display: block; width: 100%; height: 220px; margin-top: 10px; direction: ltr; }
+.pull-said { margin: 0; padding: 12px 20px 16px; color: #C3CDE0; font-size: .97rem; border-top: 1px solid var(--line); min-height: 3.6em; }
+.clues { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; margin-top: 34px; }
+.clues h3 { font: 700 1.15rem/1.3 var(--display); margin: 0 0 6px; }
+.clues p { margin: 0; color: #C3CDE0; }
 
 /* Explainer video */
 .film { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--deep); box-shadow: 0 40px 90px -40px #000c; }
@@ -174,7 +208,7 @@ html[lang="fa"] h2 { letter-spacing: 0; line-height: 1.35; }
 
 /* Screenshots */
 .window { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--deep); box-shadow: 0 40px 80px -40px #000a; }
-.window-tabs { display: flex; gap: 4px; padding: 10px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.window-tabs { display: flex; gap: 4px; padding: 10px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .window-tabs button {
   border: 0; background: none; color: var(--slate); font: 500 .95rem var(--body);
   padding: 8px 16px; border-radius: 9px; cursor: pointer; white-space: nowrap;
@@ -201,6 +235,7 @@ html[lang="fa"] h2 { letter-spacing: 0; line-height: 1.35; }
 .tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; border: 1px solid; margin-inline-end: 6px; }
 .tag-mint { color: var(--mint); border-color: #53E6B655; }
 .tag-ice { color: var(--ice); border-color: #7FD8FF55; }
+.tag-ember { color: var(--ember); border-color: #FFA25E55; }
 
 /* Setup steps: a real sequence, so numbered */
 .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 14px; }
@@ -248,9 +283,13 @@ footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 footer nav a { color: var(--pearl); text-decoration: none; }
 footer nav a:hover { color: var(--mint); }
 
+@media (max-width: 1060px) { .top nav { gap: 16px; } .top nav a { font-size: .9rem; } .two { grid-template-columns: 1fr 1fr; } .kind-smart { grid-column: 1 / -1; } }
 @media (max-width: 860px) {
-  .hero-top { grid-template-columns: minmax(0, 1fr); gap: 34px; }
-  .hero-shot img, html[lang="fa"] .hero-shot img { transform: none; }
+  .hero-top { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .pull-charts, .clues { grid-template-columns: 1fr; }
+  .clues { gap: 22px; }
+  .pull-charts figure + figure { border-inline-start: 0; border-top: 1px solid var(--line); }
+  .pull-charts canvas { height: 180px; }
   .two { grid-template-columns: 1fr; }
   .works thead { display: none; }
   .works tr { display: block; border-bottom: 1px solid var(--line); padding: 10px 0; }
@@ -259,6 +298,7 @@ footer nav a:hover { color: var(--mint); }
   html[lang="fa"] .works td[data-fa]::before { content: attr(data-fa) ": "; color: var(--slate); font-weight: 400; }
   .top nav { display: none; }
   .top .lang { margin-inline-start: auto; }
+  .top .wrap { gap: 14px; }
   .spec { grid-template-columns: 1fr; }
   .events { grid-template-columns: 1fr 1fr; }
   .events div:nth-child(3) { border-inline-start: 0; }
@@ -269,12 +309,16 @@ footer nav a:hover { color: var(--mint); }
   .modes td { display: block; border: 0; padding: 4px 0; width: auto !important; }
   section { padding-top: 80px; }
 }
+@media (max-width: 560px) {
+  .actions .btn { flex: 1 1 100%; justify-content: center; }
+  .pull-hold { width: 100%; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
 
-.release-line { display:flex;flex-wrap:wrap;gap:20px;margin-bottom:18px;font-weight:600 }
+.release-line { display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:18px;font-weight:600 }
 .release-line a { text-decoration:none }
 #version { color:var(--mint) }
 .patch-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px }
@@ -294,9 +338,10 @@ footer nav a:hover { color: var(--mint); }
 
 <header class="top" id="top">
   <div class="wrap">
-    <a class="brand" href="#"><img src="assets/icon.png?v=v220" alt="" width="30" height="30">DualSense Studio</a>
+    <a class="brand" href="#"><img src="assets/icon.png?v=v230" alt="" width="30" height="30">DualSense Studio</a>
     <nav aria-label="Sections">
       <a href="#video"><span data-l="en">Video</span><span data-l="fa">ویدیو</span></a>
+      <a href="#smart"><span data-l="en">Smart haptics</span><span data-l="fa">هپتیک هوشمند</span></a>
       <a href="#screens"><span data-l="en">Screens</span><span data-l="fa">تصاویر</span></a>
       <a href="#features"><span data-l="en">Features</span><span data-l="fa">قابلیت‌ها</span></a>
       <a href="#modes"><span data-l="en">Which mode</span><span data-l="fa">کدام حالت</span></a>
@@ -319,17 +364,17 @@ footer nav a:hover { color: var(--mint); }
       <div class="hero-top">
       <div>
       <div class="release-line">
-        <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><span id="version" dir="ltr"></span> <span data-l="en">Latest release</span><span data-l="fa">آخرین نسخه</span></a>
-        <a href="#patches"><span data-l="en">Get patches</span><span data-l="fa">دریافت الگو</span></a>
-        <a href="#games"><span data-l="en">Games</span><span data-l="fa">بازی‌ها</span></a>
+        <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><span id="version" dir="ltr">v2.3.0</span> <span data-l="en">Latest release</span><span data-l="fa">آخرین نسخه</span></a>
+        <a href="#smart"><span data-l="en">New: Smart haptics</span><span data-l="fa">تازه: هپتیک هوشمند</span></a>
+        <a href="https://github.com/basiliemami1-art/dualsense-studio/blob/main/CHANGELOG.md"><span data-l="en">All changes</span><span data-l="fa">همهٔ تغییرات</span></a>
       </div>
       <h1>
         <span data-l="en">PS5-style haptics for PC games, over USB and Bluetooth.</span>
         <span data-l="fa">هپتیک به سبک PS5 برای بازی‌های PC، روی USB و بلوتوث.</span>
       </h1>
       <p class="lede">
-        <span data-l="en">A free Windows app for the DualSense and DualSense Edge: HD haptics, adaptive triggers, gyro aiming and Edge profiles. What you feel depends on the game: see the two modes below the download.</span>
-        <span data-l="fa">برنامه‌ای رایگان برای ویندوز، برای DualSense و DualSense Edge: هپتیک HD، تریگر تطبیقی، نشانه‌گیری با ژیرو و پروفایل‌های Edge. آنچه حس می‌کنید به بازی بستگی دارد؛ دو حالت را زیر دکمهٔ دانلود ببینید.</span>
+        <span data-l="en">A free Windows app for the DualSense and DualSense Edge: HD haptics, adaptive triggers, gyro aiming and Edge profiles. For games that know nothing of the DualSense there is Smart haptics: a trigger that stiffens and breaks, and one clean push for each of your shots.</span>
+        <span data-l="fa">برنامه‌ای رایگان برای ویندوز، برای DualSense و DualSense Edge: هپتیک HD، تریگر تطبیقی، نشانه‌گیری با ژیرو و پروفایل‌های Edge. برای بازی‌هایی که DualSense را نمی‌شناسند هم «هپتیک هوشمند» هست: ماشه‌ای که سفت می‌شود و می‌شکند، و یک ضربهٔ تمیز برای هر تیر شما.</span>
       </p>
       <div class="actions">
         <a class="btn btn-main" href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Setup.exe">
@@ -345,12 +390,30 @@ footer nav a:hover { color: var(--mint); }
         <span data-l="fa">ویندوز ۱۰ و ۱۱ (۶۴ بیتی) · رایگان و متن‌باز (MIT) · <b>هیچ درایوری نصب نمی‌کند</b> · ساخته‌شده در GitHub Actions با <a href="#verify">منشأ قابل بررسی</a> · هنوز گواهی امضای کد ندارد و ممکن است SmartScreen یک بار هشدار دهد</span>
       </p>
       </div>
-      <figure class="hero-shot">
-        <img id="hero-shot" src="assets/screen-studio-en.jpg?v=v220" width="1540" height="900" fetchpriority="high" alt="The Haptic Studio page of the app: live 3D controller beside the tuning controls">
+      <figure class="turn">
+        <div class="turn-view">
+          <img src="assets/pad.webp?v=v230" width="800" height="627" fetchpriority="high" alt="The app's 3D view of a DualSense controller with its light bar on">
+          <canvas id="turn" width="800" height="627" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" hidden></canvas>
+          <canvas id="glow" width="800" height="627" aria-hidden="true"></canvas>
+        </div>
+        <figcaption>
+          <span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c0-2.2 4-4 9-4s9 1.8 9 4-4 4-9 4"/><path d="m15 13-3 3 3 3"/></svg>
+            <span data-l="en">Drag to turn it</span><span data-l="fa">بکشید تا بچرخد</span>
+          </span>
+          <fieldset class="bars">
+            <legend><span data-l="en">Light bar</span><span data-l="fa">نوار نور</span></legend>
+            <label><input type="radio" name="bar" value="56,123,255" style="--c:74,138,255" aria-label="Blue / آبی" checked></label>
+            <label><input type="radio" name="bar" value="30,225,165" style="--c:83,230,182" aria-label="Mint / سبز نعنایی"></label>
+            <label><input type="radio" name="bar" value="150,90,255" style="--c:167,125,255" aria-label="Violet / بنفش"></label>
+            <label><input type="radio" name="bar" value="255,64,120" style="--c:255,95,145" aria-label="Pink / صورتی"></label>
+            <label><input type="radio" name="bar" value="255,122,30" style="--c:255,148,70" aria-label="Orange / نارنجی"></label>
+          </fieldset>
+        </figcaption>
       </figure>
       </div>
 
-      <div class="two" aria-label="Two kinds of haptics">
+      <div class="two">
         <div class="kind kind-compat">
           <p class="kind-tag"><span data-l="en">Compatibility mode</span><span data-l="fa">حالت سازگاری</span><small data-l="en">most PC games</small><small data-l="fa">بیشتر بازی‌های PC</small></p>
           <p><span data-l="en">The app turns the game's ordinary rumble into HD haptics. You feel the game's rumble, rebuilt, not effects the developer made for the DualSense.</span><span data-l="fa">برنامه لرزش معمولی بازی را به هپتیک HD تبدیل می‌کند. آنچه حس می‌کنید لرزش خود بازی است که بازسازی شده، نه افکتی که سازندهٔ بازی برای DualSense ساخته است.</span></p>
@@ -361,14 +424,91 @@ footer nav a:hover { color: var(--mint); }
           <p><span data-l="en">The game makes its own DualSense haptics and adaptive-trigger effects; the app only gets the controller to it.</span><span data-l="fa">خود بازی هپتیک و افکت تریگر مخصوص DualSense را می‌سازد؛ برنامه فقط دسته را به بازی می‌رساند.</span></p>
           <p class="kind-needs"><span data-l="en">USB: works directly · Bluetooth: needs usbip-win2 and HidHide</span><span data-l="fa">USB: مستقیم کار می‌کند · بلوتوث: usbip-win2 و HidHide لازم است</span></p>
         </div>
+        <div class="kind kind-smart">
+          <p class="kind-tag"><span data-l="en">Smart haptics</span><span data-l="fa">هپتیک هوشمند</span><small data-l="en">an extra for compatibility mode, with its own switch</small><small data-l="fa">افزودنی حالت سازگاری، با دکمهٔ خودش</small></p>
+          <p><span data-l="en">For games without DualSense support. It works out your shots from the fire button, the game's vibration and its sound, and shapes the trigger to your weapon.</span><span data-l="fa">برای بازی‌هایی که از DualSense پشتیبانی نمی‌کنند. تیرهای شما را از دکمهٔ شلیک، لرزش بازی و صدای آن تشخیص می‌دهد و ماشه را با سلاحتان هماهنگ می‌کند.</span></p>
+          <p class="kind-needs"><span data-l="en">USB or Bluetooth · needs ViGEmBus · off until you turn it on</span><span data-l="fa">USB یا بلوتوث · ViGEmBus لازم است · تا روشنش نکنید خاموش است</span></p>
+        </div>
         <p class="two-more"><a href="#modes"><span data-l="en">What works for your game and connection</span><span data-l="fa">چه چیزی برای بازی و اتصال شما کار می‌کند</span></a></p>
       </div>
+    </div>
+  </div>
 
+  <section id="video">
+    <div class="wrap">
+      <h2><span data-l="en">How it works, in one minute</span><span data-l="fa">چطور کار می‌کند، در یک دقیقه</span></h2>
+      <p class="intro">
+        <span data-l="en">The live 3D view, a trigger that breaks, one push per shot, and how a wireless controller passes for a wired one.</span>
+        <span data-l="fa">نمای زندهٔ سه‌بعدی، ماشه‌ای که می‌شکند، یک ضربه برای هر تیر، و این که دستهٔ بی‌سیم چطور جای دستهٔ سیمی را می‌گیرد.</span>
+      </p>
+      <figure class="film" style="margin:0">
+        <video controls playsinline preload="metadata" poster="assets/promo-poster.jpg?v=v230" width="1920" height="1080">
+          <source src="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.3.0/dualsense-studio-tour.mp4" type="video/mp4">
+          <track kind="subtitles" src="assets/promo-fa.vtt?v=v230" srclang="fa" label="فارسی">
+          <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.3.0/dualsense-studio-tour.mp4">DualSense Studio video (MP4)</a>
+        </video>
+        <figcaption class="film-meta">
+          <span data-l="en">English audio and captions · Persian subtitles available · 1:00</span>
+          <span data-l="fa">گفتار انگلیسی با امکان انتخاب زیرنویس فارسی · ۱ دقیقه</span>
+          <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.3.0/dualsense-studio-tour.mp4" download><span data-l="en">Download MP4</span><span data-l="fa">دانلود MP4</span></a>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="smart">
+    <div class="wrap">
+      <h2><span data-l="en">Smart haptics for games without DualSense support</span><span data-l="fa">هپتیک هوشمند، برای بازی‌هایی که از DualSense پشتیبانی نمی‌کنند</span></h2>
+      <p class="intro">
+        <span data-l="en">The trigger is stiff where a gun's is, and a shot is one push in both grips. Pull it here to see what reaches the controller; the curves are drawn with the app's own numbers.</span>
+        <span data-l="fa">ماشه همان‌جایی سفت می‌شود که ماشهٔ تفنگ سفت می‌شود، و هر تیر یک ضربه در هر دو دست است. همین‌جا بکشیدش تا ببینید چه چیزی به دسته می‌رسد؛ منحنی‌ها با عددهای خود برنامه رسم شده‌اند.</span>
+      </p>
+      <div class="pull">
+        <div class="pull-bar">
+          <div class="style-switch" role="group" aria-label="Weapon / سلاح">
+            <button type="button" data-gun="light" aria-pressed="true"><span data-l="en">Pistol</span><span data-l="fa">کلت</span></button>
+            <button type="button" data-gun="auto" aria-pressed="false"><span data-l="en">Automatic</span><span data-l="fa">خودکار</span></button>
+            <button type="button" data-gun="heavy" aria-pressed="false"><span data-l="en">Shotgun</span><span data-l="fa">شات‌گان</span></button>
+          </div>
+          <button type="button" class="pull-hold" id="pull"><span data-l="en">Hold to pull R2</span><span data-l="fa">نگه دارید تا R2 کشیده شود</span></button>
+        </div>
+        <div class="pull-charts">
+          <figure>
+            <figcaption><span data-l="en">How hard the trigger pushes back</span><span data-l="fa">ماشه چقدر مقاومت می‌کند</span></figcaption>
+            <canvas id="wall" role="img" aria-label="Trigger resistance over its travel"></canvas>
+          </figure>
+          <figure>
+            <figcaption><span data-l="en">What the grips feel</span><span data-l="fa">دست‌ها چه حس می‌کنند</span></figcaption>
+            <canvas id="push" role="img" aria-label="The push of a shot over time"></canvas>
+          </figure>
+        </div>
+        <p class="pull-said" id="pull-said"></p>
+      </div>
+      <div class="clues">
+        <div>
+          <h3><span data-l="en">It reacts to you</span><span data-l="fa">به کار شما واکنش نشان می‌دهد</span></h3>
+          <p><span data-l="en">A shot counts as yours only if it follows from your fire button. The game's own vibration steps back for that moment, so nothing knocks twice, and nothing plays on the controller's speaker.</span><span data-l="fa">تیری مال شماست که از دکمهٔ شلیک خودتان آمده باشد. لرزش خود بازی در آن لحظه کنار می‌رود تا هیچ ضربه‌ای دو بار حس نشود، و از بلندگوی دسته هم صدایی پخش نمی‌شود.</span></p>
+        </div>
+        <div>
+          <h3><span data-l="en">More than shots</span><span data-l="fa">بیشتر از تیراندازی</span></h3>
+          <p><span data-l="en">Explosions, heartbeats, rain, wind, road, engine and gear changes, each with its own strength. Four profiles to start from, and your own to share as a small file.</span><span data-l="fa">انفجار، ضربان قلب، باران، باد، جاده، موتور و تعویض دنده، هر کدام با شدت جدا. چهار پروفایل آماده دارد و پروفایل خودتان را می‌توانید با یک فایل کوچک برای دیگران بفرستید.</span></p>
+        </div>
+        <div>
+          <h3><span data-l="en">It guesses</span><span data-l="fa">حدس می‌زند</span></h3>
+          <p><span data-l="en">In busy scenes it misses some shots, and it can take a beat in the music for one. Nothing is recorded or sent anywhere. <a href="https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/SMART-HAPTICS.md">How it works and what was measured</a></span><span data-l="fa">در صحنه‌های شلوغ بعضی تیرها را از دست می‌دهد و گاهی ضرب موسیقی را تیر می‌گیرد. چیزی ضبط یا به جایی فرستاده نمی‌شود. <a href="https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/SMART-HAPTICS.md">روش کار و نتیجهٔ اندازه‌گیری‌ها</a></span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="signal">
+    <div class="wrap">
+      <h2><span data-l="en">What ordinary rumble turns into</span><span data-l="fa">لرزش معمولی به چه چیزی تبدیل می‌شود</span></h2>
       <div class="scope">
         <div class="scope-head">
           <p>
-            <span data-l="en">This is what reaches the controller's actuators for four moments of a game: a footstep, an engine, a gunshot and an explosion. Rich style adds the attack click and lets the pitch follow the strength, so each one feels different.</span>
-            <span data-l="fa">این همان سیگنالی است که برای چهار لحظه از یک بازی به محرک‌های دسته می‌رسد: صدای قدم، موتور، شلیک و انفجار. سبک «غنی» یک «تق» در شروع ضربه اضافه می‌کند و زیر و بمی را با شدت تغییر می‌دهد تا هر کدام حس متفاوتی داشته باشد.</span>
+            <span data-l="en">This is what reaches the controller's actuators for four moments of a game: a footstep, an engine, a gunshot and an explosion. Rich style adds a short attack and lets the pitch follow the strength, so each one feels different.</span>
+            <span data-l="fa">این همان سیگنالی است که برای چهار لحظه از یک بازی به محرک‌های دسته می‌رسد: صدای قدم، موتور، شلیک و انفجار. سبک «غنی» شروع ضربه را تیزتر می‌کند و زیر و بمی را با شدت تغییر می‌دهد تا هر کدام حس متفاوتی داشته باشد.</span>
           </p>
           <div class="style-switch" role="group" aria-label="Haptic style">
             <button type="button" data-style="classic" aria-pressed="false"><span data-l="en">Classic</span><span data-l="fa">کلاسیک</span></button>
@@ -384,46 +524,25 @@ footer nav a:hover { color: var(--mint); }
         </div>
       </div>
     </div>
-  </div>
-
-  <section id="video">
-    <div class="wrap">
-      <h2><span data-l="en">How it works, in one minute</span><span data-l="fa">چطور کار می‌کند، در یک دقیقه</span></h2>
-      <p class="intro">
-        <span data-l="en">Watch the live 3D preview, tune both channels in Haptic Studio and see how the optional Bluetooth bridge works.</span>
-        <span data-l="fa">نمای سه‌بعدی دسته، تنظیم مستقل دو کانال در استودیوی هپتیک و نحوهٔ کار پل اختیاری بلوتوث را ببینید.</span>
-      </p>
-      <figure class="film" style="margin:0">
-        <video controls playsinline preload="metadata" poster="assets/promo-poster.jpg?v=v220" width="1920" height="1080">
-          <source src="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.2.0/dualsense-studio-tour.mp4" type="video/mp4">
-          <track kind="subtitles" src="assets/promo-fa.vtt" srclang="fa" label="فارسی">
-          <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.2.0/dualsense-studio-tour.mp4">DualSense Studio video (MP4)</a>
-        </video>
-        <figcaption class="film-meta">
-          <span data-l="en">English audio and captions · Persian subtitles available · 1:00</span>
-          <span data-l="fa">گفتار انگلیسی با امکان انتخاب زیرنویس فارسی · ۱ دقیقه</span>
-          <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.2.0/dualsense-studio-tour.mp4" download><span data-l="en">Download MP4</span><span data-l="fa">دانلود MP4</span></a>
-        </figcaption>
-      </figure>
-    </div>
   </section>
 
   <section id="screens">
     <div class="wrap">
       <h2><span data-l="en">One window for the whole controller</span><span data-l="fa">یک پنجره برای همهٔ دسته</span></h2>
       <p class="intro">
-        <span data-l="en">A live view of every button, stick and trigger, and every setting next to it. The interface is fully available in English and Persian.</span>
-        <span data-l="fa">نمای زندهٔ همهٔ دکمه‌ها، استیک‌ها و تریگرها، با همهٔ تنظیمات در کنارش. رابط برنامه کاملاً به فارسی و انگلیسی در دسترس است.</span>
+        <span data-l="en">A live 3D view of every button, stick and trigger, with the settings next to it. The whole interface is in English and Persian.</span>
+        <span data-l="fa">نمای زندهٔ سه‌بعدی از همهٔ دکمه‌ها، استیک‌ها و تریگرها، با تنظیمات در کنارش. همهٔ برنامه به فارسی و انگلیسی است.</span>
       </p>
       <div class="window">
         <div class="window-tabs" role="tablist" aria-label="Screenshots">
           <button type="button" role="tab" aria-selected="true" data-shot="controls"><span data-l="en">Controls</span><span data-l="fa">کنترل</span></button>
+          <button type="button" role="tab" aria-selected="false" data-shot="smart"><span data-l="en">Smart haptics</span><span data-l="fa">هپتیک هوشمند</span></button>
           <button type="button" role="tab" aria-selected="false" data-shot="haptics"><span data-l="en">Haptics</span><span data-l="fa">لرزش و هپتیک</span></button>
           <button type="button" role="tab" aria-selected="false" data-shot="studio"><span data-l="en">Haptic Studio</span><span data-l="fa">استودیوی هپتیک</span></button>
           <button type="button" role="tab" aria-selected="false" data-shot="accuracy"><span data-l="en">Accuracy</span><span data-l="fa">دقت</span></button>
         </div>
         <figure>
-          <img id="shot" src="assets/screen-controls-en.jpg" width="1540" height="900" alt="DualSense Studio controls tab with a live controller preview" loading="lazy">
+          <img id="shot" src="assets/screen-controls-en.jpg?v=v230" width="1540" height="900" alt="DualSense Studio controls tab with a live controller preview" loading="lazy">
           <figcaption id="shot-caption"></figcaption>
         </figure>
       </div>
@@ -462,19 +581,30 @@ footer nav a:hover { color: var(--mint); }
     <div class="wrap">
       <h2><span data-l="en">What it does</span><span data-l="fa">چه کارهایی می‌کند</span></h2>
       <p class="intro">
-        <span data-l="en">Tune standard game rumble or pass through native effects in supported games.</span>
-        <span data-l="fa">لرزش معمولی بازی را تنظیم کنید یا در بازی‌های سازگار، افکت‌های اصلی دوال‌سنس را دریافت کنید.</span>
+        <span data-l="en">Turn ordinary rumble into haptics, add Smart haptics, or let a DualSense game drive the controller itself.</span>
+        <span data-l="fa">لرزش معمولی را به هپتیک تبدیل کنید، هپتیک هوشمند را اضافه کنید، یا بگذارید بازی سازگار با DualSense خودش دسته را بگرداند.</span>
       </p>
       <div class="spec">
         <article>
           <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 16h4l3-9 4 18 4-14 3 8 2-3h8"/></svg>
           <div>
             <h3><span data-l="en">HD haptics from game rumble</span><span data-l="fa">هپتیک HD از لرزش بازی</span></h3>
-            <p><span data-l="en">Xbox-style rumble becomes voice-coil haptics, over Bluetooth or USB. Only when the game asks — never from music or videos.</span><span data-l="fa">لرزش سبک Xbox به هپتیک دسته تبدیل می‌شود، روی بلوتوث یا USB. فقط وقتی بازی می‌خواهد — هرگز از موسیقی یا فیلم.</span></p>
+            <p><span data-l="en">Xbox-style rumble becomes voice-coil haptics, over Bluetooth or USB. Only when the game asks, never from music or videos.</span><span data-l="fa">لرزش سبک Xbox به هپتیک دسته تبدیل می‌شود، روی بلوتوث یا USB. فقط وقتی بازی می‌خواهد، هرگز از موسیقی یا فیلم.</span></p>
             <ul>
               <li><span data-l="en">Each command lands on its own sample: short hits are never lost</span><span data-l="fa">هر فرمان در لحظهٔ خودش اجرا می‌شود؛ ضربه‌های کوتاه گم نمی‌شوند</span></li>
               <li><span data-l="en">Rich or Classic style, frequencies tuned with a 30–400 Hz sweep</span><span data-l="fa">سبک غنی یا کلاسیک، تنظیم فرکانس با جاروب ۳۰ تا ۴۰۰ هرتز</span></li>
               <li><span data-l="en">Optional texture from the game's own bass (experimental)</span><span data-l="fa">بافت اختیاری از صدای بم خود بازی (آزمایشی)</span></li>
+            </ul>
+          </div>
+        </article>
+        <article>
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 3 7 18h8l-1 11 11-15h-8z"/></svg>
+          <div>
+            <h3><span data-l="en">Smart haptics</span><span data-l="fa">هپتیک هوشمند</span></h3>
+            <p><span data-l="en">For games without DualSense support: a gun trigger, bowstring or pedals under your finger, and one clean push for each of your shots. One switch in the title bar.</span><span data-l="fa">برای بازی‌هایی که از DualSense پشتیبانی نمی‌کنند: ماشهٔ تفنگ، زه کمان یا پدال زیر انگشت شما، و یک ضربهٔ تمیز برای هر تیر. با یک دکمه در نوار عنوان.</span></p>
+            <ul>
+              <li><span data-l="en">Fits the trigger to a light, heavy or automatic weapon after about three shots</span><span data-l="fa">بعد از حدود سه تیر، ماشه را با سلاح سبک، سنگین یا خودکار هماهنگ می‌کند</span></li>
+              <li><span data-l="en">Leaves games with their own DualSense haptics alone</span><span data-l="fa">به بازی‌هایی که هپتیک DualSense خودشان را دارند دست نمی‌زند</span></li>
             </ul>
           </div>
         </article>
@@ -497,6 +627,13 @@ footer nav a:hover { color: var(--mint); }
           <div>
             <h3><span data-l="en">Gyro aiming and emulator motion</span><span data-l="fa">نشانه‌گیری با ژیرو و حرکت در شبیه‌سازها</span></h3>
             <p><span data-l="en">Turn the controller to aim (always, or while holding L2). A DSU server shares the gyro and accelerometer with Cemu, Dolphin and Switch emulators.</span><span data-l="fa">با چرخاندن دسته نشانه بگیرید (همیشه، یا فقط با نگه داشتن L2). سرور DSU ژیرو و شتاب‌سنج را به Cemu، Dolphin و شبیه‌سازهای Switch می‌دهد.</span></p>
+          </div>
+        </article>
+        <article>
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 11 6.5v13L16 29 5 22.5v-13z"/><path d="m5 9.5 11 6.5 11-6.500M16 16v13"/></svg>
+          <div>
+            <h3><span data-l="en">A live 3D view</span><span data-l="fa">نمای زندهٔ سه‌بعدی</span></h3>
+            <p><span data-l="en">What you press lights up, and rings of light run over the grip that vibrates. Turn it with the mouse, or watch it in the large view. It stops drawing while a game or another window covers it.</span><span data-l="fa">هر چه فشار دهید روشن می‌شود و روی دستی که می‌لرزد حلقه‌های نور می‌دود. با ماوس بچرخانیدش یا در نمای بزرگ ببینید. وقتی بازی یا پنجره‌ای رویش باشد، دیگر چیزی رسم نمی‌کند.</span></p>
           </div>
         </article>
         <article>
@@ -535,6 +672,10 @@ footer nav a:hover { color: var(--mint); }
             <td><span class="tag tag-mint" data-l="en">Compatibility</span><span class="tag tag-mint" data-l="fa">سازگاری</span><span data-l="en">with HD haptics on. Needs ViGEmBus.</span><span data-l="fa">با هپتیک HD روشن. ViGEmBus لازم است.</span></td>
           </tr>
           <tr>
+            <td><span data-l="en">Shooters, bows and driving without DualSense support</span><span data-l="fa">تیراندازی، کمان و رانندگی بدون پشتیبانی از DualSense</span></td>
+            <td><span class="tag tag-mint" data-l="en">Compatibility</span><span class="tag tag-mint" data-l="fa">سازگاری</span><span class="tag tag-ember" data-l="en">Smart haptics</span><span class="tag tag-ember" data-l="fa">هپتیک هوشمند</span><span data-l="en">with the profile that fits the game.</span><span data-l="fa">با پروفایلی که به بازی می‌خورد.</span></td>
+          </tr>
+          <tr>
             <td><span data-l="en">Games that can show PlayStation buttons</span><span data-l="fa">بازی‌هایی که دکمه‌های PlayStation را نشان می‌دهند</span></td>
             <td><span class="tag tag-mint" data-l="en">Compatibility</span><span class="tag tag-mint" data-l="fa">سازگاری</span><span data-l="en">with Virtual controller set to DualShock 4.</span><span data-l="fa">با «دستهٔ مجازی» روی DualShock 4.</span></td>
           </tr>
@@ -566,8 +707,8 @@ footer nav a:hover { color: var(--mint); }
           <tr>
             <td><span data-l="en">Xbox-controller game</span><span data-l="fa">بازی مخصوص دستهٔ Xbox</span><small data-l="en">Compatibility mode</small><small data-l="fa">حالت سازگاری</small></td>
             <td data-en="Connection" data-fa="اتصال"><span data-l="en">USB or Bluetooth</span><span data-l="fa">USB یا بلوتوث</span></td>
-            <td data-en="Haptics" data-fa="هپتیک"><span class="yes" data-l="en">HD haptics made from the game's rumble</span><span class="yes" data-l="fa">هپتیک HD ساخته‌شده از لرزش بازی</span></td>
-            <td data-en="Adaptive triggers" data-fa="تریگر تطبیقی"><span class="yes" data-l="en">The app's presets (resistance, Weapon, trigger rumble)</span><span class="yes" data-l="fa">پیش‌تنظیم‌های برنامه (مقاومت، سلاح، لرزش تریگر)</span></td>
+            <td data-en="Haptics" data-fa="هپتیک"><span class="yes" data-l="en">HD haptics made from the game's rumble, plus Smart haptics if you turn it on</span><span class="yes" data-l="fa">هپتیک HD ساخته‌شده از لرزش بازی، و اگر روشنش کنید هپتیک هوشمند</span></td>
+            <td data-en="Adaptive triggers" data-fa="تریگر تطبیقی"><span class="yes" data-l="en">The app's presets (resistance, Weapon, trigger rumble) or Smart haptics</span><span class="yes" data-l="fa">پیش‌تنظیم‌های برنامه (مقاومت، سلاح، لرزش تریگر) یا هپتیک هوشمند</span></td>
             <td data-en="Needs" data-fa="نیازمندی">ViGEmBus</td>
           </tr>
           <tr>
@@ -662,7 +803,7 @@ footer nav a:hover { color: var(--mint); }
       </details>
       <details>
         <summary><span data-l="en">Will the controller vibrate with music or videos?</span><span data-l="fa">دسته با موسیقی یا فیلم هم می‌لرزد؟</span></summary>
-        <p><span data-l="en">No. It only vibrates when the game commands rumble. The optional game-audio texture listens to the game in front only, and only adds to rumble the game already asked for.</span><span data-l="fa">نه. فقط وقتی بازی فرمان لرزش بدهد. بافت اختیاری صدای بازی فقط صدای بازیِ جلوی صفحه را می‌گیرد و فقط به لرزشی اضافه می‌شود که خود بازی خواسته است.</span></p>
+        <p><span data-l="en">No. It vibrates when the game commands it. The two options that use sound, Smart haptics and the game-audio texture, are off at first and listen to the game in front only. With Smart haptics on, a strong beat in that game's own music can now and then be taken for a shot.</span><span data-l="fa">نه. وقتی می‌لرزد که بازی فرمان بدهد. دو گزینه‌ای که از صدا استفاده می‌کنند، یعنی هپتیک هوشمند و بافت صدای بازی، در آغاز خاموش‌اند و فقط صدای بازیِ جلوی صفحه را می‌گیرند. اگر هپتیک هوشمند روشن باشد، ضرب قوی موسیقی خود آن بازی گاهی به جای تیر گرفته می‌شود.</span></p>
       </details>
       <details id="verify" class="verify">
         <summary><span data-l="en">Windows SmartScreen warns about the installer. How do I check the file?</span><span data-l="fa">SmartScreen دربارهٔ نصب‌کننده هشدار می‌دهد. چطور فایل را بررسی کنم؟</span></summary>
@@ -670,6 +811,10 @@ footer nav a:hover { color: var(--mint); }
         <pre>Get-FileHash .\DualSenseStudio-win-Setup.exe -Algorithm SHA256
 gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualsense-studio</pre>
         <p><span data-l="en">For v2.1.3 and later, GitHub CLI can also check the build provenance. Stop if verification fails.</span><span data-l="fa">از نسخهٔ ۲٫۱٫۳ به بعد، ابزار GitHub CLI امکان بررسی منشأ ساخت را هم دارد. اگر تأیید نشد، فایل را اجرا نکنید.</span></p><p><span data-l="en"><a href="https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/CODE_SIGNING.md">Code signing policy</a>: releases are built only by this repository's GitHub Actions. An application for free code signing from SignPath.io, with a certificate by SignPath Foundation, is in progress.</span><span data-l="fa"><a href="https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/CODE_SIGNING.md">سیاست امضای کد</a>: نسخه‌ها فقط با GitHub Actions همین مخزن ساخته می‌شوند. درخواست امضای رایگان کد از SignPath.io با گواهی SignPath Foundation در جریان است.</span></p>
+      </details>
+      <details>
+        <summary><span data-l="en">How do I turn Smart haptics on?</span><span data-l="fa">هپتیک هوشمند را چطور روشن کنم؟</span></summary>
+        <p><span data-l="en">Press <b>Smart haptics</b> in the title bar, or open its page and use the switch there. Play in compatibility mode, pick a profile (Shooter, Driving, Bow &amp; adventure, Gentle) and set each strength with the <b>Try</b> button next to it. It needs Windows 10 version 2004 or later.</span><span data-l="fa">در نوار عنوان <b>هپتیک هوشمند</b> را بزنید یا صفحه‌اش را باز کنید و همان‌جا روشنش کنید. در حالت سازگاری بازی کنید، پروفایل مناسب را انتخاب کنید (تیراندازی، رانندگی، کمان و ماجرا، ملایم) و شدت هر جلوه را با دکمهٔ «امتحان» کنارش تنظیم کنید. ویندوز ۱۰ نسخهٔ ۲۰۰۴ یا تازه‌تر لازم است.</span></p>
       </details>
       <details>
         <summary><span data-l="en">A game doesn't see the controller.</span><span data-l="fa">بازی دسته را نمی‌بیند.</span></summary>
@@ -681,7 +826,7 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualse
       </details>
       <details>
         <summary><span data-l="en">Does the app collect any data?</span><span data-l="fa">برنامه اطلاعاتی جمع می‌کند؟</span></summary>
-        <p><span data-l="en">No. Its only network access is checking GitHub for updates. Settings stay in %AppData%\DualSenseStudio on your PC.</span><span data-l="fa">نه. تنها ارتباطش با اینترنت بررسی به‌روزرسانی از GitHub است. تنظیمات در %AppData%\DualSenseStudio روی رایانهٔ شما می‌ماند.</span></p>
+        <p><span data-l="en">No. Its only network access is checking GitHub for updates. Game sound is worked on in memory while Smart haptics or the audio texture is on, and is never recorded. Settings stay in %AppData%\DualSenseStudio on your PC.</span><span data-l="fa">نه. تنها ارتباطش با اینترنت بررسی به‌روزرسانی از GitHub است. صدای بازی فقط وقتی هپتیک هوشمند یا بافت صدا روشن است، در حافظه پردازش می‌شود و هرگز ضبط نمی‌شود. تنظیمات در %AppData%\DualSenseStudio روی رایانهٔ شما می‌ماند.</span></p>
       </details>
     </div>
   </section>
@@ -743,26 +888,27 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualse
   // ---- Language: saved choice, else the browser's; Persian is right-to-left.
   const shots = {
     controls: { en: "Live preview of every button, stick and trigger, with connection, profile and polling settings.", fa: "نمای زندهٔ همهٔ دکمه‌ها، استیک‌ها و تریگرها، با تنظیمات اتصال، پروفایل و نرخ خواندن." },
+    smart: { en: "Smart haptics: its switch, what it hears right now, the trigger feel, four ready profiles and a strength for every effect.", fa: "هپتیک هوشمند: دکمهٔ روشن و خاموش، آنچه همین حالا می‌شنود، حس ماشه، چهار پروفایل آماده و شدت جدا برای هر جلوه." },
     haptics: { en: "Haptic feedback: HD haptics, Rich or Classic style, frequency sweep and game-audio texture.", fa: "بازخورد هپتیک: هپتیک HD، سبک غنی یا کلاسیک، جاروب فرکانس و بافت صدای بازی." },
     studio: { en: "3D preview with simulated input and the Shooter preset. Tune each channel, compare A/B and record up to six seconds in HD compatibility mode.", fa: "نمای سه‌بعدی با ورودی آزمایشی و الگوی شوتر. کانال‌ها را جداگانه تنظیم کنید، دو الگو را مقایسه کنید و در حالت سازگاری HD تا شش ثانیه ضبط کنید." },
     accuracy: { en: "Stick deadzone, sensitivity and trigger threshold.", fa: "ددزون و حساسیت استیک و آستانهٔ تریگر." },
   };
-  const alts = { controls: "Controls tab", haptics: "Rumble and haptics tab", accuracy: "Accuracy tab", studio: "Haptic Studio with 3D preview" };
-  let current = "studio";
+  const alts = { controls: "Controls tab", smart: "Smart haptics page", haptics: "Rumble and haptics tab", accuracy: "Accuracy tab", studio: "Haptic Studio with 3D preview" };
+  let current = "controls";
 
   function showShot(name) {
     const lang = root.lang;
     current = name;
     tabs.forEach(b => { b.setAttribute("aria-selected", String(b.dataset.shot === name)); b.tabIndex = b.dataset.shot === name ? 0 : -1; });
     const img = document.getElementById("shot");
-    img.src = `assets/screen-${name}-${lang}.jpg?v=v220`;
+    img.src = `assets/screen-${name}-${lang}.jpg?v=v230`;
     img.alt = lang === "fa" ? shots[name].fa : `DualSense Studio — ${alts[name]}`;
     document.getElementById("shot-caption").textContent = shots[name][lang];
   }
 
   function setLang(lang) {
     root.lang = lang;
-    document.querySelector("video").poster = lang === "fa" ? "assets/promo-fa-poster.jpg?v=v220" : "assets/promo-poster.jpg?v=v220";
+    document.querySelector("video").poster = lang === "fa" ? "assets/promo-fa-poster.jpg?v=v230" : "assets/promo-poster.jpg?v=v230";
     const track = document.querySelector("video").textTracks[0];
     if (track) track.mode = lang === "fa" ? "showing" : "disabled";
     root.dir = lang === "fa" ? "rtl" : "ltr";
@@ -770,9 +916,8 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualse
     document.title = lang === "fa" ? "DualSense Studio — هپتیک دستهٔ PS5 در ویندوز" : "DualSense Studio — PS5 controller haptics on Windows";
     try { localStorage.setItem("lang", lang); } catch (e) {}
     showShot(current);
-    const hero = document.getElementById("hero-shot");
-    hero.src = `assets/screen-studio-${lang}.jpg?v=v220`;
-    hero.alt = lang === "fa" ? "صفحهٔ استودیوی هپتیک برنامه: دستهٔ سه‌بعدی زنده در کنار تنظیمات" : "The Haptic Studio page of the app: live 3D controller beside the tuning controls";
+    turn.setAttribute("aria-label", lang === "fa" ? "چرخاندن دسته" : "Turn the controller");
+    say();
     draw(1);
   }
 
@@ -782,6 +927,195 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualse
   // A link to a FAQ answer (e.g. #verify) opens it.
   const openTarget = () => { const el = location.hash && document.querySelector(location.hash); if (el && el.tagName === "DETAILS") el.open = true; };
   addEventListener("hashchange", openTarget); openTarget();
+
+  // ---- The controller: 72 pictures, once round. Each holds the bare controller above what a white light bar adds.
+  const turn = document.getElementById("turn"), still = turn.previousElementSibling, tctx = turn.getContext("2d");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const VIEWS = 72, TW = 800, TH = 627, views = new Array(VIEWS), gctx = document.getElementById("glow").getContext("2d");
+  let angle = 0, speed = 0, shown = "", bar = "56,123,255", held = null, busy = false;
+
+  function view() {
+    const wanted = Math.round(angle / 360 * VIEWS);
+    for (let d = 0; d <= VIEWS / 2; d++)
+      for (const k of [wanted + d, wanted - d]) { const i = ((k % VIEWS) + VIEWS) % VIEWS; if (views[i]) return i; }
+    return -1;
+  }
+  function paint() {
+    const i = view();
+    if (i < 0 || shown === i + bar) return;
+    shown = i + bar;
+    tctx.clearRect(0, 0, TW, TH); tctx.drawImage(views[i], 0, 0, TW, TH, 0, 0, TW, TH);
+    // The light in the colour of the bar, and its core brighter than that. The page adds this layer to the one below.
+    gctx.globalCompositeOperation = "source-over"; gctx.fillStyle = `rgb(${bar})`; gctx.fillRect(0, 0, TW, TH);
+    gctx.globalCompositeOperation = "multiply"; gctx.drawImage(views[i], 0, TH, TW, TH, 0, 0, TW, TH);
+    gctx.globalCompositeOperation = "lighter"; gctx.globalAlpha = .45; gctx.drawImage(views[i], 0, TH, TW, TH, 0, 0, TW, TH);
+    gctx.globalAlpha = .8; gctx.drawImage(gctx.canvas, 0, 0); gctx.globalAlpha = 1;
+    if (turn.hidden) { turn.hidden = false; still.style.visibility = "hidden"; }
+    turn.setAttribute("aria-valuenow", String(Math.round(((angle % 360) + 360) % 360)));
+  }
+  // The controller coasts to a stop when it is let go.
+  function coast() {
+    if (busy) return;
+    busy = true;
+    let last = performance.now();
+    const step = now => {
+      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      angle += speed * dt; speed *= Math.exp(-3.2 * dt); paint();
+      if (Math.abs(speed) > 4 && held === null) requestAnimationFrame(step); else busy = false;
+    };
+    requestAnimationFrame(step);
+  }
+  turn.addEventListener("pointerdown", e => { held = { x: e.clientX, at: e.timeStamp }; speed = 0; try { turn.setPointerCapture(e.pointerId); } catch (_) {} });
+  turn.addEventListener("pointermove", e => {
+    if (held === null) return;
+    const by = (e.clientX - held.x) * 300 / turn.clientWidth, dt = Math.max(1, e.timeStamp - held.at) / 1000;
+    angle += by; speed = .6 * speed + .4 * Math.max(-900, Math.min(900, by / dt)); held = { x: e.clientX, at: e.timeStamp }; paint();
+  });
+  const drop = e => { if (held === null) return; if (calm || e.timeStamp - held.at > 90) speed = 0; held = null; if (speed) coast(); };
+  turn.addEventListener("pointerup", drop); turn.addEventListener("pointercancel", drop);
+  turn.addEventListener("keydown", e => {
+    const by = { ArrowRight: 10, ArrowLeft: -10 }[e.key];
+    if (by) angle += by; else if (e.key === "Home") angle = 0; else if (e.key === "End") angle = 180; else return;
+    e.preventDefault(); speed = 0; paint();
+  });
+  document.querySelectorAll("[name=bar]").forEach(b => b.addEventListener("change", () => {
+    bar = b.value; root.style.setProperty("--bar", bar); paint();
+  }));
+  // The first view, then ever finer steps between, so that it turns long before all is here.
+  let asked = false;
+  async function fetchViews() {
+    if (asked) return;
+    asked = true;
+    const finest = innerWidth < 700 ? 2 : 1, order = [0];
+    for (const step of [12, 6, 3, 1]) for (let i = 0; i < VIEWS; i += step) if (i % finest === 0 && !order.includes(i)) order.push(i);
+    const next = async () => {
+      for (let i; (i = order.shift()) !== undefined;) {
+        const img = new Image();
+        img.src = `assets/turn/${String(i).padStart(2, "0")}.webp?v=v230`;
+        try { await img.decode(); views[i] = img; shown = ""; paint(); } catch (_) {}
+      }
+    };
+    await Promise.all([next(), next(), next(), next(), next(), next()]);
+    // Once round, to show that it turns. Whoever has touched it already knows.
+    if (calm || touched || !views[0]) return;
+    const from = performance.now(), start = angle;
+    const step = now => {
+      if (touched) return;
+      const p = Math.min(1, (now - from) / 3200), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(2 - 2 * p, 3) / 2;
+      angle = start + 360 * e; paint();
+      if (p < 1) requestAnimationFrame(step); else angle = start;
+    };
+    requestAnimationFrame(step);
+  }
+  let touched = false;
+  for (const kind of ["pointerdown", "keydown"]) turn.addEventListener(kind, () => { touched = true; });
+  document.querySelectorAll("[name=bar]").forEach(b => b.addEventListener("change", fetchViews));
+  still.addEventListener("pointerdown", fetchViews);
+
+  // ---- Smart haptics: the trigger's wall (GunWall in DualSenseEffects.cs, in tenths of its travel and eighths of its
+  // force) and the push of a shot (SmartVoice.cs). Weight 0 is the lightest weapon, 1 the heaviest.
+  const guns = {
+    light: { from: 3, to: 5, force: 5, weight: .3, every: 0, span: .2,
+      en: "A light trigger that breaks halfway, and a push that is over in about 50 ms.",
+      fa: "ماشهٔ سبکی که در نیمهٔ راه می‌شکند، و ضربه‌ای که در حدود ۵۰ میلی‌ثانیه تمام می‌شود." },
+    auto: { from: 2, to: 4, force: 5, weight: .5, every: .1, span: .5,
+      en: "Breaks earliest. Every round is a push of its own that ends before the next, so ten a second do not blur into a buzz.",
+      fa: "از همه زودتر می‌شکند. هر تیر ضربهٔ خودش را دارد و پیش از تیر بعدی تمام می‌شود تا ده تیر در ثانیه به وزوز تبدیل نشود." },
+    heavy: { from: 4, to: 6, force: 8, weight: .8, every: 0, span: .2,
+      en: "Breaks late and takes real force. One deep push that lasts about 120 ms.",
+      fa: "دیر می‌شکند و زور واقعی می‌خواهد. یک ضربهٔ بم که حدود ۱۲۰ میلی‌ثانیه طول می‌کشد." },
+  };
+  const wall = document.getElementById("wall"), push = document.getElementById("push"), hold = document.getElementById("pull");
+  let gun = "light", travel = 0, pulling = false, fired = false, felt = 1, moving = false;
+
+  function shot(g) {
+    const rate = 24000, out = new Float32Array(Math.round(g.span * rate)), w = g.weight;
+    const decay = Math.min(.013 + .042 * w * w, (g.every || 1) * .17), attack = .0022 + .0015 * w;
+    for (let at = .008; at < g.span; at += g.every || 9) {
+      let phase = 0;
+      for (let i = Math.round(at * rate), age = 0; i < out.length; i++, age++) {
+        const t = age / rate, rise = Math.min(1, t / attack);
+        out[i] += Math.sin(phase) * (.62 + .33 * w) * rise * rise * (3 - 2 * rise) * Math.exp(-Math.max(0, t - attack) / decay);
+        phase += Math.PI * 2 * (112 - 50 * w) / rate * (1 + .3 * Math.exp(-2 * age / 700));
+      }
+    }
+    return out;
+  }
+  for (const g of Object.values(guns)) g.wave = shot(g);
+  const back = (g, x) => {
+    const a = g.from / 10, b = g.to / 10, base = .07 + .05 * x;
+    if (x < a - .03 || x > b + .012) return base;
+    if (x > b) return base + (g.force / 8 - base) * (1 - (x - b) / .012);
+    return x < a ? base + (g.force / 8 * .9 - base) * (1 - (a - x) / .03) : g.force / 8 * (.9 + .1 * (x - a) / (b - a));
+  };
+
+  function sheet(c) {
+    const dpr = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight, g = c.getContext("2d");
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    g.font = `400 13px ${getComputedStyle(root.ownerDocument.body).fontFamily}`; g.lineJoin = g.lineCap = "round"; g.direction = root.dir;
+    return [g, w, h];
+  }
+  function trigger() {
+    const g = guns[gun], fa = root.lang === "fa";
+    let [c, w, h] = sheet(wall);
+    const low = h - 26, tall = low - 12, X = u => 9 + u * (w - 18), Y = v => low - v * tall;
+    c.strokeStyle = "#24314D"; c.lineWidth = 1; c.beginPath(); c.moveTo(0, low + .5); c.lineTo(w, low + .5); c.stroke();
+    const line = to => { c.beginPath(); for (let i = 0; i <= 200 * to; i++) c[i ? "lineTo" : "moveTo"](X(i / 200), Y(back(g, i / 200))); c.lineTo(X(to), Y(back(g, to))); };
+    line(1); c.strokeStyle = "#7A5638"; c.lineWidth = 2.5; c.stroke();
+    if (travel > .005) {
+      line(travel); c.strokeStyle = "#FFA25E"; c.lineWidth = 3.5; c.stroke();
+      c.lineTo(X(travel), low); c.lineTo(X(0), low); c.closePath(); c.fillStyle = "rgba(255,162,94,.14)"; c.fill();
+    }
+    c.fillStyle = "#FFF"; c.beginPath(); c.arc(X(travel), Y(back(g, travel)), 7, 0, 7); c.fill();
+    c.fillStyle = "#93A1BC"; c.textBaseline = "alphabetic";
+    c.textAlign = "left"; c.fillText(fa ? "رها" : "Released", 0, h - 4);
+    c.textAlign = "right"; c.fillText(fa ? "تا ته" : "Fully pulled", w, h - 4);
+    c.textAlign = "center"; c.fillText(fa ? "اینجا می‌شکند" : "Breaks here", X(g.to / 10), h - 4);
+
+    [c, w, h] = sheet(push);
+    const floor = h - 26, mid = floor / 2, n = g.wave.length, amp = mid * .94;
+    c.strokeStyle = "#24314D"; c.lineWidth = 1; c.beginPath(); c.moveTo(0, mid + .5); c.lineTo(w, mid + .5); c.stroke();
+    const wave = (to, colour, width) => {
+      c.beginPath();
+      for (let x = 0; x <= w * to; x += .5) c[x ? "lineTo" : "moveTo"](x, mid - (g.wave[Math.min(n - 1, Math.floor(x / w * n))] || 0) * amp);
+      c.strokeStyle = colour; c.lineWidth = width; c.stroke();
+    };
+    if (felt < 1) wave(1, "#5A4230", 2);
+    if (felt > 0) wave(felt, "#FFA25E", 3);
+    c.fillStyle = "#93A1BC"; c.textAlign = "left"; c.fillText(fa ? "۰" : "0", 0, h - 4);
+    c.textAlign = "right"; c.fillText(fa ? `${(g.span * 1000).toLocaleString("fa")} میلی‌ثانیه` : `${g.span * 1000} ms`, w, h - 4);
+  }
+  function say() { document.getElementById("pull-said").textContent = guns[gun][root.lang === "fa" ? "fa" : "en"]; trigger(); }
+
+  // The finger is quick on the free travel, slow on the wall. The push is shown four times slower than it is felt.
+  function pullOn() {
+    if (moving) return;
+    moving = true;
+    let last = performance.now();
+    const step = now => {
+      const dt = Math.min(.05, (now - last) / 1000), g = guns[gun], was = travel; last = now;
+      const stiff = travel > g.from / 10 - .03 && travel < g.to / 10;
+      travel = Math.max(0, Math.min(1, travel + (pulling ? (stiff ? .5 : 2.2) : -4.5) * dt));
+      if (was <= g.to / 10 && travel > g.to / 10) { felt = 0; fired = true; }
+      const slow = g.every ? 2 : 4;
+      if (fired && (felt += dt / (g.span * slow)) >= 1) { felt = 1; fired = false; }
+      trigger();
+      if (pulling || travel > 0 || fired) requestAnimationFrame(step); else { moving = false; felt = 1; trigger(); }
+    };
+    requestAnimationFrame(step);
+  }
+  const press = on => { if (pulling === on) return; pulling = on; hold.classList.toggle("down", on); if (on) { felt = 0; fired = false; } pullOn(); };
+  hold.addEventListener("pointerdown", e => { if (e.button) return; try { hold.setPointerCapture(e.pointerId); } catch (_) {} press(true); });
+  for (const kind of ["pointerup", "pointercancel", "blur"]) hold.addEventListener(kind, () => press(false));
+  hold.addEventListener("contextmenu", e => e.preventDefault());
+  hold.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); press(true); } });
+  hold.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") press(false); });
+  document.querySelectorAll("[data-gun]").forEach(b => b.addEventListener("click", () => {
+    gun = b.dataset.gun; felt = 1; fired = false;
+    document.querySelectorAll("[data-gun]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    say();
+  }));
 
   // ---- Haptic waveform, using the app's own synthesis (RumbleSynth in HapticDsp.cs) at 48 kHz.
   const canvas = document.getElementById("wave");
@@ -862,9 +1196,8 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualse
     document.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
     draw(1);
   }));
-  addEventListener("resize", () => draw(1));
+  addEventListener("resize", () => { draw(1); trigger(); });
 
-  // One orchestrated moment: the signal is drawn once, left to right, as the page opens.
   function reveal() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { draw(1); return; }
     const t0 = performance.now(), dur = 1800;
@@ -877,7 +1210,10 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualse
   const requested = new URLSearchParams(location.search).get("lang");
   const initial = ["en", "fa"].includes(requested) ? requested : saved || (/^fa\b/i.test(navigator.language || "") ? "fa" : "en");
   setLang(initial);
-  reveal();
+  document.fonts?.ready.then(trigger);
+  // The signal is drawn once, when it is first seen; the views of the controller wait until the page itself is here.
+  new IntersectionObserver((seen, self) => { if (seen.some(x => x.isIntersecting)) { self.disconnect(); reveal(); } }, { threshold: .3 }).observe(canvas);
+  if (!navigator.connection?.saveData) (document.readyState === "complete" ? fetchViews() : addEventListener("load", fetchViews));
 })();
 </script>
 </body>

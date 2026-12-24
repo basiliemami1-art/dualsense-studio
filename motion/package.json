@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render Promo out/pulse214-silent.mp4 && ffmpeg -nostdin -y -i out/pulse214-silent.mp4 -i public/tour.m4a -map 0:v -map 1:a -c:v copy -c:a copy -movflags +faststart -t 60 out/promo.mp4"
+    "render": "remotion render Promo out/silent.mp4 --crf=12 --x264-preset=veryfast --jpeg-quality=96 --color-space=bt709 --muted && ffmpeg -nostdin -y -i out/silent.mp4 -i public/tour.m4a -map 0:v -map 1:a -c:v libx264 -preset slow -crf 22 -maxrate 12M -bufsize 24M -aq-mode 3 -profile:v high -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a copy -t 60 -movflags +faststart out/dualsense-studio-tour.mp4"
   },
   "dependencies": {
     "@remotion/cli": "4.0.551",
