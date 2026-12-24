@@ -21,7 +21,7 @@
   <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest/download/DualSenseStudio-win-Portable.zip"><img width="258" src="site/assets/zip-fa.svg" alt="نسخهٔ قابل حمل"></a>
 </p>
 
-<p align="center">
+<p align="center" dir="rtl">
   <a href="README.md">English</a> · <a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=fa">وب‌سایت</a> · <a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=fa#verify">بررسی اصالت فایل</a> · <a href="CHANGELOG.md">تغییرات</a> · <a href="https://github.com/basiliemami1-art/dualsense-studio/discussions">گفت‌وگو</a>
   <br><sub>ویندوز ۱۰ و ۱۱ نسخهٔ ۶۴ بیتی · رایگان با مجوز MIT · فعلاً بدون امضا · درایورها جداگانه نصب می‌شوند</sub>
 </p>
