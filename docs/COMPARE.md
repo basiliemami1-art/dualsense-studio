@@ -1,6 +1,6 @@
 # Which tool fits your game?
 
-Reviewed 20 December 2026. The links below describe different approaches. Features depend on the version, game and optional drivers.
+Reviewed 24 December 2026. The links below describe different approaches. Features depend on the version, game and optional drivers. The website has [a longer comparison](https://basiliemami1-art.github.io/dualsense-studio/guides/dualsense-apps-compared/) with costs and Bluetooth haptics.
 
 - **DualSense Studio** offers per-channel tuning, shareable JSON patches, a Bluetooth bridge and DSU motion. [Setup and dependencies](https://basiliemami1-art.github.io/dualsense-studio/#setup).
 - **Steam Input** supports configurable input layouts and gamepad emulation through Steam. [Valve's gamepad emulation guide](https://partner.steamgames.com/doc/features/steam_controller/steam_input_gamepad_emulation_bestpractices).

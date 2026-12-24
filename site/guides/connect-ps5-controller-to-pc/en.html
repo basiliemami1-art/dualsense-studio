@@ -1,0 +1,52 @@
+title: How to connect a PS5 controller to a PC (USB or Bluetooth)
+short: Connect a PS5 controller to a PC
+description: Pair a PS5 DualSense with Windows 10 or 11 over Bluetooth or USB, make games recognise it, and see which features work on each connection.
+image: screen-controls
+alt: Controls page of DualSense Studio showing a connected DualSense in 3D
+caption: A connected DualSense in DualSense Studio. Buttons, sticks and triggers light up as you press them.
+intro: Connecting takes a minute. Getting every game to react to the controller can take one more step, because many PC games only know Xbox controllers. Both are covered here.
+updated: 2026-12-24
+---
+<h2>With a USB cable</h2>
+<ol>
+  <li>Plug the controller into the PC with a USB-C cable that carries data. Many charging cables do not.</li>
+  <li>Windows installs it by itself. No driver download is needed.</li>
+</ol>
+<p>Over USB, games with DualSense support can use haptic feedback and adaptive triggers directly.</p>
+
+<h2>Over Bluetooth</h2>
+<ol>
+  <li>Unplug the cable. If the lights under the touchpad are on, hold the PS button until they go out.</li>
+  <li>Hold <b>Create</b> (the small button left of the touchpad), then hold <b>PS</b> as well until the light bar blinks.</li>
+  <li>In Windows 11 open Settings › Bluetooth &amp; devices › <b>Add device</b> › Bluetooth. In Windows 10 it is Settings › Devices › <b>Add Bluetooth or other device</b> › Bluetooth.</li>
+  <li>Choose the DualSense from the list.</li>
+</ol>
+<p>From then on the PS button reconnects it. If you use the controller with a PS5 as well, you may have to pair it again when you switch.</p>
+
+<h2>Why a game does not react</h2>
+<p>Many PC games listen for Xbox controllers only. A DualSense is a different kind of device, so something has to translate. There are two common ways:</p>
+<ul>
+  <li><b>Steam Input</b>, for games you start from Steam. Open the game's Properties › Controller and enable it. It needs no other software.</li>
+  <li><b>A virtual controller</b>, for any game from any store. <a href="{home}">DualSense Studio</a> shows games an Xbox 360 or DualShock 4 controller and turns their rumble into haptics on the DualSense. It is free, and needs the <a href="https://github.com/nefarius/ViGEmBus/releases">ViGEmBus</a> driver for this.</li>
+</ul>
+<p>Use one or the other for a game. With both on, a game may see two controllers or press every button twice.</p>
+<p>Games that know the DualSense themselves need neither. PCGamingWiki keeps <a href="https://www.pcgamingwiki.com/wiki/Controller:DualSense">a list of them</a>.</p>
+
+<h2>What works on which connection</h2>
+<table>
+  <thead><tr><th></th><th>USB</th><th>Bluetooth</th></tr></thead>
+  <tbody>
+    <tr><td>Buttons, sticks, gyro, touchpad</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Haptic feedback in games that support it</td><td>Yes</td><td>Not from Windows alone. <a href="{guide:dualsense-haptics-bluetooth-pc}">How to add it</a></td></tr>
+    <tr><td>Adaptive triggers</td><td>In games that support them</td><td>In some of those games. <a href="{guide:dualsense-adaptive-triggers-pc}">How to get them in the rest</a></td></tr>
+  </tbody>
+</table>
+
+<h2>Common problems</h2>
+<ul>
+  <li><b>The controller is not in the Bluetooth list.</b> It may still be connected to a PS5 or a phone. Turn that device off, or remove the controller there, and pair again.</li>
+  <li><b>It pairs but does nothing.</b> Remove it in the Windows Bluetooth settings and pair once more. If that fails, press the tiny reset button in the hole on the back for a few seconds with a pin, then pair again.</li>
+  <li><b>It drops out.</b> Move closer to the PC or try another Bluetooth adapter.</li>
+  <li><b>Buttons are wrong or doubled.</b> Two programs are translating at once. Turn off Steam Input for that game, or close the other app.</li>
+  <li><b>Old firmware.</b> Sony's free <a href="https://controller.dl.playstation.net/controller/lang/en/2100004.html">PlayStation Accessories</a> app updates the controller from Windows.</li>
+</ul>

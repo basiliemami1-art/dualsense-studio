@@ -1,7 +1,12 @@
-"""Check bilingual entry points, local assets and stable download URLs in CI."""
+"""Check bilingual entry points, local assets, stable download URLs and what search engines read, in CI."""
+import json
 import re
+import runpy
+import tempfile
 import xml.etree.ElementTree as ET
+from html import unescape
 from pathlib import Path
+from urllib.parse import urljoin
 
 ROOT = Path(__file__).resolve().parent.parent
 site = ROOT / "site"
@@ -20,8 +25,6 @@ for doc in ["README.md", "README.fa.md", *ROOT.glob("docs/*.md")]:
             assert "/releases/latest/download/DualSenseStudio-win-" + asset in body
         assert body.count("<details>") == body.count("</details>")
         assert "<table>" not in body.split("<details>")[0]
-for asset in re.findall(r'(?:href|src|poster)="(assets/[^"?]+)', html):
-    assert (site / asset).is_file(), asset
 for name in re.findall(r'data-shot="(\w+)"', html):
     for lang in ["en", "fa"]:
         assert (site / f"assets/screen-{name}-{lang}.jpg").is_file()
@@ -37,4 +40,54 @@ cues = [[60 * int(m) + float(x) for m, x in pair] for pair in
 assert len(cues) > 20 and all(a < b for a, b in cues) and all(a[1] <= b[0] for a, b in zip(cues, cues[1:])) and cues[-1][1] <= 60, cues
 # The turning controller of the start page: 72 views, all of one size.
 assert sorted(p.name for p in (site / "assets/turn").iterdir()) == [f"{i:02}.webp" for i in range(72)]
+
+# ---- The built site: one address per language, as search engines need it.
+build = runpy.run_path(str(ROOT / "scripts/build-site.py"))
+URL, PERSIAN = build["URL"], re.compile("[\u0600-\u06ff]")
+with tempfile.TemporaryDirectory() as folder:
+    out = Path(folder) / "site"
+    pages = build["build"](out)
+    assert len(pages) == 2 * (1 + len(build["GUIDES"]))
+    ids = {path: set(re.findall(r'\sid="([^"]+)"', text)) for path, text in pages.items()}
+    seen, kept = {"title": set(), "description": set()}, 0
+    for path, text in pages.items():
+        lang, here = "fa" if path.startswith("fa/") else "en", URL + path
+        assert f'<html lang="{lang}" dir="{"rtl" if lang == "fa" else "ltr"}">' in text, path
+        assert "<!-- head" not in text and "data-l=" not in text and "data-fa-" not in text, path
+        title, about = (unescape(re.search(p, text)[1]) for p in (r"<title>(.*?)</title>", r'<meta name="description" content="(.*?)">'))
+        assert 30 <= len(title) <= 65 and 110 <= len(about) <= 165, (path, len(title), len(about))
+        for kind, value in (("title", title), ("description", about)):
+            assert value not in seen[kind], (path, value)
+            seen[kind].add(value)
+        assert len(re.findall(r"<h1\b", text)) == 1, path
+        # Its own address, and the same pair of translations on both sides.
+        assert re.findall(r'<link rel="canonical" href="([^"]+)">', text) == [here], path
+        base = path.removeprefix("fa/")
+        assert dict(re.findall(r'<link rel="alternate" hreflang="([\w-]+)" href="([^"]+)">', text)) == {"en": URL + base, "fa": URL + "fa/" + base, "x-default": URL + base}, path
+        # Nothing of the other language is left in what people read.
+        body = re.sub(r"<script.*?</script>|<style.*?</style>|<[^>]*\shreflang=[^>]*>[^<]*|<track[^>]*>", "", text[text.index("<body"):], flags=re.S)
+        words = re.sub(r"<[^>]+>", " ", body)
+        if lang == "en":
+            assert not PERSIAN.search(body), (path, PERSIAN.search(body))
+        else:
+            assert len(PERSIAN.findall(words)) > 1500, path
+            stray = [w for w in re.findall(r"(?:alt|aria-label)=\"([^\"]+)\"", body) if not PERSIAN.search(w)]
+            assert not stray, (path, stray)
+        # Links and files inside the site.
+        for target in re.findall(r'(?:href|src|poster)="([^"]+)"', text) + re.findall(r'property="og:image" content="([^"]+)"', text):
+            full = urljoin(here, unescape(target))
+            if not full.startswith(URL):
+                continue
+            place, _, mark = full.removeprefix(URL).partition("#")
+            place = place.split("?")[0]
+            assert place in pages or (out / place).is_file(), (path, target)
+            assert not mark or mark in ids[place], (path, target)
+            kept += 1
+        for data in re.findall(r'<script type="application/ld\+json">(.*?)</script>', text, re.S):
+            kinds = [x["@type"] for x in json.loads(data)["@graph"]]
+            assert kinds == (["TechArticle", "SoftwareApplication", "BreadcrumbList"] if "guides/" in path else ["SoftwareApplication", "VideoObject", "FAQPage"]), (path, kinds)
+    places = [x.text for x in ET.parse(out / "sitemap.xml").iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+    assert sorted(places) == sorted(URL + path for path in pages)
+    assert not (out / "guides" / build["GUIDES"][0] / "en.html").exists()
+print(f"PASS {len(pages)} built pages, {kept} links between them")
 print("PASS bilingual pages, links, patches, gallery, controls and caption inventory")

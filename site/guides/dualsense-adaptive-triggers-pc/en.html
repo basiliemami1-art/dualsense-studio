@@ -1,0 +1,41 @@
+title: DualSense adaptive triggers on PC, with or without game support
+short: Adaptive triggers on PC
+description: How to get DualSense adaptive triggers working in PC games that support them, and how to add trigger resistance to games that do not, over USB or Bluetooth.
+image: screen-smart
+alt: Smart haptics page of DualSense Studio with trigger feel and strength of each effect
+caption: Smart haptics in DualSense Studio shapes the trigger to the weapon you are firing.
+intro: Some PC games drive the DualSense triggers themselves. Most do not, and there the triggers stay loose unless a program sets them. This page covers both kinds.
+updated: 2026-12-24
+---
+<h2>Games that support adaptive triggers</h2>
+<p>PCGamingWiki lists <a href="https://www.pcgamingwiki.com/wiki/Controller:DualSense">PC games with adaptive trigger support</a>. For those:</p>
+<ol>
+  <li>Connect the controller with a USB cable.</li>
+  <li>In Steam, open the game's Properties › Controller and choose <b>Disable Steam Input</b>. With it on, the game usually sees an Xbox controller and sends no trigger effects.</li>
+  <li>Close other controller apps, then look for a DualSense or trigger effect option in the game's settings.</li>
+</ol>
+<p>Over Bluetooth, some games still drive the triggers and others only look for a wired controller. <a href="{home}">DualSense Studio</a> can show such a game a virtual wired DualSense, which brings the haptics back as well. <a href="{guide:dualsense-haptics-bluetooth-pc}">How to set that up</a>.</p>
+
+<h2>Games without support: set the resistance yourself</h2>
+<p>DualSense Studio can set the triggers in any game that works with an Xbox controller, over USB or Bluetooth. Open the <b>Triggers</b> page and choose:</p>
+<table>
+  <thead><tr><th>Preset</th><th>What you feel</th></tr></thead>
+  <tbody>
+    <tr><td>Light or medium resistance</td><td>The same firmness on both triggers</td></tr>
+    <tr><td>Custom</td><td>A start, an end and a force for each trigger. For racing, try a brake (L2) that stiffens past halfway and a light throttle (R2)</td></tr>
+    <tr><td>Weapon</td><td>R2 stiffens, then gives way with a click, like a gun. L2 keeps its own zone</td></tr>
+    <tr><td>Triggers vibrate with game rumble</td><td>L2 follows the heavy motor and R2 the light one</td></tr>
+  </tbody>
+</table>
+<p>Each of the four profiles keeps its own values, so a racing game and a shooter can feel different. These presets stay out of the way in games that send their own effects.</p>
+
+<h2>Let the trigger follow the weapon</h2>
+<p>A preset feels the same for a pistol and a shotgun. <b>Smart haptics</b> goes further: it works out your shots from the fire button, the game's vibration and its sound, and after about three shots sets the trigger for a light, automatic or heavy weapon. Each shot is also felt as one push in the grips.</p>
+<p>It guesses, so it is sometimes wrong, mostly in busy scenes. <a href="https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/SMART-HAPTICS.md">How it works and what was measured</a>.</p>
+
+<h2>If the triggers do not react</h2>
+<ul>
+  <li>Presets work in compatibility mode only. In native mode the game is in charge.</li>
+  <li>Another controller app may be setting the triggers too. Keep only one open.</li>
+  <li>If a trigger stays stiff after a game, press <b>Esc</b> in DualSense Studio. It stops all rumble and releases the triggers.</li>
+</ul>

@@ -1,0 +1,60 @@
+title: DualSense haptics over Bluetooth on PC: how to get them free
+short: DualSense haptics over Bluetooth on PC
+description: Sony says DualSense haptic feedback needs USB on a PC. See why, what works over Bluetooth on Windows 10 and 11, and how to set up the free way.
+image: screen-haptics
+alt: Haptics page of DualSense Studio with HD haptics on, haptic style and strength
+caption: The Haptics page of DualSense Studio. The first switch is the one that matters here.
+intro: On a PC, a DualSense over Bluetooth gives you plain rumble at best, even in games that have full haptics on a PS5. The controller is not the limit. Here is what is missing on Windows, and how to add it without a cable or extra hardware.
+updated: 2026-12-24
+---
+<h2>Why haptics stop at the cable</h2>
+<p>A DualSense has no ordinary rumble motors. Each grip holds a voice-coil actuator that plays a waveform, much like a small speaker. Over USB, Windows sees the controller as a four-channel sound device, and games play their haptics on channels 3 and 4.</p>
+<p>Over Bluetooth that sound device does not exist, so a game has nowhere to send its haptics. This is why <a href="https://www.playstation.com/en-us/support/hardware/pair-dualsense-controller-bluetooth/">Sony's support page</a> says haptic feedback on a PC requires a USB connection. The controller itself accepts haptics over Bluetooth, as it does from a PS5. Windows only lacks the piece in between.</p>
+
+<h2>What you can feel without a cable</h2>
+<p><a href="{home}">DualSense Studio</a> is a free, open-source app that fills that gap. What you get depends on the game:</p>
+<table>
+  <thead><tr><th>Your game</th><th>Over Bluetooth</th><th>Needs</th></tr></thead>
+  <tbody>
+    <tr><td>Made for Xbox controllers (most PC games)</td><td>The game's own rumble, rebuilt as HD haptics</td><td><a href="https://github.com/nefarius/ViGEmBus/releases">ViGEmBus</a></td></tr>
+    <tr><td>Has its own DualSense haptics</td><td>The game's own haptics and trigger effects, through a virtual wired DualSense</td><td><a href="https://github.com/vadimgrn/usbip-win2/releases">usbip-win2</a> and <a href="https://github.com/nefarius/HidHide/releases">HidHide</a></td></tr>
+    <tr><td>Shooter or driving game without DualSense support</td><td>All of the first row, plus Smart haptics: one push for each of your shots</td><td>ViGEmBus</td></tr>
+  </tbody>
+</table>
+<p>Rebuilt rumble is sharper than plain rumble, but it is still the game's rumble. It is not the same as effects a developer made for the DualSense.</p>
+
+<h2>Set it up for games made for Xbox controllers</h2>
+<ol>
+  <li>Install ViGEmBus, then <a href="{download}">DualSense Studio</a>.</li>
+  <li>Pair the controller: hold Create, then hold PS as well until the light bar blinks, and pick it in the Windows Bluetooth settings. <a href="{guide:connect-ps5-controller-to-pc}">Pairing step by step</a>.</li>
+  <li>On the <b>Haptics</b> page, turn on <b>HD haptics instead of plain rumble</b>.</li>
+  <li>Press <b>Test HD haptics</b>. You should feel a sweep from left to right and two heartbeats.</li>
+  <li>If you play through Steam, open the game's Properties › Controller and choose <b>Disable Steam Input</b>.</li>
+</ol>
+<p>Start the game. If vibration is off in its own settings, turn it on there, because the app works with what the game sends.</p>
+
+<h2>Set it up for games with their own DualSense haptics</h2>
+<ol>
+  <li>Install usbip-win2 and HidHide, and restart Windows if either asks for it.</li>
+  <li>On the <b>Native mode</b> page, turn on <b>On Bluetooth: virtual USB DualSense for the game</b>.</li>
+  <li>Press <b>Hide the Bluetooth controller from games with HidHide</b>. Otherwise the game may pick the wireless controller, and you are back to plain rumble.</li>
+  <li>Disable Steam Input for the game, as above.</li>
+</ol>
+<p>The game now finds what looks like a wired DualSense, and the app passes its haptics, trigger effects and speaker sound to the controller over Bluetooth. This works for one controller at a time.</p>
+
+<h2>Other ways to do it</h2>
+<ul>
+  <li><b>A USB cable.</b> The simplest way. Games with DualSense support need nothing else.</li>
+  <li><b>A Raspberry Pi Pico 2 W as a dongle.</b> With the free <a href="https://github.com/awalol/DS5Dongle">DS5Dongle</a> or <a href="https://github.com/SundayMoments/DS5_Bridge">DS5 Bridge</a> firmware, the controller pairs with the board and the PC sees a wired DualSense. You have to buy and flash the board.</li>
+  <li><b>DSX with the DSX+ add-on.</b> A paid app on Steam that also makes a virtual DualSense.</li>
+  <li><b>DSZ.</b> Another free, open-source app. It calls itself an early release.</li>
+</ul>
+<p><a href="{guide:dualsense-apps-compared}">The apps compared side by side</a>.</p>
+
+<h2>If nothing vibrates</h2>
+<ul>
+  <li><b>The test works but the game is silent.</b> The game sends no rumble: check its vibration setting, then Steam Input.</li>
+  <li><b>You only get plain rumble in a DualSense game.</b> The game has taken the Bluetooth controller instead of the virtual one. Check HidHide on the Native mode page.</li>
+  <li><b>The test does not work.</b> Close other controller apps such as DSX or DS4Windows. Only one of them can drive the controller.</li>
+  <li><b>Haptics stutter.</b> Bluetooth adapters differ a lot. Try a different one, or compare with the cable.</li>
+</ul>

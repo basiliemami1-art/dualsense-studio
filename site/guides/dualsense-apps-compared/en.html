@@ -1,0 +1,43 @@
+title: DualSense apps for PC compared: DSX, DS4Windows, Steam Input
+short: DualSense apps for PC compared
+description: What DSX, DS4Windows, Steam Input, PlayStation Accessories, DSZ and DualSense Studio each do with a PS5 controller on Windows, and which one fits you.
+image: screen-studio
+alt: Haptic Studio page of DualSense Studio with live spectrum and envelope
+caption: Haptic Studio in DualSense Studio: each grip has its own frequency and strength.
+intro: No single app is best for every player. We make DualSense Studio, so read this as the view of one maker. Each entry links to its source, checked on 24 December 2026.
+updated: 2026-12-24
+---
+<h2>At a glance</h2>
+<table>
+  <thead><tr><th>App</th><th>Cost</th><th>Made for</th><th>Haptics over Bluetooth</th></tr></thead>
+  <tbody>
+    <tr><td><a href="{home}">DualSense Studio</a></td><td>Free, open source</td><td>Haptics and triggers, also in games without DualSense support</td><td>Yes: from the game's rumble, or the game's own</td></tr>
+    <tr><td><a href="https://store.steampowered.com/app/1812620/DSX/">DSX</a></td><td>Paid, on Steam. A virtual DualSense needs the <a href="https://store.steampowered.com/app/2345650/">DSX+ add-on</a></td><td>Triggers, lighting, haptics and game mods made for it</td><td>With DSX+; its store page calls this part a beta</td></tr>
+    <tr><td><a href="https://github.com/MaximumFreak/dsz">DSZ</a></td><td>Free, open source</td><td>A small, fast tool with a virtual DualSense and gyro mouse</td><td>Yes. It calls itself an early release</td></tr>
+    <tr><td>DS4Windows</td><td>Free, open source</td><td>Making a PlayStation controller pass for an Xbox one, with rich button mapping</td><td>Plain rumble</td></tr>
+    <tr><td><a href="https://partner.steamgames.com/doc/features/steam_controller/steam_input_gamepad_emulation_bestpractices">Steam Input</a></td><td>Part of Steam</td><td>Button layouts and gyro to mouse for games started from Steam</td><td>Plain rumble</td></tr>
+    <tr><td><a href="https://controller.dl.playstation.net/controller/lang/en/2100004.html">PlayStation Accessories</a></td><td>Free, from Sony</td><td>Firmware updates, and profiles for the DualSense Edge</td><td>No effect on games</td></tr>
+  </tbody>
+</table>
+
+<h2>Which one to choose</h2>
+<ul>
+  <li><b>You want haptics without a cable and do not want to pay:</b> DualSense Studio or DSZ. Studio also turns the ordinary rumble of Xbox-controller games into HD haptics and lets you tune each grip.</li>
+  <li><b>You use game mods that send trigger effects:</b> many of them are written for DSX, so check what the mod asks for.</li>
+  <li><b>You want to map buttons to keys, macros or the mouse:</b> Steam Input or DS4Windows. DualSense Studio does not do this.</li>
+  <li><b>You play everything from Steam and plain rumble is enough:</b> Steam Input. Install nothing.</li>
+  <li><b>You only need a firmware update or Edge profiles stored on the controller:</b> PlayStation Accessories.</li>
+  <li><b>You want no app running at all:</b> a Raspberry Pi Pico 2 W with <a href="https://github.com/awalol/DS5Dongle">DS5Dongle</a> makes the controller look wired to the PC.</li>
+</ul>
+
+<h2>A word on DS4Windows</h2>
+<p>DS4Windows has changed hands several times, and more than one project uses the name. The <a href="https://github.com/Jays2Kings/DS4Windows">original</a> is archived, and so is the <a href="https://github.com/schmaldeo/DS4Windows">schmaldeo fork</a> that many guides still link to. Check who maintains a build before you install it.</p>
+
+<h2>What to know about DualSense Studio</h2>
+<ul>
+  <li>It is a young project. The <a href="https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/GAMES.md">list of games tested by players</a> is still being filled.</li>
+  <li>The installer has no code-signing certificate yet, so Windows may show a warning. <a href="{home}#verify">How to check the file</a>.</li>
+  <li>It installs no drivers. Compatibility mode needs ViGEmBus, whose maker has retired it; the last signed release still works.</li>
+  <li>The native Bluetooth mode serves one controller.</li>
+</ul>
+<p>Whichever you pick, run only one at a time and turn off Steam Input for the game unless Steam Input is the one you chose.</p>

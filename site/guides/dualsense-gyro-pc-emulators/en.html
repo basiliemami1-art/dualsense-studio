@@ -1,0 +1,46 @@
+title: DualSense gyro on PC: gyro aiming and emulator motion (DSU)
+short: Gyro aiming and motion for emulators
+description: Aim with the DualSense gyro in PC games that only know a right stick, and send its motion to Cemu, Dolphin and other emulators over DSU (CemuHook).
+image: screen-accuracy
+alt: Accuracy page of DualSense Studio with stick and tilt plots
+caption: DualSense Studio shows the controller's sticks and tilt live, which helps when you set the sensitivity.
+intro: The DualSense has a gyroscope and an accelerometer, but most PC games never ask for them. You can still aim by tilting the controller, and pass its motion to emulators.
+updated: 2026-12-24
+---
+<h2>Gyro aiming in games that only know a stick</h2>
+<p><a href="{home}">DualSense Studio</a> turns the controller's rotation into right-stick movement, so it works in any game that accepts an Xbox controller.</p>
+<ol>
+  <li>On the <b>Gyroscope</b> page, turn on <b>Controller gyroscope → right stick</b>.</li>
+  <li>Choose when it is active. <b>Only while holding L2</b> suits most shooters: use the stick to turn and the gyro for the last few degrees.</li>
+  <li>Lay the controller on a table and press <b>Calibrate gyro</b>.</li>
+  <li>Set the sensitivity. At 100%, turning the controller at 180 degrees per second is a full stick push.</li>
+  <li>If small movements do nothing in the game, raise <b>Game stick deadzone compensation</b>. If the camera drifts, lower it.</li>
+</ol>
+<p>A stick has a top turning speed, and gyro through a stick inherits it. If a game has gyro aiming of its own, or accepts mouse and controller together through Steam Input, that will be more direct.</p>
+
+<h2>Motion for emulators: check first whether you need DSU</h2>
+<p>Current versions of <a href="https://cemu.cfw.guide/controller-configuration.html">Cemu</a> and <a href="https://wiki.dolphin-emu.org/index.php?title=DSU_Client">Dolphin</a> can read a DualSense's motion directly. If that works for you, use it.</p>
+<p>A DSU server, also called a CemuHook server, helps when an emulator offers only that option, or when a virtual controller stands between the emulator and the DualSense. A virtual Xbox controller has no gyro to pass on.</p>
+<p>In DualSense Studio, turn on <b>DSU motion server for emulators</b> on the Gyroscope page. It listens on <code>127.0.0.1</code>, port <code>26760</code>, and only this PC can reach it.</p>
+
+<h3>Cemu</h3>
+<ol>
+  <li>Open Options › Input settings and choose <b>Wii U GamePad</b> as the emulated controller.</li>
+  <li>Press <b>+</b> and choose the API <b>DSUController</b>. The address and port above are filled in already.</li>
+  <li>Choose the controller, press <b>Add</b>, then turn on motion under <b>Settings</b>.</li>
+</ol>
+<h3>Dolphin</h3>
+<ol>
+  <li>Open the controller settings, then <b>Alternate Input Sources</b>.</li>
+  <li>On the <b>DSU Client</b> tab, tick <b>Enable</b>, press <b>Add</b> and enter the address and port.</li>
+  <li>In the emulated Wii Remote's settings, choose the device whose name starts with <code>DSUClient</code>.</li>
+</ol>
+<h3>Other emulators</h3>
+<p>Look for a setting named CemuHook, DSU or motion server, and enter the same address and port.</p>
+
+<h2>If there is no motion</h2>
+<ul>
+  <li>Move the controller and watch the tilt picture on the Gyroscope page. If it moves, the problem is on the emulator's side.</li>
+  <li>Only one program can use the port. If the app says the DSU server did not start, close the other motion server.</li>
+  <li>A slow drift goes away after calibrating on a still surface.</li>
+</ul>

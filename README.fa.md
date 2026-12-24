@@ -5,7 +5,9 @@
   <img src="site/assets/banner-fa-dark.jpg" width="100%" alt="DualSense Studio • Windows • USB + Bluetooth">
 </picture>
 
-<p align="center"><strong>هر تیر را حس کنید و هپتیک دو سمت دسته، مقاومت تریگرها و نشانه‌گیری با ژیروسکوپ را روی DualSense و DualSense Edge تنظیم کنید.</strong></p>
+<h1 align="center">DualSense Studio: هپتیک دستهٔ PS5 روی ویندوز</h1>
+
+<p align="center">نرم‌افزاری رایگان و متن‌باز که هپتیک دستهٔ PS5 را با <strong>بلوتوث یا USB</strong> به بازی‌های کامپیوتر می‌آورد، تریگرهای تطبیقی را تنظیم می‌کند و نشانه‌گیری با ژیروسکوپ را اضافه می‌کند؛ حتی در بازی‌هایی که از DualSense پشتیبانی نمی‌کنند. با DualSense و DualSense Edge کار می‌کند.</p>
 
 <p align="center" dir="ltr">
 <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/basiliemami1-art/dualsense-studio?color=53E6B6&amp;label=release&amp;cacheSeconds=300"></a>
@@ -22,11 +24,11 @@
 </p>
 
 <p align="center" dir="rtl">
-  <a href="README.md">English</a> · <a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=fa">وب‌سایت</a> · <a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=fa#verify">بررسی اصالت فایل</a> · <a href="CHANGELOG.md">تغییرات</a> · <a href="https://github.com/basiliemami1-art/dualsense-studio/discussions">گفت‌وگو</a>
+  <a href="README.md">English</a> · <a href="https://basiliemami1-art.github.io/dualsense-studio/fa/">وب‌سایت</a> · <a href="https://basiliemami1-art.github.io/dualsense-studio/fa/#verify">بررسی اصالت فایل</a> · <a href="CHANGELOG.md">تغییرات</a> · <a href="https://github.com/basiliemami1-art/dualsense-studio/discussions">گفت‌وگو</a>
   <br><sub>ویندوز ۱۰ و ۱۱ نسخهٔ ۶۴ بیتی · رایگان با مجوز MIT · فعلاً بدون امضا · درایورها جداگانه نصب می‌شوند</sub>
 </p>
 
-<a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=fa#video"><img width="100%" src="site/assets/promo-fa.jpg" alt="تماشای معرفی یک‌دقیقه‌ای با زیرنویس فارسی"></a>
+<a href="https://basiliemami1-art.github.io/dualsense-studio/fa/#video"><img width="100%" src="site/assets/promo-fa.jpg" alt="تماشای معرفی یک‌دقیقه‌ای با زیرنویس فارسی"></a>
 
 <p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.3.0/dualsense-studio-tour.mp4">دانلود ویدیو</a> · <a href="motion/README.md">سورس موشن</a></p>
 
@@ -52,13 +54,13 @@
 - تیرهای شما را از دکمهٔ شلیک، لرزش خود بازی و صدای بازیِ جلوی صفحه تشخیص می‌دهد و ماشه را با سلاح سبک، سنگین یا خودکار هماهنگ می‌کند.
 - انفجار، ضربان قلب، باران، باد، جاده، موتور و تعویض دنده را هم می‌توانید اضافه کنید؛ هر کدام شدت جدا و دکمهٔ «امتحان» دارد.
 - با یک دکمه در نوار عنوان روشن می‌شود و در آغاز خاموش است. به بازی‌هایی که هپتیک DualSense خودشان را دارند دست نمی‌زند.
-- حدس می‌زند، پس در صحنه‌های شلوغ بعضی تیرها را از دست می‌دهد. [روش کار و نتیجهٔ اندازه‌گیری‌ها](docs/SMART-HAPTICS.md) · [کشیدن ماشه در وب‌سایت](https://basiliemami1-art.github.io/dualsense-studio/?lang=fa#smart)
+- حدس می‌زند، پس در صحنه‌های شلوغ بعضی تیرها را از دست می‌دهد. [روش کار و نتیجهٔ اندازه‌گیری‌ها](docs/SMART-HAPTICS.md) · [کشیدن ماشه در وب‌سایت](https://basiliemami1-art.github.io/dualsense-studio/fa/#smart)
 
 ## استودیوی هپتیک
 
 از نسخهٔ ۲٫۱٫۴، ابتدا تنظیم فعلی را در A نگه دارید. یکی از فایل‌ها را بگیرید و «ورود الگو» را بزنید. با A/B مقایسه کنید و با «خروجی الگو» فقط مقادیر تنظیم را به اشتراک بگذارید.
 
-[Coast](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/coast.json) · [Snap](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/snap.json) · [Drizzle](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/drizzle.json) · [Undertow](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/undertow.json) · **[دانلود الگوها](https://basiliemami1-art.github.io/dualsense-studio/?lang=fa#patches)**
+[Coast](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/coast.json) · [Snap](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/snap.json) · [Drizzle](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/drizzle.json) · [Undertow](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/undertow.json) · **[دانلود الگوها](https://basiliemami1-art.github.io/dualsense-studio/fa/#patches)**
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="site/assets/screen-studio-fa.jpg">
@@ -90,6 +92,14 @@
 - **حالت سازگاری** لرزش معمولی را به هپتیک HD تبدیل می‌کند. خروجی Xbox 360 یا DualShock 4 را انتخاب کنید. **هپتیک هوشمند** افزودنی همین حالت است. توسعهٔ بالادستی ViGEmBus متوقف شده است.
 
 [سازگاری بازی‌ها](docs/GAMES.md) · [نتایج اندازه‌گیری](docs/PERFORMANCE.md) · [مقایسهٔ ابزارها](docs/COMPARE.md) · [نقشهٔ راه](https://github.com/users/basiliemami1-art/projects/1)
+
+## راهنماها
+
+- [هپتیک دستهٔ PS5 روی کامپیوتر با بلوتوث](https://basiliemami1-art.github.io/dualsense-studio/fa/guides/dualsense-haptics-bluetooth-pc/)
+- [اتصال دسته PS5 به کامپیوتر](https://basiliemami1-art.github.io/dualsense-studio/fa/guides/connect-ps5-controller-to-pc/)
+- [تریگر تطبیقی روی کامپیوتر، با پشتیبانی بازی یا بدون آن](https://basiliemami1-art.github.io/dualsense-studio/fa/guides/dualsense-adaptive-triggers-pc/)
+- [نشانه‌گیری با ژیرو و حرکت DSU برای شبیه‌سازها](https://basiliemami1-art.github.io/dualsense-studio/fa/guides/dualsense-gyro-pc-emulators/)
+- [مقایسهٔ DSX، DS4Windows، Steam Input و بقیه](https://basiliemami1-art.github.io/dualsense-studio/fa/guides/dualsense-apps-compared/)
 
 ## پرسش‌های متداول
 

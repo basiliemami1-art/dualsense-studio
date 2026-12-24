@@ -3,14 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DualSense Studio — PS5 controller haptics on Windows</title>
-<meta name="description" content="Free, open-source Windows app for the PS5 DualSense and DualSense Edge: HD haptics from game rumble over Bluetooth, Smart haptics for games without DualSense support, adaptive triggers, gyro aiming, DSU motion for emulators and native DualSense mode.">
-<meta property="og:title" content="DualSense Studio">
-<meta property="og:description" content="HD haptics, adaptive triggers and gyro for the PS5 DualSense on Windows — over USB and Bluetooth.">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://basiliemami1-art.github.io/dualsense-studio/">
-<meta property="og:image" content="https://basiliemami1-art.github.io/dualsense-studio/assets/social-preview.jpg?v=v230">
-<meta name="twitter:card" content="summary_large_image">
+<!-- head -->
 <meta name="theme-color" content="#0E1626">
 <link rel="icon" type="image/png" href="assets/icon.png?v=v230">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,9 +42,6 @@ a:hover { color: var(--pearl); }
 :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: 6px; }
 img { max-width: 100%; display: block; }
 
-/* Bilingual: every text exists in both languages; the page shows one. */
-html[lang="en"] [data-l="fa"], html[lang="fa"] [data-l="en"] { display: none !important; }
-
 .wrap { width: min(var(--wrap), 100% - 40px); margin-inline: auto; }
 
 /* Top bar */
@@ -72,11 +62,12 @@ html[lang="en"] [data-l="fa"], html[lang="fa"] [data-l="en"] { display: none !im
 .lang {
   display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px;
 }
-.lang button {
-  border: 0; background: none; color: var(--slate); font: 500 .85rem var(--body);
-  padding: 4px 12px; border-radius: 999px; cursor: pointer;
+.lang a {
+  color: var(--slate); font: 500 .85rem/1.65 var(--body); text-decoration: none;
+  padding: 4px 12px; border-radius: 999px;
 }
-.lang button[aria-pressed="true"] { background: var(--panel); color: var(--pearl); }
+.lang a:hover { color: var(--pearl); }
+.lang a[aria-current] { background: var(--panel); color: var(--pearl); }
 .gh { color: var(--slate); display: inline-flex; }
 .gh:hover { color: var(--pearl); }
 
@@ -328,6 +319,12 @@ footer nav a:hover { color: var(--mint); }
 .patch-grid strong { font-size:1.45rem;color:var(--mint) }
 .patch-grid svg { width:100%;height:62px;margin-block:12px }
 .patch-grid small { color:var(--ice);margin-top:auto }
+.guide-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; }
+.guide-list a { display: block; height: 100%; padding: 22px 0 24px; border-top: 1px solid var(--line); text-decoration: none; color: #C3CDE0; }
+.guide-list strong { display: block; margin-bottom: 6px; font: 700 1.2rem/1.35 var(--display); color: var(--pearl); }
+.guide-list a:hover { border-top-color: var(--mint); }
+.guide-list a:hover strong { color: var(--mint); }
+@media (max-width: 860px) { .guide-list { grid-template-columns: 1fr; } }
 #games input { padding:12px 15px;border-radius:12px;border:1px solid var(--line);background:#10172c;color:inherit;width:min(100%,36rem);font:inherit }
 #game-list { columns:2 320px;list-style:none;padding:0;gap:32px }
 #game-list li { padding:12px 0;border-bottom:1px solid var(--line);break-inside:avoid }
@@ -340,7 +337,7 @@ footer nav a:hover { color: var(--mint); }
 <header class="top" id="top">
   <div class="wrap">
     <a class="brand" href="#"><img src="assets/icon.png?v=v230" alt="" width="30" height="30">DualSense Studio</a>
-    <nav aria-label="Sections">
+    <nav aria-label="Sections" data-fa-aria-label="بخش‌ها">
       <a href="#video"><span data-l="en">Video</span><span data-l="fa">ویدیو</span></a>
       <a href="#smart"><span data-l="en">Smart haptics</span><span data-l="fa">هپتیک هوشمند</span></a>
       <a href="#screens"><span data-l="en">Screens</span><span data-l="fa">تصاویر</span></a>
@@ -349,11 +346,8 @@ footer nav a:hover { color: var(--mint); }
       <a href="#setup"><span data-l="en">Setup</span><span data-l="fa">نصب</span></a>
       <a href="#faq"><span data-l="en">FAQ</span><span data-l="fa">پرسش‌ها</span></a>
     </nav>
-    <div class="lang" role="group" aria-label="Language / زبان">
-      <button type="button" data-set="en" aria-pressed="true">EN</button>
-      <button type="button" data-set="fa" aria-pressed="false">فا</button>
-    </div>
-    <a class="gh" href="https://github.com/basiliemami1-art/dualsense-studio" aria-label="GitHub repository">
+    <!-- languages -->
+    <a class="gh" href="https://github.com/basiliemami1-art/dualsense-studio" aria-label="GitHub repository" data-fa-aria-label="مخزن GitHub">
       <svg width="24" height="24" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
     </a>
   </div>
@@ -393,7 +387,7 @@ footer nav a:hover { color: var(--mint); }
       </div>
       <figure class="turn">
         <div class="turn-view">
-          <img src="assets/pad.webp?v=v230" width="800" height="627" fetchpriority="high" alt="The app's 3D view of a DualSense controller with its light bar on">
+          <img src="assets/pad.webp?v=v230" width="800" height="627" fetchpriority="high" alt="The app's 3D view of a DualSense controller with its light bar on" data-fa-alt="نمای سه‌بعدی دستهٔ DualSense در برنامه با نوار نور روشن">
           <canvas id="turn" width="800" height="627" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" hidden></canvas>
           <canvas id="glow" width="800" height="627" aria-hidden="true"></canvas>
         </div>
@@ -404,11 +398,11 @@ footer nav a:hover { color: var(--mint); }
           </span>
           <fieldset class="bars">
             <legend><span data-l="en">Light bar</span><span data-l="fa">نوار نور</span></legend>
-            <label><input type="radio" name="bar" value="56,123,255" style="--c:74,138,255" aria-label="Blue / آبی" checked></label>
-            <label><input type="radio" name="bar" value="30,225,165" style="--c:83,230,182" aria-label="Mint / سبز نعنایی"></label>
-            <label><input type="radio" name="bar" value="150,90,255" style="--c:167,125,255" aria-label="Violet / بنفش"></label>
-            <label><input type="radio" name="bar" value="255,64,120" style="--c:255,95,145" aria-label="Pink / صورتی"></label>
-            <label><input type="radio" name="bar" value="255,122,30" style="--c:255,148,70" aria-label="Orange / نارنجی"></label>
+            <label><input type="radio" name="bar" value="56,123,255" style="--c:74,138,255" aria-label="Blue" data-fa-aria-label="آبی" checked></label>
+            <label><input type="radio" name="bar" value="30,225,165" style="--c:83,230,182" aria-label="Mint" data-fa-aria-label="سبز نعنایی"></label>
+            <label><input type="radio" name="bar" value="150,90,255" style="--c:167,125,255" aria-label="Violet" data-fa-aria-label="بنفش"></label>
+            <label><input type="radio" name="bar" value="255,64,120" style="--c:255,95,145" aria-label="Pink" data-fa-aria-label="صورتی"></label>
+            <label><input type="radio" name="bar" value="255,122,30" style="--c:255,148,70" aria-label="Orange" data-fa-aria-label="نارنجی"></label>
           </fieldset>
         </figcaption>
       </figure>
@@ -443,7 +437,7 @@ footer nav a:hover { color: var(--mint); }
         <span data-l="fa">نمای زندهٔ سه‌بعدی، ماشه‌ای که می‌شکند، یک ضربه برای هر تیر، و این که دستهٔ بی‌سیم چطور جای دستهٔ سیمی را می‌گیرد.</span>
       </p>
       <figure class="film" style="margin:0">
-        <video controls playsinline preload="metadata" poster="assets/promo-poster.jpg?v=v230" width="1920" height="1080">
+        <video controls playsinline preload="metadata" poster="assets/promo-poster.jpg?v=v230" data-fa-poster="assets/promo-fa-poster.jpg?v=v230" width="1920" height="1080">
           <source src="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.3.0/dualsense-studio-tour.mp4" type="video/mp4">
           <track kind="subtitles" src="assets/promo-fa.vtt?v=v230" srclang="fa" label="فارسی">
           <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.3.0/dualsense-studio-tour.mp4">DualSense Studio video (MP4)</a>
@@ -466,7 +460,7 @@ footer nav a:hover { color: var(--mint); }
       </p>
       <div class="pull">
         <div class="pull-bar">
-          <div class="style-switch" role="group" aria-label="Weapon / سلاح">
+          <div class="style-switch" role="group" aria-label="Weapon" data-fa-aria-label="سلاح">
             <button type="button" data-gun="light" aria-pressed="true"><span data-l="en">Pistol</span><span data-l="fa">کلت</span></button>
             <button type="button" data-gun="auto" aria-pressed="false"><span data-l="en">Automatic</span><span data-l="fa">خودکار</span></button>
             <button type="button" data-gun="heavy" aria-pressed="false"><span data-l="en">Shotgun</span><span data-l="fa">شات‌گان</span></button>
@@ -476,11 +470,11 @@ footer nav a:hover { color: var(--mint); }
         <div class="pull-charts">
           <figure>
             <figcaption><span data-l="en">How hard the trigger pushes back</span><span data-l="fa">ماشه چقدر مقاومت می‌کند</span></figcaption>
-            <canvas id="wall" role="img" aria-label="Trigger resistance over its travel"></canvas>
+            <canvas id="wall" role="img" aria-label="Trigger resistance over its travel" data-fa-aria-label="مقاومت ماشه در طول مسیرش"></canvas>
           </figure>
           <figure>
             <figcaption><span data-l="en">What the grips feel</span><span data-l="fa">دست‌ها چه حس می‌کنند</span></figcaption>
-            <canvas id="push" role="img" aria-label="The push of a shot over time"></canvas>
+            <canvas id="push" role="img" aria-label="The push of a shot over time" data-fa-aria-label="ضربهٔ یک تیر در طول زمان"></canvas>
           </figure>
         </div>
         <p class="pull-said" id="pull-said"></p>
@@ -511,12 +505,12 @@ footer nav a:hover { color: var(--mint); }
             <span data-l="en">This is what reaches the controller's actuators for four moments of a game: a footstep, an engine, a gunshot and an explosion. Rich style adds a short attack and lets the pitch follow the strength, so each one feels different.</span>
             <span data-l="fa">این همان سیگنالی است که برای چهار لحظه از یک بازی به محرک‌های دسته می‌رسد: صدای قدم، موتور، شلیک و انفجار. سبک «غنی» شروع ضربه را تیزتر می‌کند و زیر و بمی را با شدت تغییر می‌دهد تا هر کدام حس متفاوتی داشته باشد.</span>
           </p>
-          <div class="style-switch" role="group" aria-label="Haptic style">
+          <div class="style-switch" role="group" aria-label="Haptic style" data-fa-aria-label="سبک هپتیک">
             <button type="button" data-style="classic" aria-pressed="false"><span data-l="en">Classic</span><span data-l="fa">کلاسیک</span></button>
             <button type="button" data-style="rich" aria-pressed="true"><span data-l="en">Rich</span><span data-l="fa">غنی</span></button>
           </div>
         </div>
-        <canvas id="wave" role="img" aria-label="Haptic waveform for a footstep, an engine, a gunshot and an explosion"></canvas>
+        <canvas id="wave" role="img" aria-label="Haptic waveform for a footstep, an engine, a gunshot and an explosion" data-fa-aria-label="شکل موج هپتیک برای گام، موتور، تیر و انفجار"></canvas>
         <div class="events" aria-hidden="true">
           <div><b data-l="en">Footstep</b><b data-l="fa">قدم</b><span data-l="en">light motor, 40 ms</span><span data-l="fa">موتور ریز، ۴۰ میلی‌ثانیه</span></div>
           <div><b data-l="en">Engine</b><b data-l="fa">موتور</b><span data-l="en">heavy motor, rising</span><span data-l="fa">موتور بم، رو به افزایش</span></div>
@@ -535,7 +529,7 @@ footer nav a:hover { color: var(--mint); }
         <span data-l="fa">نمای زندهٔ سه‌بعدی از همهٔ دکمه‌ها، استیک‌ها و تریگرها، با تنظیمات در کنارش. همهٔ برنامه به فارسی و انگلیسی است.</span>
       </p>
       <div class="window">
-        <div class="window-tabs" role="tablist" aria-label="Screenshots">
+        <div class="window-tabs" role="tablist" aria-label="Screenshots" data-fa-aria-label="تصاویر">
           <button type="button" role="tab" aria-selected="true" data-shot="controls"><span data-l="en">Controls</span><span data-l="fa">کنترل</span></button>
           <button type="button" role="tab" aria-selected="false" data-shot="smart"><span data-l="en">Smart haptics</span><span data-l="fa">هپتیک هوشمند</span></button>
           <button type="button" role="tab" aria-selected="false" data-shot="haptics"><span data-l="en">Haptics</span><span data-l="fa">لرزش و هپتیک</span></button>
@@ -543,7 +537,7 @@ footer nav a:hover { color: var(--mint); }
           <button type="button" role="tab" aria-selected="false" data-shot="accuracy"><span data-l="en">Accuracy</span><span data-l="fa">دقت</span></button>
         </div>
         <figure>
-          <img id="shot" src="assets/screen-controls-en.jpg?v=v230" width="1540" height="900" alt="DualSense Studio controls tab with a live controller preview" loading="lazy">
+          <img id="shot" src="assets/screen-controls-{lang}.jpg?v=v230" width="1540" height="900" alt="DualSense Studio controls tab with a live controller preview" data-fa-alt="صفحهٔ «کنترل» در DualSense Studio با نمای زندهٔ دسته" loading="lazy">
           <figcaption id="shot-caption"></figcaption>
         </figure>
       </div>
@@ -795,6 +789,17 @@ footer nav a:hover { color: var(--mint); }
     </div>
   </section>
 
+  <section id="guides">
+    <div class="wrap">
+      <h2><span data-l="en">Guides</span><span data-l="fa">راهنماها</span></h2>
+      <p class="intro">
+        <span data-l="en">For getting a PS5 controller to do on a PC what it does on a PS5, with or without this app.</span>
+        <span data-l="fa">تا دستهٔ PS5 روی کامپیوتر هم همان کاری را بکند که روی PS5 می‌کند؛ با این برنامه یا بدون آن.</span>
+      </p>
+      <!-- guides -->
+    </div>
+  </section>
+
   <section id="faq" class="faq">
     <div class="wrap">
       <h2><span data-l="en">Questions</span><span data-l="fa">پرسش‌ها</span></h2>
@@ -845,8 +850,9 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualse
 
 <footer>
   <div class="wrap">
-    <nav aria-label="Project links">
+    <nav aria-label="Project links" data-fa-aria-label="پیوندهای پروژه">
       <a href="https://github.com/basiliemami1-art/dualsense-studio"><span data-l="en">Source code</span><span data-l="fa">کد منبع</span></a>
+      <a href="#guides"><span data-l="en">Guides</span><span data-l="fa">راهنماها</span></a>
       <a href="https://github.com/basiliemami1-art/dualsense-studio/releases"><span data-l="en">All releases</span><span data-l="fa">همهٔ نسخه‌ها</span></a>
       <a href="https://github.com/basiliemami1-art/dualsense-studio/blob/main/CHANGELOG.md"><span data-l="en">Changelog</span><span data-l="fa">تغییرات</span></a>
       <a href="https://github.com/basiliemami1-art/dualsense-studio/discussions"><span data-l="en">Discussions</span><span data-l="fa">پرسش‌وپاسخ</span></a>
@@ -886,7 +892,6 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualse
     target.click();
   }));
 
-  // ---- Language: saved choice, else the browser's; Persian is right-to-left.
   const shots = {
     controls: { en: "Live preview of every button, stick and trigger, with connection, profile and polling settings.", fa: "نمای زندهٔ همهٔ دکمه‌ها، استیک‌ها و تریگرها، با تنظیمات اتصال، پروفایل و نرخ خواندن." },
     smart: { en: "Smart haptics: its switch, what it hears right now, the trigger feel, four ready profiles and a strength for every effect.", fa: "هپتیک هوشمند: دکمهٔ روشن و خاموش، آنچه همین حالا می‌شنود، حس ماشه، چهار پروفایل آماده و شدت جدا برای هر جلوه." },
@@ -907,22 +912,6 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualse
     document.getElementById("shot-caption").textContent = shots[name][lang];
   }
 
-  function setLang(lang) {
-    root.lang = lang;
-    document.querySelector("video").poster = lang === "fa" ? "assets/promo-fa-poster.jpg?v=v230" : "assets/promo-poster.jpg?v=v230";
-    const track = document.querySelector("video").textTracks[0];
-    if (track) track.mode = lang === "fa" ? "showing" : "disabled";
-    root.dir = lang === "fa" ? "rtl" : "ltr";
-    document.querySelectorAll("[data-set]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.set === lang)));
-    document.title = lang === "fa" ? "DualSense Studio — هپتیک دستهٔ PS5 در ویندوز" : "DualSense Studio — PS5 controller haptics on Windows";
-    try { localStorage.setItem("lang", lang); } catch (e) {}
-    showShot(current);
-    turn.setAttribute("aria-label", lang === "fa" ? "چرخاندن دسته" : "Turn the controller");
-    say();
-    draw(1);
-  }
-
-  document.querySelectorAll("[data-set]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.set)));
   document.querySelectorAll("[data-shot]").forEach(b => b.addEventListener("click", () => showShot(b.dataset.shot)));
   addEventListener("scroll", () => document.getElementById("top").classList.toggle("scrolled", scrollY > 8), { passive: true });
   // A link to a FAQ answer (e.g. #verify) opens it.
@@ -1208,11 +1197,12 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe -R basiliemami1-art/dualse
     requestAnimationFrame(step);
   }
 
-  let saved = null;
-  try { saved = localStorage.getItem("lang"); } catch (e) {}
-  const requested = new URLSearchParams(location.search).get("lang");
-  const initial = ["en", "fa"].includes(requested) ? requested : saved || (/^fa\b/i.test(navigator.language || "") ? "fa" : "en");
-  setLang(initial);
+  const film = document.querySelector("video").textTracks[0];
+  if (film) film.mode = root.lang === "fa" ? "showing" : "disabled";
+  turn.setAttribute("aria-label", root.lang === "fa" ? "چرخاندن دسته" : "Turn the controller");
+  showShot(current);
+  say();
+  draw(1);
   document.fonts?.ready.then(trigger);
   // The signal is drawn once, when it is first seen; the views of the controller wait until the page itself is here.
   new IntersectionObserver((seen, self) => { if (seen.some(x => x.isIntersecting)) { self.disconnect(); reveal(); } }, { threshold: .3 }).observe(canvas);

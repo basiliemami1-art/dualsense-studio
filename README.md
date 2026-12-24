@@ -3,7 +3,9 @@
   <img src="site/assets/banner-dark.jpg" width="100%" alt="DualSense Studio • Windows • USB + Bluetooth">
 </picture>
 
-<p align="center"><strong>Feel each shot, tune both grips, set trigger resistance and aim with gyro on DualSense and DualSense Edge.</strong></p>
+<h1 align="center">DualSense Studio: PS5 controller haptics on Windows</h1>
+
+<p align="center">A free, open-source app that brings DualSense haptic feedback to PC games over <strong>Bluetooth or USB</strong>, sets the adaptive triggers and adds gyro aiming, even in games without DualSense support. Works with DualSense and DualSense Edge.</p>
 
 <p align="center" dir="ltr">
 <a href="https://github.com/basiliemami1-art/dualsense-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/basiliemami1-art/dualsense-studio?color=53E6B6&amp;label=release&amp;cacheSeconds=300"></a>
@@ -20,11 +22,11 @@
 </p>
 
 <p align="center">
-  <a href="README.fa.md">فارسی</a> · <a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=en">Website</a> · <a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=en#verify">Verify download</a> · <a href="CHANGELOG.md">Changes</a> · <a href="https://github.com/basiliemami1-art/dualsense-studio/discussions">Community</a>
+  <a href="README.fa.md">فارسی</a> · <a href="https://basiliemami1-art.github.io/dualsense-studio/">Website</a> · <a href="https://basiliemami1-art.github.io/dualsense-studio/#verify">Verify download</a> · <a href="CHANGELOG.md">Changes</a> · <a href="https://github.com/basiliemami1-art/dualsense-studio/discussions">Community</a>
   <br><sub>Windows 10/11 x64 · Free under MIT · Unsigned for now · Drivers installed separately</sub>
 </p>
 
-<a href="https://basiliemami1-art.github.io/dualsense-studio/?lang=en#video"><img width="100%" src="site/assets/promo-readme.jpg" alt="Watch the one-minute tour with Persian subtitles"></a>
+<a href="https://basiliemami1-art.github.io/dualsense-studio/#video"><img width="100%" src="site/assets/promo-readme.jpg" alt="Watch the one-minute tour with Persian subtitles"></a>
 
 <p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.3.0/dualsense-studio-tour.mp4">Download MP4</a> · <a href="motion/README.md">Motion source</a></p>
 
@@ -48,13 +50,13 @@ New in 2.3.0, for games that have no DualSense support. The trigger stiffens whe
 - It works out your shots from the fire button, the game's own vibration and the sound of the game in front, then fits the trigger to a light, heavy or automatic weapon.
 - Explosions, heartbeats, rain, wind, road, engine and gears can be added, each with its own strength and a **Try** button.
 - One switch in the title bar turns it on; it is off at first. Games with their own DualSense haptics are left alone.
-- It guesses, so in busy scenes it misses some shots. [How it works and what was measured](docs/SMART-HAPTICS.md) · [Pull the trigger on the website](https://basiliemami1-art.github.io/dualsense-studio/?lang=en#smart)
+- It guesses, so in busy scenes it misses some shots. [How it works and what was measured](docs/SMART-HAPTICS.md) · [Pull the trigger on the website](https://basiliemami1-art.github.io/dualsense-studio/#smart)
 
 ## Haptic Studio
 
 Choose a patch, save your current settings in A, then select **Import patch**. Use **A/B** to compare and **Export patch** to share only the tuning values. Requires v2.1.4 or later.
 
-[Coast](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/coast.json) · [Snap](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/snap.json) · [Drizzle](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/drizzle.json) · [Undertow](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/undertow.json) · **[Download patches](https://basiliemami1-art.github.io/dualsense-studio/?lang=en#patches)**
+[Coast](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/coast.json) · [Snap](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/snap.json) · [Drizzle](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/drizzle.json) · [Undertow](https://basiliemami1-art.github.io/dualsense-studio/assets/patches/undertow.json) · **[Download patches](https://basiliemami1-art.github.io/dualsense-studio/#patches)**
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="site/assets/screen-studio-en.jpg">
@@ -86,6 +88,14 @@ Choose a patch, save your current settings in A, then select **Import patch**. U
 - **Compatibility** converts standard rumble into HD effects over either connection. Choose virtual Xbox 360 or DualShock 4. **Smart haptics** is an extra for this mode. ViGEmBus is retired upstream.
 
 [Game compatibility](docs/GAMES.md) · [Measured performance](docs/PERFORMANCE.md) · [Tool comparison](docs/COMPARE.md) · [Roadmap](https://github.com/users/basiliemami1-art/projects/1)
+
+## Guides
+
+- [DualSense haptics over Bluetooth on a PC](https://basiliemami1-art.github.io/dualsense-studio/guides/dualsense-haptics-bluetooth-pc/)
+- [Connect a PS5 controller to a PC](https://basiliemami1-art.github.io/dualsense-studio/guides/connect-ps5-controller-to-pc/)
+- [Adaptive triggers on a PC, with or without game support](https://basiliemami1-art.github.io/dualsense-studio/guides/dualsense-adaptive-triggers-pc/)
+- [Gyro aiming and DSU motion for emulators](https://basiliemami1-art.github.io/dualsense-studio/guides/dualsense-gyro-pc-emulators/)
+- [DSX, DS4Windows, Steam Input and others compared](https://basiliemami1-art.github.io/dualsense-studio/guides/dualsense-apps-compared/)
 
 ## Common questions
 
@@ -197,6 +207,7 @@ dotnet test DualSenseStudio.sln -c Release --collect:"XPlat Code Coverage" --set
 - Set `$env:STUDIO_STRESS='1'` before running tests to exercise the optional 1,000-reconnect USB/IP audio loopback and 24-hour synthetic 48 kHz packet-clock stress checks.
 - Hardware probes remain opt-in via `dotnet run --project tests/DualSenseStudio.Tests/DualSenseStudio.Tests.csproj -c Release -- --hardware` (also `--bt-haptics`, `--gyro`, `--edge`, `--bridge`, `--attach`, `--mic`).
 - **Releasing**: bump `<Version>` in `src/DualSenseStudio.App/DualSenseStudio.App.csproj` and push a matching tag (`git tag v2.3.0 && git push origin v2.3.0`).
+- **Website**: edit `site/`, run `python scripts/build-site.py`, then open `_site`. Every text is written once in both languages; the script makes a page for each.
 - **Translating**: Persian strings in source act as keys mapped to English in [`src/DualSenseStudio.App/Localization/en.json`](src/DualSenseStudio.App/Localization/en.json).
 
 </details>

@@ -1,10 +1,11 @@
 name: Website
 
-# Publishes site/ to GitHub Pages (Settings › Pages › Source: GitHub Actions).
+# Builds site/ (one page per language, the guides, the sitemap) and publishes it to GitHub Pages
+# (Settings › Pages › Source: GitHub Actions).
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'scripts/build-site.py', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,9 +25,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - name: Build the pages
+        run: python3 scripts/build-site.py _site
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v5
