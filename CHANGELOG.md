@@ -2,9 +2,9 @@
 
 All notable changes to DualSense Studio. Documentation is available in [English](README.md) and [Persian (فارسی)](README.fa.md).
 
-## 2.4.0 — 2026-12-25
+## 2.4.1 — 2026-12-25
 
-Tested with simulated controllers, games and sounds. [Reports from real games](https://github.com/basiliemami1-art/dualsense-studio/issues/new/choose) are welcome.
+2.4.0 was tagged but never released; everything is in this version. Tested with simulated controllers, games and sounds. [Reports from real games](https://github.com/basiliemami1-art/dualsense-studio/issues/new/choose) are welcome.
 
 - **Smart haptics takes music for a shot far less often.** On made-up sounds, 1,116 mistakes in and around music became 291, and 2 of 279 single shots in music more are missed. An explosion that needs a second look comes about 60 ms later. It has not been measured with recordings of real games. [Numbers](https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/SMART-HAPTICS.md#what-was-measured).
 - Forza's Data Out: gears, engine and road stay silent in menus, on pause and while the game loads. Before, a car that stood in the menu went on running in your hands.
