@@ -316,7 +316,9 @@ public partial class MainWindow
 
             // Wider and narrower while it is open, and the menu as the user left it.
             Width=1340; Height=780; Pump(); UpdateLayout();
-            check(Tag is null && ReferenceEquals(PageTools.Parent,PageTitle) && !ProfileQuick.IsVisible && Navigation.Width==164,lang+" a wide window puts everything back in its place");
+            // Windows lets no window grow past the screen: on one of 1024 this is as wide as it gets, and there the menu stays small.
+            var roomy=ActualWidth>=1130;
+            check(ActualWidth>=960 && Tag is null && ReferenceEquals(PageTools.Parent,PageTitle) && !ProfileQuick.IsVisible && Navigation.Width==(roomy?164:48),lang+$" a wide window puts everything back in its place ({ActualWidth:0})");
             Width=790; Height=520; Pump();
         }
         finally { Close(); }
