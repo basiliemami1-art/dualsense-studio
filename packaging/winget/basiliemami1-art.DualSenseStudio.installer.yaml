@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
 PackageIdentifier: basiliemami1-art.DualSenseStudio
-PackageVersion: 2.3.0
+PackageVersion: 2.4.1
 InstallerType: exe
 Scope: user
 InstallModes:
@@ -12,10 +12,10 @@ InstallerSwitches:
   Silent: --silent
   SilentWithProgress: --silent
 UpgradeBehavior: install
-ReleaseDate: 2026-12-24
+ReleaseDate: 2026-12-25
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.3.0/DualSenseStudio-win-Setup.exe
-    InstallerSha256: 612EF12BDE5D657E8E711DB4CAE93A3714708E99FC462179DC0AF214CF96F09E
+    InstallerUrl: https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.4.1/DualSenseStudio-win-Setup.exe
+    InstallerSha256: FB0230B47C6C14FC3BDCF22D5472816077C35DCBFC313781277B9B8837D990FB
 ManifestType: installer
 ManifestVersion: 1.28.0
