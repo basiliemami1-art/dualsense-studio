@@ -72,9 +72,9 @@ There is no neural network. The eight clues were enough to cut the mistakes by m
 
 ### Shots in music, before and after
 
-On 25 December 2026, version 2.3.0 and the present source heard the same made-up sounds. The rules were set with one set of sounds, checked with a second, and then measured **once** with a third that had not been used before; these are its numbers. A mistake is a hit that would be acted on although there was no shot. **These are not recordings of real games.**
+On 25 December 2026, version 2.3.0 and what became 2.4.0 heard the same made-up sounds. The rules were set with one set of sounds, checked with a second, and then measured **once** with a third that had not been used before; these are its numbers. A mistake is a hit that would be acted on although there was no shot. **These are not recordings of real games.**
 
-| Sound | Mistakes a minute, 2.3.0 → now | Recognised, 2.3.0 → now | Slowest twentieth |
+| Sound | Mistakes a minute, 2.3.0 → 2.4.0 | Recognised, 2.3.0 → 2.4.0 | Slowest twentieth |
 | --- | --- | --- | --- |
 | Music alone | 45.8 → 14.5 | | |
 | Steady beat | 12.0 → 2.0 | | |

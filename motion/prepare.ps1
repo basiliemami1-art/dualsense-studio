@@ -1,6 +1,6 @@
 # Makes everything the film, the banners and the website need: the controller's pictures (about 3400, 4 GB), the
 # interface pictures and the soundtrack. -Only <name...> makes just some of the shots again.
-param([string]$Film = 'https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.3.0/dualsense-studio-tour.mp4', [string[]]$Only = @())
+param([string]$Film = 'https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.4.0/dualsense-studio-tour.mp4', [string[]]$Only = @())
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $public = Join-Path $PSScriptRoot 'public'

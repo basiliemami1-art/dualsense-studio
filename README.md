@@ -28,7 +28,7 @@
 
 <a href="https://basiliemami1-art.github.io/dualsense-studio/#video"><img width="100%" src="site/assets/promo-readme.jpg" alt="Watch the one-minute tour with Persian subtitles"></a>
 
-<p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.3.0/dualsense-studio-tour.mp4">Download MP4</a> · <a href="motion/README.md">Motion source</a></p>
+<p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.4.0/dualsense-studio-tour.mp4">Download MP4</a> · <a href="motion/README.md">Motion source</a></p>
 
 ## Start in three steps
 
@@ -40,7 +40,7 @@
 
 ## Smart haptics
 
-New in 2.3.0, for games that have no DualSense support. The trigger stiffens where a gun's does and breaks as the shot goes off, and each shot of yours is one clean push in both grips: short for a pistol, deep and long for a shotgun.
+For games that have no DualSense support. The trigger stiffens where a gun's does and breaks as the shot goes off, and each shot of yours is one clean push in both grips: short for a pistol, deep and long for a shotgun.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="site/assets/screen-smart-en.jpg">
@@ -102,7 +102,7 @@ Choose a patch, save your current settings in A, then select **Import patch**. U
 <details>
 <summary><b>How do I switch languages?</b></summary>
 
-Open **Status → Language** and choose English, Persian or Automatic.
+Open **Status → Language**, choose English, Persian or Automatic, then press **Restart in the new language**.
 
 </details>
 
@@ -149,8 +149,9 @@ gh attestation verify .\DualSenseStudio-win-Setup.exe --repo basiliemami1-art/du
 
 ## Interface guide
 
-- **3D controller preview**: select **3D** (the arrows next to it open the **Large view**). Drag or use arrow keys to rotate, scroll to zoom, `End` to see the back of the controller, and `Home` or double-click to reset framing. The play icon (**Test display**) simulates live inputs. Keys, sticks and triggers glow as you press them, and rings of light run over the grip that vibrates.
+- **3D controller preview**: select **3D** (the arrows next to it open the **Large view**). Drag or use arrow keys to rotate, scroll to zoom, `End` to see the back of the controller, and `Home` or double-click to reset framing. Quality (automatic, low power or high) and 30 or 60 pictures a second can be chosen; the automatic one gives up pixels before smoothness. The play icon (**Test display**) simulates live inputs. Keys, sticks and triggers glow as you press them, and rings of light run over the grip that vibrates.
 - **Smart haptics**: the button in the title bar turns it on and off from every page; its own page holds the profiles, the trigger feel and the strength of every effect.
+- **Simple view**: hides the advanced pages and names every hidden feature that is on; no setting changes. A short guide in five steps can be opened again at any time. Every page fits from 790 × 520 on and works with the keyboard alone.
 - **Navigation & productivity**: collapse the sidebar via the menu button, switch to compact monitor mode from the title bar, search any setting with `Ctrl+F`, and undo/redo changes with `Ctrl+Z` / `Ctrl+Y`.
 - **Game covers**: in **Games**, click a card's initials to pick a local PNG/JPEG cover (right-click to remove).
 - **Status & memory saver**: *Status* plots app CPU, loop rate and P50/P95/P99 processing time (RAM shows resident working set; GC heap shows managed memory). *Memory saver* compacts idle startup allocations once without imposing a hard cap during gameplay.
@@ -206,7 +207,7 @@ dotnet test DualSenseStudio.sln -c Release --collect:"XPlat Code Coverage" --set
 - Every regression check is a separate xUnit test; the coverage run writes a Cobertura report for `Models` and `Services` under `TestResults`.
 - Set `$env:STUDIO_STRESS='1'` before running tests to exercise the optional 1,000-reconnect USB/IP audio loopback and 24-hour synthetic 48 kHz packet-clock stress checks.
 - Hardware probes remain opt-in via `dotnet run --project tests/DualSenseStudio.Tests/DualSenseStudio.Tests.csproj -c Release -- --hardware` (also `--bt-haptics`, `--gyro`, `--edge`, `--bridge`, `--attach`, `--mic`).
-- **Releasing**: bump `<Version>` in `src/DualSenseStudio.App/DualSenseStudio.App.csproj` and push a matching tag (`git tag v2.3.0 && git push origin v2.3.0`).
+- **Releasing**: bump `<Version>` in `src/DualSenseStudio.App/DualSenseStudio.App.csproj` and push a matching tag (`git tag v2.4.0 && git push origin v2.4.0`).
 - **Website**: edit `site/`, run `python scripts/build-site.py`, then open `_site`. Every text is written once in both languages; the script makes a page for each.
 - **Translating**: Persian strings in source act as keys mapped to English in [`src/DualSenseStudio.App/Localization/en.json`](src/DualSenseStudio.App/Localization/en.json).
 

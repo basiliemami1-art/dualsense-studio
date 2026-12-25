@@ -1,8 +1,8 @@
 # Performance and device checks
 
-## After 2.3.0 · 3D view that adapts, before and after
+## 2.4.0 · 3D view that adapts, before and after
 
-**25 December 2026** · five valid runs of 2.3.0 and five of the present source with the same `./scripts/benchmark.ps1`, some of them in turn. Windows 11 Pro build 26300, 24 logical processors, screen 3840 × 2160 at 120 Hz and 300 %, window 1200 × 733, on mains power, 2 to 3 % other load before each run. The picture is drawn by the Intel UHD Graphics of this PC, whose memory counts as the app's own. No controller. The app's one-time request for a smaller working set is left out, which is why these numbers are higher than the older ones below. Medians of the runs, before → **after**.
+**25 December 2026** · five valid runs of 2.3.0 and five of what became 2.4.0 with the same `./scripts/benchmark.ps1`, some of them in turn. Windows 11 Pro build 26300, 24 logical processors, screen 3840 × 2160 at 120 Hz and 300 %, window 1200 × 733, on mains power, 2 to 3 % other load before each run. The picture is drawn by the Intel UHD Graphics of this PC, whose memory counts as the app's own. No controller. The app's one-time request for a smaller working set is left out, which is why these numbers are higher than the older ones below. Medians of the runs, before → **after**.
 
 | View | Pictures/s | Drawing one, ms | Gap P95 / P99, ms | Late | Buffers made | CPU |
 |---|---:|---:|---:|---:|---:|---:|
