@@ -27,6 +27,28 @@ internal static class PadStudio
     internal static event Action? Broke;
     /// <summary>Pictures drawn so far.</summary>
     internal static long Pictures { get; private set; }
+    /// <summary>Sets of buffers made so far; a view that keeps its size keeps its buffers.</summary>
+    internal static long Canvases { get; private set; }
+    /// <summary>For the benchmark: what a picture cost in milliseconds, and that a window has got one.</summary>
+    internal static Action<double>? Cost = null; internal static Action? Presented = null;
+    /// <summary>For the tests: runs before each picture, and may fail the way a driver does.</summary>
+    internal static Action? Trouble = null;
+
+    private static PadLevel _level;
+    private static int _cap;
+    /// <summary>What the user wants: how good, and at most how many pictures a second (0: as it suits).</summary>
+    internal static void Prefer(PadLevel level, int cap)
+    {
+        lock (Gate)
+        {
+            if ((_level, _cap) == (level, cap)) return;
+            (_level, _cap) = (level, cap);
+            foreach (var view in Views) view.Dirty = true;
+        }
+        Wake.Set();
+    }
+    /// <summary>Size of the picture last drawn for a window.</summary>
+    internal static (int Width, int Height) Size { get; private set; }
 
     internal static void Show(PadView view) { lock (Gate) { if (!Views.Contains(view)) Views.Add(view); Start(); } Wake.Set(); }
     internal static void Hide(PadView view) { lock (Gate) Views.Remove(view); Wake.Set(); }
@@ -66,18 +88,23 @@ internal static class PadStudio
             foreach (var view in canvases.Keys.ToArray()) Drop(view);
             pad?.Dispose(); pad = null; Adapter = "";
         }
-        long before = 0;
-        double cost = 0;
+        long before = 0, powerAt = 0;
+        double cost = 0, next = 0;
+        var quality = new PadQuality();
+        var (level, battery, shadow) = (PadLevel.Auto, false, 1024);
         while (true)
         {
             due.Clear();
             PadView? single;
             bool any;
+            int cap;
             lock (Gate)
             {
                 single = _single; _single = null;
                 foreach (var view in Views) if (view.Due) due.Add(view);
                 any = Views.Exists(v => !v.Paused);
+                cap = _cap;
+                if (level != _level) { level = _level; quality.Forget(); }
             }
             if (single == null && due.Count == 0)
             {
@@ -92,19 +119,29 @@ internal static class PadStudio
                 Adapter = pad.Adapter;
                 if (single != null)
                 {
-                    Draw(single, 1);
+                    Draw(single, 1, PadQuality.Most * 4);
+                    _failures = 0;
                     Drawn.Release();
                     continue;
                 }
-                // As often as most screens show a picture, and never all of the chip's time.
+                // As often as was asked for, and never all of the chip's time.
                 var calm = due.TrueForAll(v => v.Calm);
-                if (before != 0) clock.Wait(Math.Max(calm ? 32.5 : 15.8, cost * 1.35) - Stopwatch.GetElapsedTime(before).TotalMilliseconds);
+                if (Environment.TickCount64 - powerAt > 5000 || powerAt == 0) (powerAt, battery) = (Environment.TickCount64, OnBattery());
+                var plan = quality.Plan(level, cap, calm, battery);
+                if (plan.Shadow != shadow) pad.Shadows(shadow = plan.Shadow);
+                // Counted from when the last one was due, not from when it came: small delays do not add up.
+                var clocked = Stopwatch.GetTimestamp() * 1000d / Stopwatch.Frequency;
+                next = Math.Max(next + Math.Max(plan.Every, cost * PadQuality.Share), clocked - 2);
+                clock.Wait(Math.Min(next - clocked, 100));
                 var at = Stopwatch.GetTimestamp();
                 var passed = before == 0 ? 1 / 60f : Math.Clamp((float)Stopwatch.GetElapsedTime(before, at).TotalSeconds, .001f, .06f);
                 before = at;
                 foreach (var view in canvases.Keys.ToArray()) if (!Shown(view)) Drop(view);
-                foreach (var view in due) Draw(view, passed);
-                cost += (Stopwatch.GetElapsedTime(at).TotalMilliseconds - cost) * .2;
+                var pixels = 0;
+                foreach (var view in due) pixels = Math.Max(pixels, Draw(view, passed, pad.Software ? PadQuality.Steps[^1] : plan.Pixels));
+                var spent = Stopwatch.GetElapsedTime(at).TotalMilliseconds;
+                cost += (spent - cost) * .2;
+                if (level == PadLevel.Auto && !pad.Software && pixels > 0 && quality.Drew(spent, pixels, plan.Every, calm, clocked)) cost = 0;
                 _failures = 0;
             }
             catch (Exception ex)
@@ -126,35 +163,45 @@ internal static class PadStudio
             }
         }
 
-        unsafe void Draw(PadView view, float passed)
+        // Returns how many pixels the picture has.
+        unsafe int Draw(PadView view, float passed, int most)
         {
             PadPose pose;
             int width, height;
             bool detail, light;
             lock (Gate)
             {
-                if (view.Width < 2 || view.Height < 2) { view.Dirty = view.Moving = false; return; }
+                if (view.Width < 2 || view.Height < 2) { view.Dirty = view.Moving = false; return 0; }
                 view.Step(passed, passed >= 1);
                 (pose, width, height, detail, light) = (view.Now, view.Width, view.Height, view.Detail, view.Light);
-                if (pad!.Software)
-                {
-                    // Every pixel costs processor time here.
-                    var much = Math.Sqrt(width * (double)height / 420_000);
-                    if (much > 1) (width, height) = ((int)(width / much), (int)(height / much));
-                }
             }
+            // In software every pixel costs processor time.
+            (width, height) = PadQuality.Fit(width, height, pad!.Software ? PadQuality.Steps[^1] : most);
+            Trouble?.Invoke();
             if (!canvases.TryGetValue(view, out var canvas) || canvas.Width != width || canvas.Height != height)
             {
                 Drop(view);
                 canvases[view] = canvas = pad!.MakeCanvas(width, height);
+                Canvases++;
             }
             view.Take();
+            var from = Stopwatch.GetTimestamp();
             pad!.Draw(canvas, pose, detail, light);
+            Cost?.Invoke(Stopwatch.GetElapsedTime(from).TotalMilliseconds);
             Pictures++;
+            if (passed < 1) Size = (width, height);
             view.Give(canvas.Pixels, canvas.Row, width, height, passed < 1);
+            return width * height;
         }
         static bool Shown(PadView view) { lock (Gate) return Views.Contains(view); }
+        static bool OnBattery() => GetSystemPowerStatus(out var power) && power.Line == 0;
     }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct Power { internal byte Line, Flag, Percent, Saver; internal int Left, Full; }
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool GetSystemPowerStatus(out Power power);
 }
 
 /// <summary>What one view shows and where it is heading. Fields are guarded by <see cref="PadStudio.Gate"/>.</summary>
@@ -189,13 +236,15 @@ internal sealed unsafe class PadView(Action present, System.Windows.Threading.Di
         lock (_reading) { _pixels = pixels; (_row, _width, _height) = (row, width, height); }
         if (!post) return;
         lock (PadStudio.Gate) _waiting = true;
-        dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Render, () =>
+        dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Render, _deliver ??= () =>
         {
             present();
+            PadStudio.Presented?.Invoke();
             lock (PadStudio.Gate) _waiting = false;
             PadStudio.Nudge();
         });
     }
+    private Action? _deliver;
 
     internal delegate void Reader(byte* pixels, int row, int width, int height);
     internal void Read(Reader reader) { lock (_reading) if (_pixels != null) reader(_pixels, _row, _width, _height); }

@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -101,18 +102,18 @@ public partial class MainWindow
     private static readonly string[] GameModeNames = ["خودکار", "همیشه DualSense (بومی)", "حالت سازگاری"];
     private static readonly string[] GameProfileNames = ["پروفایل را تغییر نده", "پروفایل ۱", "پروفایل ۲", "پروفایل ۳", "پروفایل ۴"];
 
-    // One card per game: its mode, its profile while it runs, what was learned, and a way to forget it.
-    private sealed record Card(GameEntry Entry, bool Waiting, Border View, ComboBox Mode, ComboBox Profile);
+    // One card per game: its mode, its profile while it runs, whether smart haptics may join in, what was learned, and a way to forget it.
+    private sealed record Card(GameEntry Entry, bool Waiting, Border View, ComboBox Mode, ComboBox Profile, ToggleButton Smart);
     private readonly Dictionary<string, Card> _cards = new(StringComparer.OrdinalIgnoreCase);
     private int _pageLimit = 24;
     private void FilterGames(object sender, RoutedEventArgs e) { _pageLimit = 24; _gamesDirty = true; }
     private void MoreGames_Click(object sender, RoutedEventArgs e) { _pageLimit += 24; _gamesDirty = true; }
     private void RefreshGames()
     {
-        if (_engine == null) return;
-        _shownTrialRequest = _engine.TrialRequest;
+        if (Library is not { } library) return;
+        _shownTrialRequest = _engine?.TrialRequest ?? "";
         var filter = GameSearch.Text.Trim();
-        var query = _engine.Games.All.Where(g => g.Exe.Contains(filter, StringComparison.OrdinalIgnoreCase));
+        var query = library.All.Where(g => g.Exe.Contains(filter, StringComparison.OrdinalIgnoreCase));
         query = GameSort.SelectedIndex switch
         {
             1 => query.OrderBy(g => g.Exe, StringComparer.CurrentCultureIgnoreCase),
@@ -145,9 +146,12 @@ public partial class MainWindow
         {
             var exe = game.Exe;
             bool waiting = string.Equals(_shownTrialRequest, exe, StringComparison.OrdinalIgnoreCase);
+            var focused = 3;
             if (_cards.TryGetValue(exe, out var cached))
             {
                 if (cached.Entry == game && cached.Waiting == waiting) { Place(cached); continue; }
+                // Drawn again after a choice: whoever made it with the keyboard goes on from the same control.
+                focused = new Control[] { cached.Mode, cached.Profile, cached.Smart }.TakeWhile(c => !c.IsKeyboardFocusWithin).Count();
                 GamesPanel.Children.Remove(cached.View);
             }
             var header = new Grid();
@@ -155,7 +159,7 @@ public partial class MainWindow
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             header.Children.Add(new TextBlock { Text = exe, FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
             var forget = new Button { Content = "فراموش کن", Padding = new Thickness(8, 3, 8, 3), FontSize = 11, Background = InactiveControlBrush, Foreground = Brushes.White, ToolTip = "آنچه دربارهٔ این بازی آموخته یا انتخاب شده پاک می‌شود" };
-            forget.Click += (_, _) => _engine.Games.Forget(exe);
+            forget.Click += (_, _) => library.Forget(exe);
             Grid.SetColumn(forget, 1);
             header.Children.Add(forget);
             var played = game.LastPlayed == default ? "" : $" · آخرین اجرا {game.LastPlayed:yyyy/MM/dd HH:mm}";
@@ -166,13 +170,20 @@ public partial class MainWindow
             choices.ColumnDefinitions.Add(new ColumnDefinition());
             var mode = new ComboBox { ItemsSource = GameModeNames.Select(Loc.T).ToArray(), SelectedIndex = Math.Clamp(game.Mode, 0, 2), FontSize = 12 };
             AutomationProperties.SetName(mode, $"حالت {exe}");
-            mode.SelectionChanged += (_, _) => { if (mode.SelectedIndex >= 0) _engine.Games.Update(exe, e => e with { Mode = mode.SelectedIndex }); };
+            mode.SelectionChanged += (_, _) => { if (mode.SelectedIndex >= 0) library.Update(exe, e => e with { Mode = mode.SelectedIndex }); };
             var profile = new ComboBox { ItemsSource = GameProfileNames.Select(Loc.T).ToArray(), SelectedIndex = Math.Clamp(game.Profile + 1, 0, ProfileSlot.Count), FontSize = 12 };
             AutomationProperties.SetName(profile, $"پروفایل {exe}");
-            profile.SelectionChanged += (_, _) => { if (profile.SelectedIndex >= 0) _engine.Games.Update(exe, e => e with { Profile = profile.SelectedIndex - 1 }); };
+            profile.SelectionChanged += (_, _) => { if (profile.SelectedIndex >= 0) library.Update(exe, e => e with { Profile = profile.SelectedIndex - 1 }); };
             Grid.SetColumn(profile, 2);
             choices.Children.Add(mode);
             choices.Children.Add(profile);
+            var smart = new ToggleButton
+            {
+                Style = (Style)FindResource("PillToggle"), Content = "هپتیک هوشمند برای این بازی", IsChecked = !game.NoSmart, FontSize = 12, Margin = new Thickness(0, 6, 0, 0),
+                ToolTip = "خاموش که باشد، هپتیک هوشمند به صدا و تصویر این بازی کاری ندارد، حتی وقتی برای بازی‌های دیگر روشن است",
+            };
+            AutomationProperties.SetName(smart, $"هپتیک هوشمند برای {exe}");
+            smart.Click += (_, _) => SetSmartFor(exe, smart.IsChecked == true);
             var body = new StackPanel();
             var heading = new DockPanel();
             heading.Children.Add(GameCover(game));
@@ -182,16 +193,17 @@ public partial class MainWindow
             heading.Children.Add(description);
             body.Children.Add(heading);
             body.Children.Add(choices);
+            body.Children.Add(smart);
             // Untested and left on automatic: a trial only when asked, since an Xbox-only game has no pad during it.
             if (game is { Learned: 0, Mode: 0 })
             {
                 var trial = new Button
                 {
-                    Content = waiting ? "آزمایش در انتظار اجرای بازی" : $"آزمایش با DualSense ({GamePolicy.ProbeMs / 1000} ثانیه)",
+                    Content = waiting ? "آزمایش در انتظار اجرای بازی" : $"آزمایش {GamePolicy.ProbeMs / 1000} ثانیه‌ای با DualSense",
                     IsEnabled = !waiting, Padding = new Thickness(8, 4, 8, 4), FontSize = 11, Margin = new Thickness(0, 6, 0, 0),
                     ToolTip = "دفعهٔ بعد که بازی جلوی صفحه باشد (بلوتوث و حالت سازگاری)، دسته ۳۰ ثانیه به‌صورت DualSense به بازی داده می‌شود و برنامه می‌بیند بازی از آن استفاده می‌کند یا نه. بازی‌ای که فقط دستهٔ Xbox را می‌شناسد در این مدت دسته ندارد.",
                 };
-                trial.Click += (_, _) => { _engine.RequestTrial(exe); _gamesDirty = true; };
+                trial.Click += (_, _) => { _engine?.RequestTrial(exe); _gamesDirty = true; };
                 body.Children.Add(trial);
             }
             var view = new Border
@@ -200,7 +212,12 @@ public partial class MainWindow
                 CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 6), Child = body,
             };
             UiLocalizer.Translate(view);
-            Place(_cards[exe] = new Card(game, waiting, view, mode, profile));
+            Place(_cards[exe] = new Card(game, waiting, view, mode, profile, smart));
+            if (focused < 3)
+            {
+                var again = new Control[] { mode, profile, smart }[focused];
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, () => again.Focus());
+            }
         }
     }
 
@@ -223,16 +240,22 @@ public partial class MainWindow
             CoverHost.Child = game == null ? null : new Viewbox { Child = GameCover(game) };
         }
         BatteryText.Text = s.Battery;
+        // A number alone reads the same way in both languages; with a word beside it, it follows the words.
+        if (s.Battery.Any(char.IsLetter)) BatteryText.ClearValue(FlowDirectionProperty); else BatteryText.FlowDirection = FlowDirection.LeftToRight;
         int percent = int.TryParse(new string(s.Battery.TakeWhile(char.IsDigit).ToArray()), out int n) ? n : -1;
         BatteryIcon.Text = percent < 0 ? "\uE850" : char.ConvertFromUtf32(0xEBA0 + Math.Clamp(percent / 10,0,10));
-        BatteryIcon.Foreground = percent is >= 0 and <= 20 ? WarningBrush : ActiveControlBrush;
+        BatteryIcon.SetResourceReference(TextBlock.ForegroundProperty, percent is >= 0 and <= 20 ? "P_FFB454" : "P_53E6B6");
         SecondaryStatus.Text = s.Second ? Loc.T("بازیکن دوم متصل است") : "";
+        SecondaryStatus.Visibility = s.Second ? Visibility.Visible : Visibility.Collapsed;
         TimingText.Show($"P50  {s.Timing.P50:F3}   ·   P95  {s.Timing.P95:F3}   ·   P99  {s.Timing.P99:F3} ms");
-        Dashboard.Show($"{(s.Game.Length > 0 ? s.Game : "DualSense")}   /   {s.OutputName}   /   P{_activeProfile + 1}");
+        // A long name goes on in the next line; the output and the profile stay in one piece.
+        Dashboard.Show($"{(s.Game.Length > 0 ? s.Game : "DualSense")}   /   {$"{s.OutputName}   /   P{_activeProfile + 1}".Replace(' ', '\u00A0')}");
         ConnectionText.Show(s.BluetoothNative ? "DualSense · Bluetooth" : s.Native ? "حالت بومی"
             : s.Connected ? $"DualSense · {s.Transport}" : "در انتظار DualSense");
         if (s.PadHidden) ConnectionText.Show("دسته پنهان است");
         HiddenPadButton.Visibility = s.PadHidden ? Visibility.Visible : Visibility.Collapsed;
+        PlaceName();
+        if (GuideLayer.Visibility == Visibility.Visible) GuideNow(s);
         ConnectionDot.Fill = s.PadHidden ? Brushes.Orange : s.BluetoothNative || s.Connected ? ActiveControlBrush : s.Native ? Brushes.DeepSkyBlue : Brushes.Orange;
         FpsText.Show(s.Native ? s.BluetoothNative ? "پل بلوتوث" : "کنترل بازی"
             : s.Connected ? $"{s.PollHz:0} Hz ورودی" : "آماده اتصال");
@@ -245,11 +268,11 @@ public partial class MainWindow
                 : !s.Connected ? "دسته را با USB یا بلوتوث متصل کنید."
                 : s.ManualOff ? "خروجی بازی به انتخاب شما قطع است؛ پیش‌نمایش دسته همچنان فعال است."
                 : s.VirtualConnected ? $"آمادهٔ بازی با {s.OutputName}"
-                : $"دسته متصل است، خروجی بازی آماده نیست: {s.Error}");
+                : s.Error.Length > 0 ? $"دسته متصل است، خروجی بازی آماده نیست: {s.Error}" : "دسته متصل است، خروجی بازی آماده نیست.");
         DiagSdl.Show(s.Connected ? $"دسته: {s.Device} · اتصال: {s.Transport}" : s.Native ? "دسته: واگذار به بازی" : "دسته: قطع");
         DiagVirtual.Show(s.Native ? ReportsText.Text : $"{ReportsText.Text} · {s.Reports} گزارش");
         DiagRumble.Show($"{s.Feedback} · {s.FeedbackCount} بازخورد بازی");
-        DiagPerformance.Show($"حلقه ورودی: {s.PollHz:0.0} Hz · پردازش متوسط: {s.ProcessingMs:0.000} ms\nاین زمان، تأخیر کامل دسته تا بازی نیست. پیش‌نمایش حداکثر ۶۰ تصویر در ثانیه است.");
+        DiagPerformance.Show($"حلقه ورودی: {s.PollHz:0.0} Hz · زمان پردازش: {s.ProcessingMs:0.000} ms\nاین زمان، تأخیر کامل دسته تا بازی نیست. پیش‌نمایش حداکثر ۶۰ تصویر در ثانیه است.");
         CapabilityText.Show(s.Native ? "هپتیک و تریگر تطبیقی: وابسته به پشتیبانی بازی"
             : s.Connected ? $"لرزش: {(s.Rumble ? "پشتیبانی می‌شود" : "ناموجود")} · چراغ: {(s.Led ? "قابل تنظیم" : "ناموجود")}" : "قابلیت‌های دسته پس از اتصال نمایش داده می‌شوند.");
         VirtualToggleButton.Show(s.ManualOff ? "وصل خروجی بازی" : "قطع خروجی بازی");
@@ -373,12 +396,12 @@ public partial class MainWindow
         HidHideWarning.Text = warning;
         HidHideWarning.Visibility = warning.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         HidHideFixButton.Visibility = b.HidHide is HidHideState.PadVisible or HidHideState.CloakOff or HidHideState.AppNotAllowed ? Visibility.Visible : Visibility.Collapsed;
-        BridgeStatusText.Foreground = b.State switch
+        BridgeStatusText.SetResourceReference(TextBlock.ForegroundProperty, b.State switch
         {
-            BridgeState.Running => ActiveControlBrush,
-            BridgeState.Failed or BridgeState.NeedsUsbIp => WarningBrush,
-            _ => (Brush)FindResource("MutedBrush"),
-        };
+            BridgeState.Running => "P_53E6B6",
+            BridgeState.Failed or BridgeState.NeedsUsbIp => "P_FFB454",
+            _ => "MutedBrush",
+        });
     }
 
     /// <summary>What the game authored so far: its haptics, triggers and speaker, or plain rumble played as haptics.</summary>
@@ -506,7 +529,7 @@ public partial class MainWindow
             GyroState.NoSensor => "این دسته ژیروسکوپ گزارش نمی‌کند",
             _ => GyroToggle.IsChecked == true ? "در انتظار DualSense در حالت سازگاری" : "خاموش",
         };
-        GyroStatusText.Foreground = state == GyroState.Active ? ActiveControlBrush : state == GyroState.NoSensor ? WarningBrush : (Brush)FindResource("MutedBrush");
+        GyroStatusText.SetResourceReference(TextBlock.ForegroundProperty, state == GyroState.Active ? "P_53E6B6" : state == GyroState.NoSensor ? "P_FFB454" : "MutedBrush");
         GyroCalibrateButton.IsEnabled = state is GyroState.Active or GyroState.Waiting;
     }
 }

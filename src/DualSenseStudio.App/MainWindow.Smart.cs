@@ -18,7 +18,8 @@ public partial class MainWindow
     private SmartProfile CaptureSmart() => new(SmartName.Text, (int)SmartStrength.Value, (int)SmartSensitivity.Value,
         (int)SmartShots.Value, (int)SmartBlasts.Value, (int)SmartHeart.Value, (int)SmartRain.Value, (int)SmartRoad.Value, (int)SmartEngine.Value, (int)SmartGear.Value,
         (int)SmartOthers.Value, Math.Max(0, SmartFireBox.SelectedIndex), (TriggerFeel)Math.Max(0, SmartTriggerBox.SelectedIndex), (int)SmartForce.Value,
-        SmartClickToggle.IsChecked == true, (int)SmartWind.Value, (int)SmartTexture.Value, SmartTrembleToggle.IsChecked == true);
+        SmartClickToggle.IsChecked == true, (int)SmartWind.Value, (int)SmartTexture.Value, SmartTrembleToggle.IsChecked == true,
+        (int)SmartPitch.Value, (int)SmartLength.Value);
 
     private void LoadSmart(SmartProfile profile)
     {
@@ -31,7 +32,7 @@ public partial class MainWindow
         SmartOthers.Value = profile.OtherShots; SmartFireBox.SelectedIndex = profile.FireButton;
         SmartTriggerBox.SelectedIndex = (int)profile.Trigger; SmartForce.Value = profile.TriggerForce;
         SmartClickToggle.IsChecked = profile.Click; SmartWind.Value = profile.Wind; SmartTexture.Value = profile.Texture;
-        SmartTrembleToggle.IsChecked = profile.Tremble;
+        SmartTrembleToggle.IsChecked = profile.Tremble; SmartPitch.Value = profile.Pitch; SmartLength.Value = profile.Length;
         _loadingSmart = false;
         RefreshSmart();
     }
@@ -85,11 +86,18 @@ public partial class MainWindow
     }
 
     // A film in full screen looks like a game from outside; this remembers, per program, where not to listen.
+    // The button does what it says: the program it names, not whichever has come to the front since.
+    private (string Game, bool LeftOut)? _smartTarget;
     private void SmartThisGame_Click(object sender, RoutedEventArgs e)
     {
-        if (_shownSmart?.State == SmartState.Native) { NativeHapticsToggle.IsChecked = false; return; }
-        if (_engine?.Smart is { Game.Length: > 0 } status) _engine.Games.Update(status.Game, g => g with { NoSmart = !g.NoSmart });
+        if (_smartTarget is not { } target) { NativeHapticsToggle.IsChecked = false; return; }
+        SetSmartFor(target.Game, target.LeftOut);
     }
+
+    /// <summary>The player's choice for one program; it stays until they change it, here or on the games page.</summary>
+    internal void SetSmartFor(string game, bool on) => Library?.Update(game, g => g with { NoSmart = !on });
+    /// <summary>The engine's own; the UI test has no engine and brings one.</summary>
+    internal GameLibrary? Library { get => field ?? _engine?.Games; set; }
 
     private void SmartTry_Click(object sender, RoutedEventArgs e)
     {
@@ -109,10 +117,54 @@ public partial class MainWindow
             var opacity = Math.Round(.18 + .82 * Math.Clamp(status.Levels![(int)effect], 0, 1), 2);
             if (lamp.Opacity != opacity) lamp.Opacity = opacity;
         }
-        status = status with { Levels = null, Danger = status.Danger > 0 ? 1 : 0, Rate = (int)Math.Round(status.Rate * 60 / 50d) * 50 };
+        if (SmartFitPanel.IsExpanded && Environment.TickCount64 - _meterAt >= 250) { _meterAt = Environment.TickCount64; ShowFit(status.Game, _engine.Fit(status.Game)); ShowMeter(status.Meter); }
+        status = status with { Meter = null, Levels = null, Danger = status.Danger > 0 ? 1 : 0, Rate = (int)Math.Round(status.Rate * 60 / 50d) * 50 };
         if (status == _shownSmart) return;
         _shownSmart = status;
         ShowSmart(status);
+    }
+
+    private long _meterAt;
+    private string _fitGame = "";
+
+    /// <summary>What was learned about one game, and the player's own correction for it.</summary>
+    private void ShowFit(string game, SmartCalibration fit)
+    {
+        SmartFitGame.Visibility = game.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (game.Length == 0) { _fitGame = ""; return; }
+        SmartFitText.Text = Loc.T(!fit.Known ? $"دربارهٔ {game} هنوز چیزی یاد گرفته نشده است. پس از چند تیر و با بیرون رفتن از بازی ذخیره می‌شود."
+            : fit.Trust >= 2 ? $"{game} با هر تیر دسته را می‌لرزاند؛ لحظهٔ تیر از همان می‌آید."
+            : $"در {game} صدای تیر حدود {fit.Lag} میلی‌ثانیه پس از فشردن ماشه می‌آید.");
+        SmartForget.IsEnabled = fit != new SmartCalibration();
+        if (SmartCare.IsMouseCaptureWithin && _fitGame == game) return;
+        _loadingSmart = true;
+        _fitGame = game; SmartCare.Value = fit.Care;
+        _loadingSmart = false;
+    }
+
+    private void ShowMeter(SmartMeter? meter)
+    {
+        static string Times((float Usual, float Slow) t, bool any) => any ? Loc.T($"معمولاً {t.Usual:0} و گاهی تا {t.Slow:0} میلی‌ثانیه") : "—";
+        MeterSound.Text = meter is not { SoundAge: >= 0 } ? "—" : meter.SoundAge < 100 ? Loc.T("همین حالا") : Loc.T($"{meter.SoundAge / 1000:0.0} ثانیه پیش");
+        MeterFound.Text = Times(meter?.Found ?? default, meter?.Heard > 0);
+        MeterSent.Text = Times(meter?.Sent ?? default, meter?.Knocks > 0);
+        MeterHeard.Text = $"{meter?.Heard ?? 0:0}"; MeterKnocks.Text = $"{meter?.Knocks ?? 0:0}";
+        MeterKinds.Text = meter is not { Heard: > 0 } ? "" : Loc.T($"تیر خودتان: {meter.Own} · تیر دیگران: {meter.Others} · کنارگذاشته، چون به شلیک نمی‌خورد: {meter.Unsure}");
+    }
+
+    private void SmartCare_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_uiReady || _loadingSmart || _fitGame.Length == 0) return;
+        var care = (int)e.NewValue;
+        Library?.Update(_fitGame, g => g with { Fit = ((g.Fit ?? new()) with { Care = care }).Safe() });
+    }
+
+    private void SmartForget_Click(object sender, RoutedEventArgs e)
+    {
+        if (_fitGame.Length == 0) return;
+        if (_engine != null) _engine.ForgetFit(_fitGame); else Library?.Update(_fitGame, g => g with { Fit = null });
+        ShowFit(_fitGame, new());
+        Notice($"آنچه دربارهٔ {_fitGame} یاد گرفته شده بود پاک شد؛ از نو یاد گرفته می‌شود.");
     }
 
     private void ShowSmart(SmartStatus status)
@@ -123,6 +175,8 @@ public partial class MainWindow
             SmartState.NoPad => ("دسته وصل نیست", "دسته را با بلوتوث یا کابل USB وصل کنید."),
             SmartState.Native => ("کنار مانده است، چون دسته در حالت بومی است", "در این حالت خود بازی هپتیک DualSense را می‌فرستد. برای بازی‌ای که از DualSense پشتیبانی نمی‌کند، حالت سازگاری را انتخاب کنید."),
             SmartState.NoHd => ("منتظر هپتیک HD", "هپتیک HD باید روشن و مسیر آن به دسته باز باشد؛ وضعیت آن در صفحهٔ هپتیک است."),
+            SmartState.NoGame when status is { Game.Length: > 0, LeftOut: true } => ($"برای {status.Game} خاموش است", "این انتخاب برای همین برنامه می‌ماند؛ در برنامه‌های دیگر کار می‌کند."),
+            SmartState.NoGame when status.Game.Length > 0 => ($"{status.Game} باز است، ولی جلوی صفحه نیست", "تا برنگشته‌اید به صدای آن گوش داده نمی‌شود. اگر این برنامه بازی نیست، همین‌جا کنارش بگذارید."),
             SmartState.NoGame => ("آماده؛ منتظر بازی", "بازی را اجرا کنید و جلوی صفحه نگه دارید. تریگرها از همین حالا کار می‌کنند."),
             SmartState.Excluded => ($"برای {status.Game} خاموش است", "این انتخاب برای همین برنامه می‌ماند؛ در برنامه‌های دیگر کار می‌کند."),
             SmartState.Starting => ("در حال وصل شدن به صدای بازی…", "اگر این پیام ماند، دلیلش در گزارش صفحهٔ وضعیت نوشته شده است."),
@@ -143,9 +197,13 @@ public partial class MainWindow
         };
         // Native mode by the player's own choice is one click away from working; a game that took the pad itself is not asked.
         var leave = status.State == SmartState.Native && NativeHapticsToggle.IsChecked == true;
-        var program = status.Game.Length > 0 && status.State is SmartState.Listening or SmartState.Starting or SmartState.Excluded;
+        // Which program the choice is for does not depend on whether it is being listened to: whoever opens this page has
+        // just left the game. Switched off, or with the pad handed to the game, there is nothing to choose.
+        var program = status.Game.Length > 0 && status.State is not (SmartState.Off or SmartState.Native);
+        var leftOut = status.LeftOut || status.State == SmartState.Excluded;
+        _smartTarget = program ? (status.Game, leftOut) : null;
         SmartThisGame.Visibility = leave || program ? Visibility.Visible : Visibility.Collapsed;
-        SmartThisGame.Content = Loc.T(leave ? "رفتن به حالت سازگاری" : status.State == SmartState.Excluded ? "برای این برنامه روشن کن" : "برای این برنامه نه");
+        SmartThisGame.Content = Loc.T(leave ? "رفتن به حالت سازگاری" : leftOut ? $"برای {status.Game} روشن کن" : $"برای {status.Game} نه");
         SmartDot.SetResourceReference(Shape.FillProperty, status.State switch
         {
             SmartState.Listening => "AccentBrush", SmartState.Off => "P_78879D", _ => "P_FFB454",

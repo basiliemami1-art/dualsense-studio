@@ -46,15 +46,55 @@ It changes only while the trigger is let go, and stays the same while the shot g
 
 **Fire exactly on the trigger's click** hides the pull from the game until the click, so the shot falls on it. It starts once two of your shots have been heard and stops when R2 is held for long without one, as a throttle is; until then the trigger works as usual. The page also says so when R2 behaves like a throttle.
 
+## Told apart from music
+
+A drum has the shape of a shot, so shape alone does not settle it. Each sudden sound gets a confidence, a light calculation from eight clues: how much of it lies in the middle band and in the highs, how far it stands out from the loudest and from the usual sound just before, whether it falls where the beat of the music is expected, whether it has a tone, and whether the sound around it is music. Then:
+
+- A sound that is not sure enough is left out, and counted as left out.
+- At your gun's own moment after the pull, or in the rhythm of its automatic fire, a quarter of that is enough. Together with the game's own vibration none is needed.
+- A deep sound that is not sure is looked at once more 60 ms later. If its lows are still there, it was an explosion. Such an explosion is felt about 60 ms later than others.
+
+**This game, and diagnosis** on the page has a strictness for each game, says what was learned about it (how long after the pull its bang comes, whether it vibrates with each shot), and can forget that again. All of it stays in this PC's game list. The same section shows, apart from each other, when the last sound arrived, how long recognising took, how long sending took, how many sudden sounds were heard, and how many knocks were played.
+
+**Pitch of a shot** and **Length of a shot** under *Accuracy and strength* change your own shot and nothing else. In automatic fire no push reaches into the next round, however long it is set.
+
+There is no neural network. The eight clues were enough to cut the mistakes by more than half, they cost next to nothing in the loop that has to be on time, and a model trained on real game sound with a licence that allows it was not at hand.
+
 ## How it works
 
 1. [`GameAudioCapture`](../src/DualSenseStudio.App/Services/GameAudioHaptics.cs) takes the sound of the game in front, and of nothing else (Windows 10 2004 or later).
-2. [`SoundSense`](../src/DualSenseStudio.App/Services/SoundSense.cs) splits it into five bands every 5 ms and looks for the shape of each event: how fast it rises, in which bands, how it fades, and whether it keeps the beat of music. There is no neural network and nothing is sent anywhere.
+2. [`SoundSense`](../src/DualSenseStudio.App/Services/SoundSense.cs) splits it into five bands every 5 ms and looks for the shape of each event: how fast it rises, in which bands, how it fades, and whether it keeps the beat of music. Nothing is sent anywhere.
 3. [`SmartHaptics`](../src/DualSenseStudio.App/Services/SmartHaptics.cs) joins this with your buttons, the game's vibration and, if you allow them, Forza's Data Out and the edge of the picture.
 4. [`RecoilClock`](../src/DualSenseStudio.App/Services/RecoilClock.cs) decides which shots are yours and when each is felt, and [`WeaponSense`](../src/DualSenseStudio.App/Services/WeaponSense.cs) learns the weapon.
 5. [`SmartVoice`](../src/DualSenseStudio.App/Services/SmartVoice.cs) draws the haptics, and [`ControllerAudio`](../src/DualSenseStudio.App/Services/ControllerAudio.cs) plays them together with the game's own rumble.
 
 ## What was measured
+
+### Shots in music, before and after
+
+On 25 December 2026, version 2.3.0 and the present source heard the same made-up sounds. The rules were set with one set of sounds, checked with a second, and then measured **once** with a third that had not been used before; these are its numbers. A mistake is a hit that would be acted on although there was no shot. **These are not recordings of real games.**
+
+| Sound | Mistakes a minute, 2.3.0 → now | Recognised, 2.3.0 → now | Slowest twentieth |
+| --- | --- | --- | --- |
+| Music alone | 45.8 → 14.5 | | |
+| Steady beat | 12.0 → 2.0 | | |
+| Speech | 31.0 → 22.5 | | |
+| Single shots in music | 51.8 → 12.8 | 256 → 254 of 279 | 16.2 ms → 16.2 ms |
+| Automatic fire in music | 26.7 → 3.3 | 326 → 326 of 391 | 19.7 ms → 19.7 ms |
+| Explosions in music | 33.0 → 5.3 | 69 → 69 of 86 | 28.4 ms → 74.7 ms |
+| Shots with speech and noise | 3.5 → 1.0 | 101 → 100 of 103 | 15.7 ms → 16.1 ms |
+| Single shots alone | 0 → 0 | 66 → 66 of 66 | 12.7 ms → 12.7 ms |
+| Automatic fire alone | 0 → 0 | 371 → 371 of 406 | 18.7 ms → 18.7 ms |
+| Explosions alone | 2.7 → 2.7 | 17 → 17 of 21 | 23.6 ms → 23.6 ms |
+| Silence, noise, rain, engine | 0 → 0 | | |
+
+- All sounds with music together: 1,116 mistakes became 291, 74 % fewer.
+- What it costs: of single shots in music 2 of 279 more are missed, and an explosion that needs the second look comes about 60 ms late.
+- With a trigger that is tapped to music while no shot falls, 534 knocks for 1,521 pulls became 178.
+- The tests keep these limits: at most half of 2.3.0's mistakes in every group with music, and at most one shot in a hundred fewer.
+- Not measured: recordings of real games, and how it feels in the hands.
+
+### Version 2.3.0
 
 On 24 December 2026, on one PC, with sounds made for the test. **These are not recordings of real games**, so expect other numbers in yours.
 

@@ -1,5 +1,64 @@
 # Performance and device checks
 
+## After 2.3.0 · 3D view that adapts, before and after
+
+**25 December 2026** · five valid runs of 2.3.0 and five of the present source with the same `./scripts/benchmark.ps1`, some of them in turn. Windows 11 Pro build 26300, 24 logical processors, screen 3840 × 2160 at 120 Hz and 300 %, window 1200 × 733, on mains power, 2 to 3 % other load before each run. The picture is drawn by the Intel UHD Graphics of this PC, whose memory counts as the app's own. No controller. The app's one-time request for a smaller working set is left out, which is why these numbers are higher than the older ones below. Medians of the runs, before → **after**.
+
+| View | Pictures/s | Drawing one, ms | Gap P95 / P99, ms | Late | Buffers made | CPU |
+|---|---:|---:|---:|---:|---:|---:|
+| 3D, in the background | 30.3 → **30.0** | 17.6 → **17.6** | 33.8 / 34.5 → **34.3 / 35.4** | 0.0 → **0.0** % | 0 → **0** | 0.74 → **0.69** % |
+| 3D, in front | 41.3 → **59.8** | 17.5 → **12.1** | 25.0 / 26.0 → **17.3 / 17.9** | 4.5 → **0.0** % | 0 → **0** | 0.83 → **1.00** % |
+| 3D, in front, screen at 100 % | 62.0 → **60.0** | 5.0 → **6.3** | 16.7 / 17.1 → **17.3 / 17.8** | 0.0 → **0.0** % | 0 → **0** | 0.82 → **0.89** % |
+| 3D, while the window is resized | 37.3 → **58.8** | 18.0 → **12.0** | 31.6 / 40.2 → **21.3 / 25.2** | 59.1 → **1.0** % | 138 → **27** | 3.72 → **3.25** % |
+
+| View | Private MiB, mean / peak | Working set MiB, mean / peak | Private under 150 MB | Private under 150 MiB |
+|---|---:|---:|---:|---:|
+| Controls, idle | 67 / 67 → **64 / 66** | 166 / 166 → **162 / 164** | 100 → **100** % | 100 → **100** % |
+| 3D, in the background | 151 / 153 → **149 / 151** | 263 / 266 → **261 / 263** | 0 → **9** % | 21 → **60** % |
+| 3D, in front | 157 / 163 → **141 / 147** | 274 / 280 → **258 / 265** | 0 → **84** % | 0 → **100** % |
+| 3D, in front, screen at 100 % | 152 / 156 → **136 / 139** | 270 / 274 → **253 / 257** | 12 → **100** % | 12 → **100** % |
+| 3D, while the window is resized | 150 / 165 → **132 / 154** | 269 / 283 → **251 / 272** | 18 → **99** % | 52 → **99** % |
+| 3D, covered | 103 / 140 → **93 / 123** | 222 / 262 → **211 / 244** | 100 → **100** % | 100 → **100** % |
+| 3D, minimised | 98 / 137 → **83 / 114** | 216 / 259 → **202 / 235** | 100 → **100** % | 100 → **100** % |
+| 3D, ten seconds after the last change | 77 / 94 → **69 / 89** | 196 / 213 → **187 / 207** | 100 → **100** % | 100 → **100** % |
+
+- **In front, 60 pictures a second instead of 41.** This chip needs 17.5 ms for 1.2 million pixels, more than the 16.7 ms there are. The automatic quality now draws 0.7 million there, so the picture is a little softer in exchange, and the CPU does slightly more, because it shows half as many pictures again. A window that has not been in front yet still draws 1.2 million.
+- A picture counts as late when it comes after more than 25 ms in front, 50 ms in the background.
+- **150 MB (150,000,000 bytes), private:** kept at all times in Controls, covered, minimised and at rest, before and after. In front it is now kept 84 % of the time, before never. Against 150 MiB (157,286,400 bytes) it is kept all the time in the middle run, and 92.5 % in the worst one.
+- **150 MB, working set:** still kept in none of these views, before or after.
+- **The start is as quick as before:** 741 and 756 ms from the entry point to the first picture, medians of five starts in turn. The benchmark's own `startupMs` cannot be compared here: a copy that was just built takes some 0.6 s longer from the drive the new source lies on, and the old version does so too.
+- Runs were left out when the window was not in front, or was touched while it was measured: three of 2.3.0 and one of the low quality.
+
+One run each of the other choices, in front:
+
+| Choice | Pictures/s | Million pixels | Drawing one, ms | CPU | Private MiB, mean / peak | Working set MiB, mean / peak |
+|---|---:|---:|---:|---:|---:|---:|
+| Low power | 30.1 | 0.42 | 9.1 | 0.81 % | 139 / 146 | 258 / 265 |
+| High | 29.6 | 1.93 | 24.9 | 0.80 % | 186 / 194 | 303 / 311 |
+
+High is meant for a faster chip: this one draws it only 30 times a second. Low power is limited to 30 on purpose.
+
+**With Memory saver on**, one run, not to be mixed with the tables above: working set 120 MiB in Controls, 244 in front and 81 ten seconds after the last change; private 47, 144 and 38. So the working set stays under 150 MB in Controls and at rest, and not while the 3D view moves.
+
+## Coming and going a thousand times
+
+**25 December 2026** · 1,000 simulated rounds in 31 minutes: connect, play, stop, pull the plug with a button held and the motors on, plug in again. Every fifth round another game takes the controller and gives it back; every tenth round the engine is closed and opened. The controller, the games and the pad they see are simulated.
+
+| Middle value of 25 samples | Rounds 260 to 500 | Rounds 760 to 1,000 |
+|---|---:|---:|
+| Managed memory, MB | 8.36 | 8.36 |
+| Private memory, MB | 34.6 | 31.9 |
+| Working set, MB | 100.0 | 97.6 |
+| Threads | 19 | 19 |
+| Open handles, all | 644 | 788 |
+| Open handles without SDL's own | 530 | 524 |
+
+- No button stayed pressed, no trigger stayed tight and no virtual pad stayed behind in any round.
+- The first try was not clean: managed memory grew from 26 to 50 MB, because a closed engine was still held by its game library. That is fixed, and a test holds it.
+- **The handles that remain are SDL's.** SDL 3.4.20 makes one Windows event each time its joystick part starts and never closes it. The same happens with SDL alone, without any code of this app. In the app that is one handle at the start and one after each game that wants the controller to itself; a few bytes of the system's memory each, given back when the app closes.
+- From a simulated press to the simulated game at 500 Hz: P50 1.10 ms, P95 2.13 ms, P99 2.51 ms. **This is the way inside the program, not the delay of a real controller**, which needs a sensor or a high-speed camera.
+- Not done: 24 hours on real hardware, and Windows going to sleep and waking up.
+
 ## 2.3.0 · new 3D controller
 
 **24 December 2026** · same PC (screen at 300 %), no controller connected, one run of `./scripts/benchmark.ps1`. 2.2.0 values in brackets. The picture is drawn on the Intel graphics of this PC, whose memory counts as the app's own.

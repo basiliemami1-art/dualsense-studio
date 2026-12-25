@@ -17,6 +17,8 @@ public static class AppPaths
 
     private static string InitializeDefault()
     {
+        // The tests name a folder of their own here, so that nothing they do reaches the player's settings.
+        if (AppContext.GetData("DualSenseStudio.DataDir") is string own) return own;
         var target = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DualSenseStudio");
         MigrateIfNeeded(target, LegacyDataDir);
         return target;

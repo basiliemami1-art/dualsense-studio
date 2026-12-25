@@ -36,7 +36,7 @@ try {
     $sign = @(); if ($SignParams -ne '') { $sign = @('--signParams', $SignParams) }
     dotnet vpk pack --packId DualSenseStudio --packVersion $version --runtime win-x64 --packDir $publish --mainExe DualSenseStudio.exe `
         --packTitle 'DualSense Studio' --packAuthors 'DualSense Studio contributors' `
-        --icon (Join-Path $root 'src\DualSenseStudio.App\Assets\dualsense-pulse.ico') --outputDir $releases @sign
+        --icon (Join-Path $root 'src\DualSenseStudio.App\Assets\app-icon.ico') --outputDir $releases @sign
     if ($LASTEXITCODE -ne 0) { throw "vpk pack failed ($LASTEXITCODE)" }
 }
 finally { Pop-Location }

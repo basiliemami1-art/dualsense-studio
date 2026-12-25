@@ -21,8 +21,11 @@ internal sealed class ScreenSense : IDisposable
     public bool Seeing => _seeing;
     public void Watch(uint pid) => _pid = pid;
 
-    public ScreenSense()
+    private readonly Func<uint, byte[], bool> _capture;
+    /// <param name="capture">Fills the points of one process's picture; tests pass their own.</param>
+    public ScreenSense(Func<uint, byte[], bool>? capture = null)
     {
+        _capture = capture ?? Capture;
         _thread = new Thread(Run) { IsBackground = true, Name = "Screen rim", Priority = ThreadPriority.BelowNormal };
         _thread.Start();
     }
@@ -36,7 +39,7 @@ internal sealed class ScreenSense : IDisposable
             try
             {
                 var pid = _pid;
-                _seeing = pid != 0 && Capture(pid, pixels);
+                _seeing = pid != 0 && _capture(pid, pixels);
                 if (!_seeing) rim.Reset();
                 _danger = _seeing ? rim.Next(pixels) : 0;
             }
@@ -52,8 +55,16 @@ internal sealed class ScreenSense : IDisposable
         if (window == 0 || owner != pid || !GetClientRect(window, out var client)) return false;
         var origin = default(Point);
         if (client.Right < 320 || client.Bottom < 180 || !ClientToScreen(window, ref origin)) return false;
-        nint screen = GetDC(0), memory = 0, bitmap = 0, before = 0;
+        var screen = GetDC(0);
         if (screen == 0) return false;
+        try { return Points(screen, origin.X, origin.Y, client.Right, client.Bottom, pixels); }
+        finally { ReleaseDC(0, screen); }
+    }
+
+    /// <summary>Single points of one rectangle, spread evenly. False when it cannot be read or is all black.</summary>
+    internal static bool Points(nint screen, int x, int y, int width, int height, byte[] pixels)
+    {
+        nint memory = 0, bitmap = 0, before = 0;
         try
         {
             memory = CreateCompatibleDC(screen);
@@ -62,7 +73,7 @@ internal sealed class ScreenSense : IDisposable
             if (memory == 0 || bitmap == 0) return false;
             before = SelectObject(memory, bitmap);
             SetStretchBltMode(memory, 3); // COLORONCOLOR: single points, no averaging of the whole picture
-            if (!StretchBlt(memory, 0, 0, Width, Height, screen, origin.X, origin.Y, client.Right, client.Bottom, 0x00CC0020)) return false;
+            if (!StretchBlt(memory, 0, 0, Width, Height, screen, x, y, width, height, 0x00CC0020)) return false;
             GdiFlush();
             Marshal.Copy(bits, pixels, 0, pixels.Length);
         }
@@ -71,7 +82,6 @@ internal sealed class ScreenSense : IDisposable
             if (before != 0) SelectObject(memory, before);
             if (bitmap != 0) DeleteObject(bitmap);
             if (memory != 0) DeleteDC(memory);
-            ReleaseDC(0, screen);
         }
         for (var i = 0; i < pixels.Length; i += 4) if (pixels[i] + pixels[i + 1] + pixels[i + 2] > 24) return true;
         return false;

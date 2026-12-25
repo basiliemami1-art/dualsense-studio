@@ -61,7 +61,7 @@ internal sealed class BridgeAudio : IDisposable
 {
     private const int Frames = OpusSpeaker.InputFrames, HoldPackets = 24;
     /// <summary>A game that has written nothing for this long left its rumble behind (exit or crash).</summary>
-    private const int AbandonedRumbleMs = 15000;
+    internal const int AbandonedRumbleMs = 15000;
     private readonly BridgeSession _session;
     private readonly HapticDecimator _decimator = new();
     private readonly OpusSpeaker _opus = new();

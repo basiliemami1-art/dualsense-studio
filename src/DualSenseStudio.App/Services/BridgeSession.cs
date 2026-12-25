@@ -8,11 +8,39 @@ using Microsoft.Win32;
 
 namespace DualSenseStudio.App.Services;
 
+/// <summary>What the bridge asks of this PC: the pad, usbip-win2, HidHide and Windows' sound devices. Tests pass one that has none of them.</summary>
+internal class BridgeHost
+{
+    public virtual int Port => UsbIpServer.DefaultPort;
+    /// <summary>How long Windows gets to plug the virtual pad in by itself; four times that after it was asked.</summary>
+    public virtual int ImportMs => 1500;
+    public virtual int WatchMs => 500;
+    /// <summary>The pause after a failed start, and between looks for a missing driver or pad.</summary>
+    public virtual int RetryMs => 5000;
+    public virtual string? UsbIp() => DualSenseBridge.FindUsbIp();
+    public virtual string? Pad() => HidNative.FindBluetoothDualSense(null);
+    public virtual (IPadInput Input, IPadOutput Output) Open(string path)
+    {
+        var input = HidInput.Open(path, out var error) ?? throw new InvalidOperationException(error);
+        if (HidOutput.OpenBluetoothDualSense(path, out error) is { } output) return (input, output);
+        input.Dispose();
+        throw new InvalidOperationException(error);
+    }
+    public virtual (bool Ok, string Message) Attach(CancellationToken cancel) => UsbIpTool.Attach(cancel: cancel);
+    public virtual void StopAttempts() => UsbIpTool.StopAttempts();
+    public virtual List<string> WiredDualSenses() => HidNative.WiredDualSenses();
+    /// <summary>Remembers the default sound devices; the result puts them back and says which had been taken.</summary>
+    public virtual Func<List<string>> KeepDefaults() { var before = AudioDefaults.Capture(); return () => AudioDefaults.RestoreIfTakenByController(before); }
+    public virtual HidHideState HidHide(string? pad) => HidHideGuard.Check(pad);
+    public virtual string FixHidHide(string? pad) => HidHideGuard.Fix(pad).Message;
+}
+
 /// <summary>One running bridge: the real pad's handles, the virtual device, its server and the audio lane.</summary>
 internal sealed class BridgeSession : IDualSenseLink, IDisposable
 {
-    private readonly HidInput _input;
-    private readonly HidOutput _output;
+    private readonly IPadInput _input;
+    private readonly IPadOutput _output;
+    private readonly BridgeHost _host;
     private readonly VirtualDualSense _device;
     private readonly UsbIpServer _server;
     private readonly BridgeAudio _audio;
@@ -24,6 +52,8 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
     private volatile bool _alive = true, _micOpen, _micOn, _headphones;
     private BridgeOptions _options;
     private bool _attached;
+    private int _disposed;
+    private readonly ManualResetEvent _ended = new(false);
     private int _seq, _routeVersion;
     private byte _routeFlags;
     private long _lastCommand;
@@ -40,6 +70,9 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
             var old = Volatile.Read(ref _options);
             Volatile.Write(ref _options, value);
             if (!value.HdRumble || value.Vibration == 3) _audio.SetRumble(0, 0);
+            if (value.HdRumble || value.Vibration == 3) StopMotors();
+            // Off takes back what the game has set so far, and on again brings it back: many games set it only once.
+            if (old.Trigger == 3 != (value.Trigger == 3)) WriteTriggers();
             if (old.MotorPower != value.MotorPower || old.MicMuted != value.MicMuted || old.MuteLed != value.MuteLed) WriteOwnState();
             if (old.HeadphoneAuto != value.HeadphoneAuto || old.HeadphoneVolume != value.HeadphoneVolume) Interlocked.Increment(ref _routeVersion);
             UpdateMicrophone();
@@ -60,16 +93,16 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
     /// <summary>Headphones are in the pad's jack and get the sound instead of the speaker.</summary>
     internal bool UseHeadphones => _headphones && Options.HeadphoneAuto;
 
-    private BridgeSession(HidInput input, HidOutput output, Action<string> log, BridgeOptions options)
+    private BridgeSession(IPadInput input, IPadOutput output, Action<string> log, BridgeOptions options, BridgeHost host)
     {
-        _input = input; _output = output; _options = options;
+        _input = input; _output = output; _options = options; _host = host;
         _audio = new BridgeAudio(this);
         _device = new VirtualDualSense(this);
-        try { _server = new UsbIpServer(_device); }
+        try { _server = new UsbIpServer(_device, host.Port); }
         catch (System.Net.Sockets.SocketException ex)
         {
             _device.Dispose(); _audio.Dispose();
-            throw new InvalidOperationException($"پورت USB/IP ({UsbIpServer.DefaultPort}) در دسترس نیست: {ex.Message}");
+            throw new InvalidOperationException($"پورت USB/IP ({host.Port}) در دسترس نیست: {ex.Message}");
         }
         _server.Log += log;
         _server.Log += BridgeLog.Write;
@@ -81,30 +114,35 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
     /// <summary>
     /// Opens the pad and serves the virtual one; attach = false leaves Windows out of it (hardware tests).
     /// hdRumble: plain rumble from a game is played on the voice coils instead of the pad's rumble emulation.
+    /// cancel: ends the start itself, which otherwise waits several seconds for Windows.
     /// </summary>
-    public static BridgeSession Start(string path, Action<string> log, bool attach = true, bool hdRumble = true, BridgeOptions? options = null)
+    public static BridgeSession Start(string path, Action<string> log, bool attach = true, bool hdRumble = true, BridgeOptions? options = null,
+        BridgeHost? host = null, CancellationToken cancel = default)
     {
         options ??= new(HdRumble: hdRumble);
-        var input = HidInput.Open(path, out var error) ?? throw new InvalidOperationException(error);
-        var output = HidOutput.OpenBluetoothDualSense(path, out error);
-        if (output == null) { input.Dispose(); throw new InvalidOperationException(error); }
-        var session = new BridgeSession(input, output, log, options);
+        host ??= new();
+        var (input, output) = host.Open(path);
+        BridgeSession session;
+        // Without a session nobody would close them, and a busy port is tried again every five seconds.
+        try { session = new BridgeSession(input, output, log, options, host); }
+        catch { input.Dispose(); output.Dispose(); throw; }
         BridgeLog.Write($"---- bridge started for {path}{(options.HdRumble ? " · plain rumble plays as HD haptics" : "")} · vibration {options.Vibration} · triggers {options.Trigger}");
         try
         {
             // Calibration first: reading it also switches the pad to full Bluetooth reports.
             foreach (var id in new byte[] { 0x05, 0x09, 0x20 })
-                session._features[id] = session.ReadFeature(id) ?? throw new InvalidOperationException($"دسته به گزارش 0x{id:X2} پاسخ نداد.");
+                lock (session._features) session._features[id] = session.ReadFeature(id) ?? throw new InvalidOperationException($"دسته به گزارش 0x{id:X2} پاسخ نداد.");
             session.WriteOwnState();
             if (!attach) return session;
+            cancel.ThrowIfCancellationRequested();
             session._attached = true;
-            var defaults = AudioDefaults.Capture();
-            var wired = HidNative.WiredDualSenses();
+            var restore = host.KeepDefaults();
+            var wired = host.WiredDualSenses();
             // usbip-win2 may already reattach on its own; otherwise ask it to.
-            if (!WaitImported(session._server, 1500))
+            if (!WaitImported(session._server, host.ImportMs, cancel))
             {
-                var (ok, message) = UsbIpTool.Attach();
-                if (!WaitImported(session._server, ok ? 6000 : 1500)) throw new InvalidOperationException(message.Length > 0 ? message : "ویندوز دستگاه مجازی را وصل نکرد.");
+                var (ok, message) = host.Attach(cancel);
+                if (!WaitImported(session._server, ok ? host.ImportMs * 4 : host.ImportMs, cancel)) throw new InvalidOperationException(message.Length > 0 ? message : "ویندوز دستگاه مجازی را وصل نکرد.");
             }
             // Windows may promote the new controller to default playback or recording device while it installs
             // the audio function, sometimes several seconds later; keep watching for a minute.
@@ -113,9 +151,9 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
                 var found = false;
                 for (var i = 0; i < 120 && session.Alive; i++)
                 {
-                    Thread.Sleep(500);
+                    if (session._ended.WaitOne(host.WatchMs)) return;
                     // The wired DualSense that was not there before attaching is ours.
-                    if (!found && HidNative.WiredDualSenses().Except(wired, StringComparer.OrdinalIgnoreCase).FirstOrDefault() is { } added)
+                    if (!found && host.WiredDualSenses().Except(wired, StringComparer.OrdinalIgnoreCase).FirstOrDefault() is { } added)
                     {
                         found = true;
                         DualSenseBridge.SetVirtualPath(added);
@@ -123,7 +161,7 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
                     }
                     try
                     {
-                        var restored = AudioDefaults.RestoreIfTakenByController(defaults);
+                        var restored = restore();
                         if (restored.Count == 0) continue;
                         BridgeLog.Write($"Windows made the virtual pad the default {string.Join(" and ", restored)} device; previous default restored");
                         log($"ویندوز DualSense مجازی را دستگاه پیش‌فرض {string.Join(" و ", restored.Select(k => k == "playback" ? "پخش" : "ضبط"))} کرده بود؛ دستگاه قبلی برگردانده شد.");
@@ -136,14 +174,16 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
         catch { session.Dispose(); throw; }
     }
 
-    private static bool WaitImported(UsbIpServer server, int ms)
+    private static bool WaitImported(UsbIpServer server, int ms, CancellationToken cancel)
     {
         var until = Environment.TickCount64 + ms;
-        while (!server.Imported && Environment.TickCount64 < until) Thread.Sleep(50);
+        while (!server.Imported && Environment.TickCount64 < until) if (cancel.WaitHandle.WaitOne(50)) break;
+        cancel.ThrowIfCancellationRequested();
         return server.Imported;
     }
 
     internal VirtualDualSense Device => _device;
+    internal int Port => _server.Port;
 
     public BridgeStatus Snapshot() => new(BridgeState.Running,
         _server.Imported ? "DualSense مجازی USB فعال است؛ بازی مستقیم با دسته کار می‌کند." : "در انتظار اتصال دوبارهٔ ویندوز به DualSense مجازی…",
@@ -175,6 +215,8 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
         var lastStatus = -1;
         while (_alive)
         {
+            // Left behind by a game that ended or crashed, like the rumble that plays as haptics.
+            if (_plainRumble && Environment.TickCount64 - LastCommand > BridgeAudio.AbandonedRumbleMs) StopMotors();
             var n = _input.Read(report, 500);
             if (n < 0) { _alive = false; BridgeLog.Write("Bluetooth pad stopped answering (link lost or controller off)"); return; }
             if (n > 0 && Ds5Bluetooth.MicFrame(report.AsSpan(0, n), out var opus))
@@ -301,6 +343,11 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
     public void Output(ReadOnlySpan<byte> report)
     {
         if (report.Length < 9 || report[0] != 0x02) return;
+        lock (_state) { if (!_over) Forward(report); }
+    }
+
+    private void Forward(ReadOnlySpan<byte> report)
+    {
         TraceOutput(report);
         Drive.Command(report);
         Volatile.Write(ref _lastCommand, Environment.TickCount64);
@@ -315,17 +362,22 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
             if ((flags & 0x80) != 0) _route[8] = report[8];
             _routeFlags |= (byte)(flags & 0xF0);
         }
+        if (report.Length >= 48)
+        {
+            if ((report[1] & 0x04) != 0) { _triggers[1] |= 0x04; report.Slice(11, 11).CopyTo(_triggers.AsSpan(11)); }
+            if ((report[1] & 0x08) != 0) { _triggers[1] |= 0x08; report.Slice(22, 11).CopyTo(_triggers.AsSpan(22)); }
+        }
         var options = Options;
         var own = report.ToArray();
         ApplyPlayerSettings(own, options, _headphones);
         report = own;
         if (report.Length >= 48 && GameDriveCounter.HasRumble(report))
         {
-            _plainRumble = false;
             // Vibration switched off by the player: the rumble goes nowhere, the rest of the command does.
             if (options.Vibration == 3)
             {
                 _audio.SetRumble(0, 0);
+                StopMotors();
                 if (WithoutRumble(report) is not { } silent) return;
                 report = silent;
             }
@@ -334,6 +386,8 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
             // authored both, so it gets exactly what it sent.
             else if (options.HdRumble && !_audio.GameHapticsActive)
             {
+                // The pad's own motors may still run from when this went to them: nothing else would stop them.
+                StopMotors();
                 _audio.SetRumble(report[4], report[3]);
                 if (WithoutRumble(report) is not { } rest) return; // the report carried nothing else
                 report = rest;
@@ -343,13 +397,71 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
                 _audio.SetRumble(0, 0);
                 // Played by the pad's own rumble emulation (HD conversion off, or alongside the game's haptics).
                 // The motors keep their level until the next command, as on the pad itself.
+                _motorFlags = ((byte)(report[1] & 0x03), (byte)(report[39] & 0x04));
                 _plainRumble = (report[3] | report[4]) != 0;
             }
         }
-        Write(Ds5Bluetooth.StateFromUsb(NextSeq(), report));
+        Send(report);
     }
 
     private volatile bool _plainRumble;
+    // How the game drove the pad's own motors: they are stopped in the same way.
+    private (byte First, byte Third) _motorFlags;
+    // The trigger effects as the game last set them, in its own report. They and the motors stay in the pad until
+    // something takes them back, so pausing, unplugging and closing have to.
+    private readonly byte[] _triggers = new byte[48];
+    // The game commands on one thread, the player's settings change on another, and the end comes on a third: one at a
+    // time, or a command under way could switch on again what the end had just taken back.
+    private readonly object _state = new();
+    private bool _over;
+    private bool TriggersSet => GameDriveCounter.IsEffect(_triggers[11], _triggers.AsSpan(12, 10)) || GameDriveCounter.IsEffect(_triggers[22], _triggers.AsSpan(23, 10));
+
+    /// <summary>A command for the pad's state. One that the radio missed is said again: games send most of them only once.</summary>
+    private void Send(ReadOnlySpan<byte> usb)
+    {
+        var report = Ds5Bluetooth.StateFromUsb(NextSeq(), usb);
+        if (!Write(report)) Write(report);
+    }
+
+    private void WriteTriggers()
+    {
+        lock (_state)
+        {
+            if (_over || !TriggersSet) return;
+            var usb = _triggers.ToArray();
+            usb[0] = 0x02;
+            ApplyPlayerSettings(usb, Options, false);
+            Send(usb);
+        }
+    }
+
+    private void StopMotors()
+    {
+        lock (_state)
+        {
+            if (_over || !_plainRumble) return;
+            _plainRumble = false;
+            var usb = Command0x02(_motorFlags.First);
+            usb[39] = _motorFlags.Third;
+            Send(usb);
+        }
+    }
+
+    /// <summary>Takes back every trigger effect and motor level a game left in the pad.</summary>
+    internal void LetGo()
+    {
+        lock (_state)
+        {
+            StopMotors();
+            if (_over || !TriggersSet) return;
+            _triggers.AsSpan(11, 22).Clear();
+            var usb = Command0x02(0x0C);
+            usb[11] = usb[22] = 0x05;
+            Send(usb);
+        }
+    }
+
+    private static byte[] Command0x02(byte flags) { var usb = new byte[48]; usb[0] = 0x02; usb[1] = flags; return usb; }
 
     /// <summary>
     /// A game command minus its plain rumble: no emulation bits (so the pad keeps audio haptics on), no
@@ -392,7 +504,7 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
     }
 
     public void Audio(ReadOnlySpan<byte> pcm) => _audio.Feed(pcm);
-    public void LinkClosed() { _audio.Flush(true); _plainRumble = false; }
+    public void LinkClosed() { _audio.Flush(true); LetGo(); }
     public void AudioStopped() { _audio.Flush(false); BridgeLog.Write("game audio stream stopped"); }
 
     // ---------------------------------------------------------------- shared with the audio lane
@@ -426,14 +538,17 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         _alive = false;
+        _ended.Set();
         BridgeLog.Write($"---- bridge stopped · input {_device?.InputReports} · game commands {_device?.OutputReports} · game audio {_device?.AudioPackets} ms · Bluetooth audio packets {_audio.Sent}");
         _server?.Dispose();
         // Closing the server unplugs the pad; without this usbip-win2 would keep trying to plug it back in.
-        if (_attached) UsbIpTool.StopAttempts();
+        if (_attached) _host.StopAttempts();
         _reader?.Join(1500);
         _device?.Dispose();
         _audio.Dispose();
+        lock (_state) { LetGo(); _over = true; }
         _input.Dispose();
         _output.Dispose();
     }

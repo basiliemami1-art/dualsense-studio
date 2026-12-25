@@ -18,11 +18,21 @@ internal readonly record struct DriveFrame(float Rpm, int Cylinders, int Gear, f
 /// </summary>
 internal static class ForzaPacket
 {
+    /// <summary>Where the dashboard part begins; 0 = the packet has none, -1 = not a packet of these games.</summary>
+    private static int Dash(int length) => length switch { 232 => 0, 311 or 331 => 232, 324 => 244, _ => -1 };
+
+    /// <summary>
+    /// The first number, IsRaceOn: 1 while someone drives, 0 in a menu, on pause and while the game loads. The engine's
+    /// numbers stay as they were in a menu, so they say nothing about it.
+    /// </summary>
+    public static bool Parked(ReadOnlySpan<byte> p) => Dash(p.Length) >= 0 && BinaryPrimitives.ReadInt32LittleEndian(p) == 0;
+
+    /// <summary>Reads what the car is doing. False for a menu, too: see <see cref="Parked"/>.</summary>
     public static bool TryRead(ReadOnlySpan<byte> p, out DriveFrame frame)
     {
         frame = default;
-        var dash = p.Length switch { 232 => 0, 311 or 331 => 232, 324 => 244, _ => -1 };
-        if (dash < 0) return false;
+        var dash = Dash(p.Length);
+        if (dash < 0 || BinaryPrimitives.ReadInt32LittleEndian(p) != 1) return false;
         float maxRpm = Float(p, 8), rpm = Float(p, 16);
         if (!(maxRpm is > 0 and < 60000) || !(rpm is >= 0 and < 60000)) return false;
         float Mean(ReadOnlySpan<byte> packet, int at) =>
@@ -46,7 +56,10 @@ internal static class ForzaPacket
     private static float Finite(float v) => float.IsFinite(v) ? v : 0;
 }
 
-/// <summary>Receives a driving game's own data on this PC only (127.0.0.1); nothing is ever sent.</summary>
+/// <summary>
+/// Receives a driving game's own data on this PC only (127.0.0.1); nothing is ever sent. A null frame means that the
+/// game says nobody is driving right now; anything that cannot be read is dropped.
+/// </summary>
 internal sealed class DriveTelemetry : IDisposable
 {
     private readonly UdpClient _udp;
@@ -54,7 +67,7 @@ internal sealed class DriveTelemetry : IDisposable
     private volatile bool _stop;
     public int Port { get; }
 
-    public DriveTelemetry(int port, Action<DriveFrame> received)
+    public DriveTelemetry(int port, Action<DriveFrame?> received)
     {
         _udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, port));
         Port = ((IPEndPoint)_udp.Client.LocalEndPoint!).Port;
@@ -63,7 +76,12 @@ internal sealed class DriveTelemetry : IDisposable
             var from = new IPEndPoint(IPAddress.Any, 0);
             while (!_stop)
             {
-                try { if (ForzaPacket.TryRead(_udp.Receive(ref from), out var frame)) received(frame); }
+                try
+                {
+                    var packet = _udp.Receive(ref from);
+                    if (ForzaPacket.TryRead(packet, out var frame)) received(frame);
+                    else if (ForzaPacket.Parked(packet)) received(null);
+                }
                 catch (SocketException) { if (_stop) return; }
                 catch (ObjectDisposedException) { return; }
             }

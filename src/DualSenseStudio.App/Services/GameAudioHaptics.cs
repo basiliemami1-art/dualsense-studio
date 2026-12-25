@@ -124,6 +124,7 @@ internal sealed class GameAudioWorker : IDisposable
 
     public void Dispose()
     {
+        if (_stop) return;
         _stop = true;
         _changed.Set();
         if (_thread.Join(3500)) _changed.Dispose();
@@ -144,10 +145,11 @@ internal sealed class GameAudioCapture : IGameCapture
     private readonly SoundTap? _tap;
 
     /// <param name="tap">Gets all of the sound; without it only the bass goes to the buffer.</param>
-    public GameAudioCapture(uint processId, SoundTap? tap = null)
+    /// <param name="activate">Opens the sound of one process; tests pass their own.</param>
+    public GameAudioCapture(uint processId, SoundTap? tap = null, Func<uint, Wasapi.IAudioClient>? activate = null)
     {
         _tap = tap;
-        try { _client = ProcessLoopback.Activate(processId); }
+        try { _client = (activate ?? ProcessLoopback.Activate)(processId); }
         catch { _event.Dispose(); throw; }
         try
         {

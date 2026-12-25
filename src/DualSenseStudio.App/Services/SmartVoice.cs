@@ -11,7 +11,27 @@ public enum SmartEffect { Shot, Blast, Heartbeat, Rain, Road, Engine, Gear, Bow,
 /// One short effect. Strength 0-1.5, Weight 0 (light) to 1 (deep), Balance 0 (left) to 1 (right), At in Stopwatch ticks.
 /// Own: the player's own shot, which takes the place of the game's own vibration, or their own heart, which has a switch of its own. Room: seconds until the next one.
 /// </summary>
-internal readonly record struct SmartHit(SmartEffect Kind, float Strength, float Weight, float Balance, long At, bool Own = false, float Room = 1);
+internal readonly record struct SmartHit(SmartEffect Kind, float Strength, float Weight, float Balance, long At, bool Own = false, float Room = 1)
+{
+    /// <summary>The drive this came from (<see cref="SmartVoice.Drive"/>); 0 = not from a driving game's data.</summary>
+    public int Drive { get; init; }
+    /// <summary>When it was handed over to be played, in Stopwatch ticks; 0 = not measured.</summary>
+    public long Told { get; init; }
+}
+
+/// <summary>The last 128 delays of one step, in ms. Written on one thread without waiting or allocating; read on another.</summary>
+internal sealed class Delays
+{
+    private readonly float[] _ms = new float[128];
+    private int _count;
+    public int Count => Volatile.Read(ref _count);
+    public void Add(long ticks) { _ms[_count & (_ms.Length - 1)] = ticks * 1000f / Stopwatch.Frequency; Volatile.Write(ref _count, _count + 1); }
+    public (float Median, float P95) Read()
+    {
+        var known = _ms.Take(Math.Min(Count, _ms.Length)).Order().ToArray();
+        return known.Length == 0 ? default : (known[known.Length / 2], known[Math.Min(known.Length - 1, known.Length * 95 / 100)]);
+    }
+}
 
 /// <summary>
 /// Turns events and lasting sounds into waveforms for the two voice coils, added to whatever is already playing.
@@ -35,6 +55,10 @@ internal sealed class SmartVoice
     public long FeltDelay { get; set; } = Stopwatch.Frequency * 18 / 1000;
 
     private readonly ConcurrentQueue<SmartHit> _hits = new();
+    private int _drive = 1;
+    /// <summary>Counts the times someone drove; hits of an earlier one are no longer played.</summary>
+    public int Drive => Volatile.Read(ref _drive);
+    public void EndDrive() => Interlocked.Increment(ref _drive);
     private sealed record Scene(SoundScene Sound, long At);
     private Scene _scene = new(default, 0);
     private SmartProfile _profile = new();
@@ -69,6 +93,8 @@ internal sealed class SmartVoice
 
     /// <summary>Whether the last block had anything in it.</summary>
     public bool Active { get; private set; }
+    /// <summary>From handing a hit over until it is in the waveform that goes to the controller next. Counts what was played.</summary>
+    public Delays Sent { get; } = new();
 
     public void Configure(SmartProfile profile) { Volatile.Write(ref _profile, profile); }
     public void Push(SmartHit hit) { if (_hits.Count < 64) _hits.Enqueue(hit); }
@@ -120,10 +146,12 @@ internal sealed class SmartVoice
         _feltAlive = texture > 0 && Felt.Read(_feltLeft.AsSpan(0, frames), _feltRight.AsSpan(0, frames), start - FeltDelay, ticksPerFrame, _gate < .02f && _nextWait < 0);
         for (var n = _hits.Count; n > 0 && _hits.TryDequeue(out var hit); n--)
         {
+            if (hit.Drive != 0 && hit.Drive != Drive) continue;
             if (hit.At > now) { _hits.Enqueue(hit); continue; }
             // Left over from a time without a controller: too late to be part of anything.
             if (start - hit.At > Stopwatch.Frequency / 7) continue;
             Start(hit, Math.Max(0, (int)((hit.At - start) / ticksPerFrame)));
+            if (hit.Told != 0) Sent.Add(Stopwatch.GetTimestamp() - hit.Told);
         }
         GiveWay(left, right, rumble);
         if (_boomLeft > 0 && (_boomLeft -= frames) <= 0) { _boomLeft = 0; _boomGain = 0; }
@@ -280,8 +308,8 @@ internal sealed class SmartVoice
             // Most weapons stay in the middle; the full force is kept for the heavy ones.
             case SmartEffect.Shot:
                 // Rounds that follow each other quickly must have ended before the next, or they blur into a buzz.
-                var decay = Math.Min(.013f + .042f * w * w, hit.Room * .17f);
-                Add(wait, strength * (.62f + .33f * w), 112 - 50 * w, .3f, decay, .0022f + .0015f * w, left, right);
+                var decay = Math.Min((.013f + .042f * w * w) * profile.Length / 100f, hit.Room * .17f);
+                Add(wait, strength * (.62f + .33f * w), (112 - 50 * w) * profile.Pitch / 100f, .3f, decay, .0022f + .0015f * w, left, right);
                 if (hit.Own) (_yieldWait, _yieldNext) = (wait, (int)(Rate * Math.Min(.05 + 4 * decay, hit.Room * .9)));
                 break;
             case SmartEffect.Blast:

@@ -4,7 +4,7 @@ namespace DualSenseStudio.App.Controls;
 
 /// <summary>
 /// The light theme is the dark palette with its lightness turned around: dark surfaces become pale,
-/// light text becomes dark, and bright accents are deepened so they keep their contrast on white.
+/// light text becomes dark, and bright accents are deepened until they can be read on every pale surface.
 /// Hue, saturation and alpha are kept, so every state (hover, selected, warning) keeps its meaning.
 /// </summary>
 internal static class Palette
@@ -22,11 +22,16 @@ internal static class Palette
             h = max == r ? (g - b) / d + (g < b ? 6 : 0) : max == g ? (b - r) / d + 2 : (r - g) / d + 4;
             h /= 6;
         }
-        if (l < .40) { l = .985 - l * .42; s *= .75; }   // surfaces and borders
-        else if (l > .70) l = .10 + (1 - l) * 1.3;        // text
-        else l *= .62;                                     // accents
-        return FromHsl(c.A, h, s, l);
+        if (l < .40) return FromHsl(c.A, h, s * .75, .985 - l * .42);   // surfaces and borders
+        l = l > .70 ? .10 + (1 - l) * 1.3 : l * .62;                    // text, accents
+        // Equal lightness is not equal brightness: a green needs to go further down than a violet.
+        var ink = FromHsl(c.A, h, s, l);
+        while (l > .1 && .2126 * ink.ScR + .7152 * ink.ScG + .0722 * ink.ScB > Darkest) ink = FromHsl(c.A, h, s, l -= .01);
+        return ink;
     }
+
+    /// <summary>Words of this brightness have a contrast of 4.5 on the darkest surface of the light theme.</summary>
+    private const double Darkest = .085;
 
     public static Brush Map(Brush brush)
     {

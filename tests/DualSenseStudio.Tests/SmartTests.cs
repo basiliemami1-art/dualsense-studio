@@ -832,12 +832,12 @@ public sealed class SmartTests
 
     // ---- Driving data ----------------------------------------------------------------------------------
 
-    private static byte[] Packet(int length, float rpm = 6000, int gear = 3, float speed = 40, byte gas = 255, byte brake = 0, float rough = .1f, int kerb = 0, float puddle = 0, float slip = .2f, float accel = 3, float smash = 0, int cylinders = 6)
+    private static byte[] Packet(int length, float rpm = 6000, int gear = 3, float speed = 40, byte gas = 255, byte brake = 0, float rough = .1f, int kerb = 0, float puddle = 0, float slip = .2f, float accel = 3, float smash = 0, int cylinders = 6, int race = 1)
     {
         var p = new byte[length];
         void F(int at, float v) => BinaryPrimitives.WriteSingleLittleEndian(p.AsSpan(at), v);
         void I(int at, int v) => BinaryPrimitives.WriteInt32LittleEndian(p.AsSpan(at), v);
-        I(0, 1); F(8, 8000); F(12, 900); F(16, rpm); F(20, accel);
+        I(0, race); F(8, 8000); F(12, 900); F(16, rpm); F(20, accel);
         I(116, kerb);
         for (var w = 0; w < 4; w++) { F(132 + 4 * w, puddle); F(148 + 4 * w, rough); F(180 + 4 * w, slip); }
         I(228, cylinders);
@@ -861,12 +861,30 @@ public sealed class SmartTests
         Assert.Equal(0, ForzaPacket.TryRead(Packet(length, gear: 0), out f) ? f.Gear : -1);
     }
 
+    [Theory]
+    [InlineData(232)]
+    [InlineData(311)]
+    [InlineData(324)]
+    [InlineData(331)]
+    public void A_packet_from_a_menu_is_not_driving_whatever_the_engine_does(int length)
+    {
+        // The engine still turns in the pause menu; only the first four bytes say that nobody is driving.
+        Assert.True(ForzaPacket.TryRead(Packet(length, rpm: 4500, gear: 4, speed: 33), out _));
+        Assert.False(ForzaPacket.TryRead(Packet(length, rpm: 4500, gear: 4, speed: 33, race: 0), out var f));
+        Assert.Equal(default, f);
+        // Neither of the two values the game documents: not taken for driving either.
+        foreach (var odd in new[] { 2, -1, 256, int.MaxValue }) Assert.False(ForzaPacket.TryRead(Packet(length, race: odd), out _));
+    }
+
     [Fact]
     public void Anything_that_is_not_a_packet_is_ignored()
     {
         Assert.True(ForzaPacket.TryRead(Packet(232), out var sled) && sled is { Gear: 0, Speed: 0 });
         foreach (var length in new[] { 0, 4, 231, 233, 310, 323, 325, 1500 }) Assert.False(ForzaPacket.TryRead(new byte[length], out _));
-        Assert.False(ForzaPacket.TryRead(new byte[324], out _)); // a menu: no engine
+        foreach (var length in new[] { 0, 3, 4, 231, 233, 1500 }) Assert.False(ForzaPacket.Parked(new byte[length]));
+        // A menu before the first race: every number is still zero.
+        Assert.True(!ForzaPacket.TryRead(new byte[324], out _) && ForzaPacket.Parked(new byte[324]));
+        Assert.False(ForzaPacket.Parked(Packet(324)) || ForzaPacket.Parked(Packet(324, race: 2)));
         Assert.False(ForzaPacket.TryRead(Packet(324, rpm: float.NaN), out _));
         Assert.True(ForzaPacket.TryRead(Packet(324, speed: float.NaN, rough: float.PositiveInfinity, slip: float.NaN, accel: float.NaN), out var f));
         Assert.True(float.IsFinite(f.Speed + f.Rough + f.Slip + f.Impact));
@@ -930,7 +948,8 @@ public sealed class SmartTests
         private readonly Queue<float[]> _packets = new();
         public void Send(float[] stereo) { lock (_packets) _packets.Enqueue(stereo); _signal.Set(); }
         public void Pull(BassBuffer buffer) { lock (_packets) while (_packets.TryDequeue(out var p)) tap(p); }
-        public void Dispose() => _signal.Dispose();
+        public volatile bool Closed;
+        public void Dispose() { Closed = true; _signal.Dispose(); }
     }
 
     private static void Until(Func<bool> done, string what)
@@ -1004,6 +1023,118 @@ public sealed class SmartTests
         Assert.Contains(said, m => m.Contains(port.ToString()));
     }
 
+    /// <summary>A driving game on this PC, and what the two actuators would be given.</summary>
+    private sealed class Road : IDisposable
+    {
+        private readonly UdpClient _game;
+        public SmartHaptics Smart { get; }
+        public Road(SmartProfile profile, int delay = 0, int dataMs = 60000, Func<uint, SoundTap, IGameCapture>? listen = null)
+        {
+            using var probe = new UdpClient(0); var port = ((System.Net.IPEndPoint)probe.Client.LocalEndPoint!).Port; probe.Close();
+            Smart = new SmartHaptics(_ => { }, listen) { DataMs = dataMs };
+            Smart.Configure(new(true, profile, false, port, delay));
+            _game = new UdpClient("127.0.0.1", port);
+        }
+        public void Send(byte[] packet) => _game.Send(packet);
+        /// <summary>The strongest moment of the next <paramref name="ms"/> milliseconds.</summary>
+        public float Felt(int ms)
+        {
+            var most = 0f;
+            for (var end = Stopwatch.GetTimestamp() + ms * Stopwatch.Frequency / 1000; Stopwatch.GetTimestamp() < end; Thread.Sleep(5))
+            {
+                float[] left = new float[480], right = new float[480];
+                Smart.Voice.Render(left, right, Stopwatch.GetTimestamp(), Stopwatch.Frequency / 48000d);
+                foreach (var v in left.Concat(right)) most = Math.Max(most, Math.Abs(v));
+            }
+            return most;
+        }
+        public void Dispose() { Smart.Dispose(); _game.Dispose(); }
+    }
+
+    [Theory]
+    [InlineData(232)]
+    [InlineData(311)]
+    [InlineData(324)]
+    [InlineData(331)]
+    public void The_pause_menu_ends_everything_the_car_does_and_driving_on_brings_no_knock(int length)
+    {
+        // The data would stay fresh for a minute here: only the game's own word can end it.
+        using var drive = new Road(SmartProfile.Driving);
+        var smart = drive.Smart;
+        float Level(SmartEffect e) => smart.Status().Levels![(int)e];
+        byte[] Car(int race = 1, int gear = 4, float accel = 3) => Packet(length, rpm: 4500, gear: gear, speed: 33, brake: 255, slip: 1.6f, accel: accel, smash: length == 324 && accel > 50 ? 9 : 0, race: race);
+        Until(() => { drive.Send(Car()); return smart.Status().Driving; }, "driving");
+        Assert.True(Level(SmartEffect.Engine) > .5f);
+        if (length != 232) Assert.True(smart.Triggers(false)!.Value.BrakeBuzz > 0);
+        Until(() => { drive.Send(Car()); return drive.Felt(20) > .05f; }, "engine in the hands");
+
+        for (var again = 0; again < 2; again++)
+        {
+            drive.Send(Car(race: 0));
+            Until(() => !smart.Status().Driving, "menu");
+            Assert.Equal((0, 0), (Level(SmartEffect.Engine), Level(SmartEffect.Road)));
+            Assert.Equal(0, smart.Triggers(false)!.Value.BrakeBuzz);
+            // The last of it fades within the smoothing time, counted in what was played: the wind takes longest.
+            for (var blocks = 0; drive.Felt(1) > 0; blocks++) Assert.True(blocks < 80, "still felt after 0.8 s");
+            Assert.Equal(0, drive.Felt(60));
+        }
+        // Back on the road in another gear, against a wall: that is where the car is, not what just happened.
+        Until(() => { drive.Send(Car(gear: 2, accel: 120)); return smart.Status().Driving; }, "driving again");
+        Assert.Equal((0, 0, 0), (Level(SmartEffect.Gear), Level(SmartEffect.Blast), Level(SmartEffect.Shot)));
+        if (length == 232) return;
+        Until(() => { drive.Send(Car(gear: 3)); return Level(SmartEffect.Gear) > .5f; }, "a real gear change");
+        Assert.Equal(0, Level(SmartEffect.Blast));
+        Until(() => { drive.Send(Car(gear: 3, accel: 120)); return Level(SmartEffect.Blast) > .5f; }, "a real crash");
+    }
+
+    [Fact]
+    public void A_knock_that_still_waits_for_its_delay_is_dropped_by_the_menu()
+    {
+        var quiet = SmartProfile.Driving with { Engine = 0, Road = 0, Wind = 0, Rain = 0 };
+        foreach (var menu in new[] { false, true })
+        {
+            using var drive = new Road(quiet, delay: 250);
+            Until(() => { drive.Send(Packet(324, gear: 3)); return drive.Smart.Status().Driving; }, "driving");
+            Until(() => { drive.Send(Packet(324, gear: 4)); return drive.Smart.Status().Levels![(int)SmartEffect.Gear] > .5f; }, "gear");
+            if (menu) { drive.Send(Packet(324, gear: 4, race: 0)); Until(() => !drive.Smart.Status().Driving, "menu"); }
+            var felt = drive.Felt(450);
+            Assert.True(menu ? felt == 0 : felt > .2f, $"menu {menu}: {felt}");
+        }
+    }
+
+    [Fact]
+    public void Data_that_stops_without_a_word_still_runs_out_and_odd_packets_keep_nothing_alive()
+    {
+        using var drive = new Road(SmartProfile.Driving, dataMs: 300);
+        Until(() => { drive.Send(Packet(324)); return drive.Smart.Status().Driving; }, "driving");
+        byte[][] odd = [new byte[3], new byte[323], Packet(324, race: 7), Packet(324, rpm: float.NaN), Packet(311, rpm: -5)];
+        var since = Environment.TickCount64;
+        Until(() => { foreach (var p in odd) drive.Send(p); return !drive.Smart.Status().Driving; }, "ran out");
+        Assert.True(Environment.TickCount64 - since >= 200, "ended before the data had run out");
+        // The gap ended the drive: the next packet does not compare gears with the one before it.
+        Until(() => { drive.Send(Packet(324, gear: 6, accel: 150)); return drive.Smart.Status().Driving; }, "driving again");
+        Assert.Equal((0, 0), (drive.Smart.Status().Levels![(int)SmartEffect.Gear], drive.Smart.Status().Levels![(int)SmartEffect.Blast]));
+    }
+
+    [Fact]
+    public async Task A_menu_is_never_undone_by_the_sound_that_arrives_beside_it()
+    {
+        PlayedGame? game = null;
+        using var drive = new Road(SmartProfile.Driving, listen: (_, tap) => { var opened = new PlayedGame(tap); Volatile.Write(ref game, opened); return opened; });
+        Until(() => { drive.Smart.Update(SmartState.Listening, 42, "MockGame", new PadState(), Environment.TickCount64); return Volatile.Read(ref game) != null; }, "sound");
+        using var stop = new CancellationTokenSource();
+        var sound = Task.Run(() => { while (!stop.IsCancellationRequested) { Volatile.Read(ref game)!.Send(new float[960]); Thread.Sleep(1); } });
+        for (var round = 0; round < 60; round++)
+        {
+            Until(() => { drive.Send(Packet(324)); return drive.Smart.Status().Driving; }, "driving");
+            drive.Send(Packet(324, race: 0));
+            Until(() => !drive.Smart.Status().Driving, "menu");
+        }
+        drive.Felt(300);
+        Assert.Equal(0, drive.Felt(200));
+        stop.Cancel(); await sound;
+    }
+
     [Fact]
     public void Drawing_a_bow_creaks_and_letting_go_snaps()
     {
@@ -1023,6 +1154,79 @@ public sealed class SmartTests
         Thread.Sleep(600);
         for (var p = 1d; p >= 0; p -= .02) Pull(p);
         Assert.True(Bow() < .4f);
+    }
+
+    [Fact]
+    public void A_game_that_went_to_the_background_keeps_its_name_and_loses_its_listener()
+    {
+        PlayedGame? game = null; var opened = 0;
+        using var smart = new SmartHaptics(_ => { }, (_, tap) => { opened++; var played = new PlayedGame(tap); Volatile.Write(ref game, played); return played; });
+        smart.Configure(new(true, SmartProfile.Shooter, false, 0, 0));
+        void See(SmartState state, uint pid, string exe) => smart.Update(state, pid, exe, new PadState(), Environment.TickCount64);
+        Until(() => { See(SmartState.Listening, 42, "GameA"); return smart.Status().State == SmartState.Listening; }, "listening");
+        // Alt+Tab: the process is still there, and nobody listens to it.
+        See(SmartState.NoGame, 42, "GameA");
+        Assert.Equal((SmartState.NoGame, "GameA"), (smart.Status().State, smart.Status().Game));
+        Until(() => Volatile.Read(ref game)!.Closed, "capture released");
+        for (var i = 0; i < 20; i++) { See(SmartState.NoGame, 42, "GameA"); Thread.Sleep(5); }
+        Assert.Equal(1, opened);
+        See(SmartState.NoGame, 0, "");
+        Assert.Equal("", smart.Status().Game);
+    }
+
+    [Fact]
+    public void The_tracker_follows_the_game_in_front_and_remembers_the_last_one_while_it_is_open()
+    {
+        using var tracker = new GameTracker(exe => exe.StartsWith("Game"));
+        var open = new HashSet<string> { "GameA", "GameB" };
+        bool Running(int pid, string exe) => open.Contains(exe);
+        GameTracker.Tracked See(GameTracker.Tracked before, string? path, int pid = 7, bool full = false) => tracker.Next(before, pid, path, () => full, Running);
+        var a = See(new(), @"D:\Games\GameA.exe");
+        Assert.Equal(new("GameA", 7, true), a);
+        // The Studio window, the desktop, a browser in full screen, Windows itself: none of them is a game.
+        var studio = See(a, @"D:\Studio\DualSenseStudio.exe", Environment.ProcessId, true);
+        for (var look = 0; look < 5; look++) studio = See(studio, @"D:\Studio\DualSenseStudio.exe", Environment.ProcessId, true);
+        Assert.Equal(new("GameA", 7, false), studio);
+        Assert.Equal(studio, See(a, null, 0));
+        Assert.Equal(studio, See(a, @"C:\Apps\chrome.exe", 9, true));
+        Assert.Equal(studio, See(a, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), 9, true));
+        // Unknown and in a window: not a game. In full screen: one.
+        Assert.Equal(studio, See(a, @"C:\Apps\Unknown.exe", 9));
+        Assert.Equal(new("Unknown", 9, true), See(a, @"C:\Apps\Unknown.exe", 9, true));
+        var b = See(studio, @"D:\Games\GameB.exe", 8);
+        Assert.Equal(new("GameB", 8, true), b);
+        // B is closed while Studio is in front: which game is meant is no longer clear, so none is named.
+        open.Remove("GameB");
+        Assert.Equal(new(), See(b, null, 0));
+        open.Remove("GameA");
+        Assert.Equal(new(), See(studio, null, 0));
+    }
+
+    [Fact]
+    public void Leaving_a_game_out_is_kept_and_an_older_library_still_opens()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "dss-games-" + Guid.NewGuid().ToString("N")); var path = Path.Combine(folder, "games.json");
+        try
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(path, "[{\"Exe\":\"Old\",\"Mode\":2,\"Profile\":1,\"Learned\":1}]");
+            using (var library = new GameLibrary(path))
+            {
+                Assert.True(library.Get("Old") is { NoSmart: false, Mode: 2, Profile: 1, Learned: 1 });
+                library.Update("old", g => g with { NoSmart = true });
+                library.Update("Other", g => g with { Mode = 1 });
+                // What is learned later does not undo it.
+                library.Update("Old", g => g with { Learned = 2, LastPlayed = DateTime.Now });
+            }
+            using (var again = new GameLibrary(path))
+            {
+                Assert.True(again.Get("Old") is { NoSmart: true, Mode: 2, Profile: 1, Learned: 2 } && again.Get("Other") is { NoSmart: false });
+                again.Update("Old", g => g with { NoSmart = false });
+            }
+            using var last = new GameLibrary(path);
+            Assert.True(last.Get("Old") is { NoSmart: false, Mode: 2 });
+        }
+        finally { Directory.Delete(folder, true); }
     }
 
     [Fact]

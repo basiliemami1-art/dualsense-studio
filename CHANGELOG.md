@@ -2,6 +2,22 @@
 
 All notable changes to DualSense Studio. Documentation is available in [English](README.md) and [Persian (فارسی)](README.fa.md).
 
+## Unreleased
+
+- **Smart haptics takes music for a shot far less often.** On made-up sounds, 1,116 mistakes in and around music became 291, and 2 of 279 single shots in music more are missed. An explosion that needs a second look comes about 60 ms later. It has not been measured with recordings of real games. [Numbers](https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/SMART-HAPTICS.md#what-was-measured).
+- Forza's Data Out: gears, engine and road stay silent in menus, on pause and while the game loads. Before, a car that stood in the menu went on running in your hands.
+- The switches for one game stay in reach after Alt+Tab: the page keeps showing the game that is open behind the window.
+- A controller that drops out and comes straight back has the game again at once. Before, a second drop within five seconds left the game without a controller for up to five.
+- Turning native mode off, pausing effects or closing the app takes back the trigger effects and motors a game left on. Turning the bridge off no longer waits for a start that is still under way.
+- **Small windows.** From 790 × 520 on, every page fits: the tools move into the title bar, the profile into the line at the bottom, and texts wrap instead of being cut off.
+- **Simple view**, next to the full one: it hides the advanced pages and sections, changes no setting, and names every hidden feature that is on. A short guide in five steps can be opened again at any time.
+- Every control has a name for screen readers, all pages can be used with the keyboard alone, and all texts have a contrast of at least 4.5 to 1 in all themes, large ones 3 to 1.
+- 3D view: a choice of quality (automatic, low power, high) and of 30 or 60 pictures a second. The automatic one gives up pixels before smoothness when the graphics chip cannot keep up, and takes them back slowly. On the Intel graphics of the test PC that is 60 pictures a second in front instead of 41, with fewer pixels, and about 16 MiB less memory. [Numbers](https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/PERFORMANCE.md).
+- Pages that are longer than the window fade out at the edge where there is more to see.
+- The game list follows at once when you switch to or from the light theme. Before, its rows kept their old colours and could not be read until the next start.
+- Persian: percent signs, battery and levels stand on the same side of the number everywhere, and a status line without a reason no longer ends in a colon.
+- A new icon.
+
 ## 2.3.0 — 2026-12-24
 
 - **Smart haptics**, for games without DualSense support, with a switch of its own on a new page and in the title bar. It is off until you turn it on.

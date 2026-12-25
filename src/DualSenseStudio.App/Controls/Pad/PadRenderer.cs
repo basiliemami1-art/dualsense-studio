@@ -30,7 +30,7 @@ internal sealed unsafe class PadRenderer : IDisposable
     private readonly nint[] _shaders = new nint[8];
     private nint _layout, _vertices, _indices, _frame, _part, _screen, _last, _linear, _compare, _cullBack, _cullFront, _cullNone, _depthOn, _depthOff;
     private nint _edges, _marks, _shadow, _shadowDepth, _shadowSeen;
-    private const int ShadowSize = 1024;
+    private int _shadowSize;
     private readonly List<Drawn> _drawn = new(40);
 
     internal PadRenderer(bool software)
@@ -51,10 +51,20 @@ internal sealed unsafe class PadRenderer : IDisposable
             _linear = MakeSampler(_device, false); _compare = MakeSampler(_device, true);
             _cullBack = MakeRaster(_device, 3, true); _cullFront = MakeRaster(_device, 2, true); _cullNone = MakeRaster(_device, 1, true);
             _depthOn = MakeDepthState(_device, true); _depthOff = MakeDepthState(_device, false);
-            _shadow = MakeTexture(_device, new() { Width = ShadowSize, Height = ShadowSize, Format = Depth16, Bind = AsDepth | AsTexture });
-            _shadowDepth = ViewDepth(_device, _shadow, false); _shadowSeen = ViewDepthAsTexture(_device, _shadow, false);
+            Shadows(1024);
         }
         catch { Dispose(); throw; }
+    }
+
+    /// <summary>The shadow map, in another size. The shader measures in parts of it, so nothing else changes.</summary>
+    internal void Shadows(int size)
+    {
+        if (size == _shadowSize) return;
+        Release(ref _shadowSeen); Release(ref _shadowDepth); Release(ref _shadow);
+        _shadowSize = 0;
+        _shadow = MakeTexture(_device, new() { Width = size, Height = size, Format = Depth16, Bind = AsDepth | AsTexture });
+        _shadowDepth = ViewDepth(_device, _shadow, false); _shadowSeen = ViewDepthAsTexture(_device, _shadow, false);
+        _shadowSize = size;
     }
 
     private nint Picture(byte* pixels)
@@ -230,7 +240,7 @@ internal sealed unsafe class PadRenderer : IDisposable
         int W(int level) => Canvas.Shrunk(canvas.Width, level);
         int H(int level) => Canvas.Shrunk(canvas.Height, level);
         const int last = Canvas.Levels - 1;
-        Scene(0, _shadowDepth, ShadowSize, ShadowSize, 0);
+        Scene(0, _shadowDepth, _shadowSize, _shadowSize, 0);
         // Glow, from a small picture of its own: what is brighter than white, smaller and smaller, then back up again.
         Scene(canvas.Few, canvas.FewDepth, W(0), H(0), 0);
         Flat();

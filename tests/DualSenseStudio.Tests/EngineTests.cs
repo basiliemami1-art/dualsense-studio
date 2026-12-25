@@ -210,11 +210,48 @@ public sealed class EngineTests : IDisposable
     }
 
     [Fact]
+    public void AControllerThatComesStraightBackDoesNotKeepTheGameWaiting()
+    {
+        // A short drop of the radio, right after the game got its pad. The driver works, so nothing needs a pause.
+        Start(Safe);
+        _pad.Unplug();
+        Until(() => !_engine!.Frame.Status.Connected && !_output.IsConnected, "gone");
+        _pad.Plug();
+        Until(() => _engine!.Frame.Status.Connected, "the controller is seen again");
+        var since = Environment.TickCount64;
+        Until(() => _output.IsConnected, "the game has its pad again");
+        Assert.InRange(Environment.TickCount64 - since, 0, 700);
+    }
+
+    [Fact]
+    public void AClosedEngineIsHeldByNothingItWasGiven()
+    {
+        // The games' library and the pad live on. Whatever they still know of the engine keeps its threads and handles, too.
+        var library = new GameLibrary(Path.Combine(_folder, "games.json"));
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        WeakReference OpenAndClose()
+        {
+            var engine = new ControllerEngine(Safe, _output, library, padHidden: () => false);
+            _engine = engine;
+            Until(() => engine.Frame.Status is { Connected: true, VirtualConnected: true }, "controller and output ready");
+            _engine = null; engine.Dispose();
+            return new(engine);
+        }
+        var closed = OpenAndClose();
+        for (var i = 0; closed.IsAlive && i < 50; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); Thread.Sleep(20); }
+        Assert.False(closed.IsAlive);
+        GC.KeepAlive(library);
+    }
+
+    [Fact]
     public void AFailingDriverRestartsTheLoopInsteadOfEndingIt()
     {
         Start(Safe);
         _output.FailNextUpdate = true;
         Until(() => Log().Any(l => l.Contains("simulated driver failure")), "failure reported");
+        // It says so first and lets go of SDL after that. A controller opened by another thread while SDL shuts down stays in
+        // SDL's list as invalid, and the next SDL_Quit never returns; so wait until the loop looks for controllers again.
+        Until(() => _engine!.Frame.Status is { Connected: false, Error: "" }, "loop looking again");
         _pad.Forget();
         _pad.Plug();
         Until(() => _engine!.Frame.Status is { Connected: true, VirtualConnected: true }, "loop running again");

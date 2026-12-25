@@ -25,9 +25,10 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="../../site/assets/patches/*.json" Link="patches/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../OwnFolder.cs" Link="OwnFolder.cs" />
     <Compile Include="../../src/DualSenseStudio.App/Models/*.cs" Link="Models/%(Filename)%(Extension)" />
     <Compile Include="../../src/DualSenseStudio.App/Services/*.cs" Exclude="../../src/DualSenseStudio.App/Services/UpdateService.cs;../../src/DualSenseStudio.App/Services/RawInputGamepadService.cs" Link="Services/%(Filename)%(Extension)" />
-    <Compile Include="../../src/DualSenseStudio.App/Controls/Pad/Direct3D.cs;../../src/DualSenseStudio.App/Controls/Pad/PadModel.cs;../../src/DualSenseStudio.App/Controls/Pad/PadPose.cs;../../src/DualSenseStudio.App/Controls/Pad/PadRenderer.cs" Link="Pad/%(Filename)%(Extension)" />
+    <Compile Include="../../src/DualSenseStudio.App/Controls/Pad/Direct3D.cs;../../src/DualSenseStudio.App/Controls/Pad/PadModel.cs;../../src/DualSenseStudio.App/Controls/Pad/PadPose.cs;../../src/DualSenseStudio.App/Controls/Pad/PadQuality.cs;../../src/DualSenseStudio.App/Controls/Pad/PadRenderer.cs" Link="Pad/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../src/DualSenseStudio.App/Assets/pad.model" LogicalName="DualSenseStudio.App.Assets.pad.model" />
     <EmbeddedResource Include="../../src/DualSenseStudio.App/Assets/pad.shaders" LogicalName="DualSenseStudio.App.Assets.pad.shaders" />
     <EmbeddedResource Include="../../src/DualSenseStudio.App/Controls/Pad/pad.hlsl" LogicalName="pad.hlsl" />

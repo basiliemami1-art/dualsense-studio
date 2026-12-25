@@ -111,8 +111,19 @@ public sealed class ControllerAudio : IDisposable
     /// <summary>Smart haptics' own effects, added to the game's vibration while set. Needs the HD lane.</summary>
     internal SmartVoice? Smart { set => Volatile.Write(ref _smart, value); }
 
-    public ControllerAudio()
+    /// <summary>The open way to the controller: Bluetooth reports or its USB audio. Neither: why not.</summary>
+    internal readonly record struct Way(IPadOutput? Pad, IHapticStream? Stream, string Why = "");
+    private readonly Func<ControllerAudioTarget, Way> _open;
+    private static Way OpenWay(ControllerAudioTarget target) => target.Bluetooth
+        ? new(HidOutput.OpenBluetoothDualSense(target.HidPath, out var why), null, why)
+        : new(null, new UsbControllerStream(target.UsbEndpointId));
+
+    public ControllerAudio() : this(OpenWay) { }
+
+    /// <summary>Tests pass a controller of their own.</summary>
+    internal ControllerAudio(Func<ControllerAudioTarget, Way> open)
     {
+        _open = open;
         _thread = new Thread(Run) { IsBackground = true, Name = "DualSense HD haptics" };
         _thread.SetApartmentState(ApartmentState.MTA);
         _thread.Start();
@@ -143,8 +154,8 @@ public sealed class ControllerAudio : IDisposable
         var session = Volatile.Read(ref _session);
         var synth = new RumbleSynth();
         var decimator = new HapticDecimator();
-        HidOutput? hid = null;
-        UsbControllerStream? usb = null;
+        IPadOutput? hid = null;
+        IHapticStream? usb = null;
         ControllerAudioTarget? opened = null;
         var left = new float[MaxUsbChunk]; var right = new float[MaxUsbChunk];
         var silence = new float[MaxUsbChunk * 2];          // USB speaker channels stay silent
@@ -170,7 +181,7 @@ public sealed class ControllerAudio : IDisposable
         {
             if (hid != null) Report("ارسال هپتیک بلوتوث متوقف شد.");
             hid?.Dispose(); usb?.Dispose(); hid = null; usb = null;
-            laneOpen = false; decimator.Reset(); failures = 0;
+            laneOpen = false; quietHaptics = HoldBlocks + 1; decimator.Reset(); failures = 0;
             sweepHz = 0; peakL = peakR = 0;
             Cancel();
         }
@@ -245,13 +256,13 @@ public sealed class ControllerAudio : IDisposable
                         {
                             if (target.Bluetooth)
                             {
-                                hid = HidOutput.OpenBluetoothDualSense(target.HidPath, out var why);
+                                (hid, _, var why) = _open(target);
                                 if (hid == null) Report($"هپتیک HD بلوتوث آماده نشد: {why}");
                                 else { nextPacket = Stopwatch.GetTimestamp(); Report("هپتیک HD روی بلوتوث فعال شد (گزارش 0x39)."); }
                             }
                             else if (target.UsbEndpointId.Length > 0)
                             {
-                                usb = new UsbControllerStream(target.UsbEndpointId);
+                                usb = _open(target).Stream;
                                 Report("هپتیک HD روی USB فعال شد (کانال‌های ۳ و ۴ دستگاه صوتی دسته).");
                             }
                         }

@@ -6,9 +6,22 @@ namespace DualSenseStudio.App.Services;
 /// <summary>Why smart haptics is or is not answering the game right now.</summary>
 public enum SmartState { Off, Paused, NoPad, Native, NoHd, NoGame, Excluded, Starting, Listening }
 
+/// <param name="Game">The program the player can switch smart haptics off for: in front, or still open behind this window.</param>
 /// <param name="Levels">How strongly each <see cref="SmartEffect"/> is playing, 0-1.</param>
+/// <param name="LeftOut">The player switched it off for <paramref name="Game"/>. Says nothing about who is listened to: that is the state's.</param>
 public sealed record SmartStatus(SmartState State = SmartState.Off, string Game = "", float[]? Levels = null, bool Driving = false, bool Seeing = false, float Danger = 0,
-    WeaponKind Weapon = WeaponKind.Unknown, int Rate = 0, bool Led = false, bool Pedal = false);
+    WeaponKind Weapon = WeaponKind.Unknown, int Rate = 0, bool Led = false, bool Pedal = false, bool LeftOut = false, SmartMeter? Meter = null);
+
+/// <summary>
+/// The three steps from the game's sound to the hands, each measured by itself, and what became of what was heard.
+/// Times in ms; none of them includes Windows' own sound queue, the radio or the actuators.
+/// </summary>
+/// <param name="SoundAge">Since sound last arrived; below 0: none has.</param>
+/// <param name="Found">From the sound's arrival until the event in it was recognised: the usual time and the slowest twentieth.</param>
+/// <param name="Sent">From there until it was in the waveform for the controller, the wait for its own moment included.</param>
+/// <param name="Heard">Sudden sounds noticed = <paramref name="Unsure"/> (no shot or blast after all) + <paramref name="Others"/> + <paramref name="Own"/> + the rest.</param>
+/// <param name="Knocks">What was played, whatever it came from: vibration and rhythm give shots that were not heard.</param>
+public sealed record SmartMeter(float SoundAge, (float Usual, float Slow) Found, (float Usual, float Slow) Sent, int Heard, int Unsure, int Others, int Own, int Knocks);
 
 internal sealed record SmartOptions(bool On, SmartProfile Profile, bool Screen, int Port, int DelayMs);
 
@@ -20,12 +33,14 @@ internal sealed record SmartOptions(bool On, SmartProfile Profile, bool Screen, 
 ///   * The player's own shots tell the weapon, and the weapon decides the recoil and how the triggers feel.
 ///   * What the game already answers with vibration of its own is left to it; its designers know what hit the player.
 ///   * A driving game's own data replaces guesses from the sound for engine, road and gears.
-///   * Hits that keep the beat of music are nearly silenced.
+///   * Every hit comes with how sure it is. Drums, notes and words are heard too, and stay below what is needed.
 /// </summary>
 internal sealed class SmartHaptics : IDisposable
 {
     /// <summary>Hits land this long after the sound: the time detection usually takes, so that their spacing stays true.</summary>
-    private const int LandMs = 15, FeltMs = 18, DataMs = 300;
+    private const int LandMs = 15, FeltMs = 18;
+    /// <summary>Data older than this is over: the game closed or stopped sending without saying so.</summary>
+    internal int DataMs { get; init; } = 300;
     private static readonly long Ms = Stopwatch.Frequency / 1000;
 
     private readonly Action<string> _report;
@@ -36,6 +51,7 @@ internal sealed class SmartHaptics : IDisposable
     private long _driveTried;
     internal int RetryMs { get; init; } = 5000;
     private ScreenSense? _screen;
+    internal Func<ScreenSense> Look { get; init; } = () => new();
     private SmartOptions _options = new(false, new(), false, 0, 0);
     private volatile SoundSense? _sense;
     private volatile WeaponSense _weapon = new();
@@ -49,6 +65,9 @@ internal sealed class SmartHaptics : IDisposable
     private Heard _sound = new(default);
     private sealed record Driven(DriveFrame Frame);
     private Driven _driven = new(default);
+    // Sound and driving data arrive on threads of their own. Joining them and handing the result on is one step, or a
+    // scene from just before a menu could follow the one that ends it.
+    private readonly object _joining = new();
     private readonly long[] _hitAt = new long[Enum.GetValues<SmartEffect>().Length];
     private readonly float[] _hitStrength = new float[Enum.GetValues<SmartEffect>().Length];
     private SmartState _state;
@@ -56,6 +75,32 @@ internal sealed class SmartHaptics : IDisposable
 
     public SmartVoice Voice { get; } = new();
     internal RecoilClock Clock => _recoil;
+
+    /// <summary>What is known about a game from earlier, and where to keep what was learned now.</summary>
+    internal Func<string, SmartCalibration?> Recall { get; init; } = _ => null;
+    internal Action<string, SmartCalibration> Keep { get; init; } = (_, _) => { };
+    /// <summary>The player's wish for the game in front: <see cref="SmartCalibration.Care"/>.</summary>
+    internal int Care { get => Volatile.Read(ref _care); set => Volatile.Write(ref _care, value); }
+    private int _care;
+    private string _learning = "";
+
+    // Diagnosis: written where it happens, without waiting; read for the page.
+    private readonly Delays _found = new();
+    private int _heard, _unsure, _others, _own;
+    private long _ownAt;
+    private SmartMeter Meter(long ticks) => new(_soundAt == 0 ? -1 : Math.Max(0, (ticks - Interlocked.Read(ref _soundAt)) * 1000f / Stopwatch.Frequency),
+        _found.Read(), Voice.Sent.Read(), _heard, _unsure, _others, _own, Voice.Sent.Count);
+
+    /// <summary>Forgets what was learned about the game in front.</summary>
+    internal void Forget() { _learning = ""; _weapon = new(); _recoil.Reset(); }
+
+    // Kept when the game is left, not while it is played.
+    private void Settle(string game)
+    {
+        if (_learning == game) return;
+        if (_learning.Length > 0 && _recoil.Learned() is { } learned) Keep(_learning, learned);
+        _learning = game;
+    }
 
     /// <param name="open">Opens the sound of one process; tests pass their own.</param>
     public SmartHaptics(Action<string> report, Func<uint, SoundTap, IGameCapture>? open = null)
@@ -77,7 +122,7 @@ internal sealed class SmartHaptics : IDisposable
             _drive?.Dispose(); _drive = null; _drivePort = port;
             if (port != 0) OpenDrive(true);
         }
-        if (options is { On: true, Screen: true }) _screen ??= new ScreenSense();
+        if (options is { On: true, Screen: true }) _screen ??= Look();
         else { _screen?.Dispose(); _screen = null; }
     }
 
@@ -96,11 +141,13 @@ internal sealed class SmartHaptics : IDisposable
     {
         if (_drive == null && _drivePort != 0 && Environment.TickCount64 - _driveTried >= RetryMs) OpenDrive(false);
         var listen = state == SmartState.Listening && pid != 0;
+        // Before its sound is opened: that starts from what is known about this game.
+        Settle(listen ? game : "");
+        Volatile.Write(ref _game, game);
         if (listen) _worker ??= new GameAudioWorker(_report, Open, "هپتیک هوشمند به صدای بازی گوش می‌دهد.");
         var ready = _worker?.Select(listen ? pid : 0) != null;
         _screen?.Watch(listen ? pid : 0);
         _state = listen && !ready ? SmartState.Starting : state;
-        Volatile.Write(ref _game, game);
         if (state is not (SmartState.Listening or SmartState.NoGame)) { _draw = _peak = 0; return; }
 
         var profile = _options.Profile;
@@ -214,7 +261,7 @@ internal sealed class SmartHaptics : IDisposable
         if (profile.Wind > 0) levels[(int)SmartEffect.Wind] = scene.Wind;
         var weapon = _weapon;
         return new(_state, _game, levels, Fresh(ticks), _screen?.Seeing == true, _screen?.Danger ?? 0, weapon.Kind, weapon.Kind == WeaponKind.Automatic ? weapon.Rate : 0, _recoil.Led,
-            profile is { Trigger: TriggerFeel.Gun, FireButton: 0 } && _recoil.Pedal);
+            profile is { Trigger: TriggerFeel.Gun, FireButton: 0 } && _recoil.Pedal, Meter: Meter(ticks));
     }
 
     // ---- Capture and data threads ------------------------------------------------------------------------
@@ -224,6 +271,7 @@ internal sealed class SmartHaptics : IDisposable
         Voice.Felt.Reset();
         var sense = new SoundSense(OnHit, OnScene, Voice.Felt.Write);
         _weapon = new(); _recoil.Reset();
+        if (Recall(Volatile.Read(ref _game)) is { } known) _recoil.Restore(known.Safe());
         long end = 0;
         var capture = _open(pid, samples =>
         {
@@ -239,22 +287,34 @@ internal sealed class SmartHaptics : IDisposable
 
     private bool Fresh(long ticks) => _drive != null && Interlocked.Read(ref _driveAt) is var at && at != 0 && ticks - at < DataMs * Ms;
 
-    private void OnHit(SoundHit heard)
+    internal void OnHit(SoundHit heard)
     {
         var profile = _options.Profile;
+        _heard++;
+        _found.Add(Stopwatch.GetTimestamp() - heard.At);
+        var enough = Math.Clamp(SoundHit.Enough + Care * .004f - (profile.Sensitivity - 50) * .002f, .05f, .6f);
         var strength = .3f + .7f * heard.Strength;
         var kind = heard.Kind switch { SoundHitKind.Shot => SmartEffect.Shot, SoundHitKind.Blast => SmartEffect.Blast, SoundHitKind.Beat => SmartEffect.Heartbeat, _ => SmartEffect.Gear };
         switch (kind)
         {
             case SmartEffect.Shot:
                 var weapon = _weapon;
-                var round = _recoil.Heard(heard.At, new(heard.Balance, heard.Strength), weapon.Pace, out var skipped);
-                if (round == Round.Other) { strength *= profile.OtherShots / 100f; break; }
+                var round = _recoil.Heard(heard.At, new(heard.Balance, heard.Strength, heard.Sure), weapon.Pace, out var skipped, enough);
+                if (round == Round.Other)
+                {
+                    if (heard.Sure < enough) { _unsure++; return; }
+                    _others++; strength *= profile.OtherShots / 100f;
+                    break;
+                }
+                _own++; _ownAt = heard.At;
                 if (skipped != 0) weapon.Shot(heard.Weight, skipped, true);
                 weapon.Shot(heard.Weight, heard.At, _recoil.Rounds > 1);
                 if (round == Round.Now) Recoil(heard.At + LandMs * Ms, 1);
                 return;
             // A blast the player is meant to feel comes with the game's own vibration; one without it is far away.
+            case SmartEffect.Blast when heard.Sure < enough: _unsure++; return;
+            // The second look at a sound that was the player's own shot (SoundSense.Confirm): that has been felt.
+            case SmartEffect.Blast when heard.At == _ownAt: return;
             case SmartEffect.Blast when _recoil.GameVibrates: return;
             case SmartEffect.Gear when Fresh(heard.At): return;
             case SmartEffect.Heartbeat when profile.Heartbeat > 0: Interlocked.Exchange(ref _heartAt, heard.At); break;
@@ -270,7 +330,7 @@ internal sealed class SmartHaptics : IDisposable
         if (percent == 0 || hit.Strength < .02f) return;
         Volatile.Write(ref _hitStrength[(int)hit.Kind], Math.Min(1, hit.Strength));
         Interlocked.Exchange(ref _hitAt[(int)hit.Kind], Stopwatch.GetTimestamp());
-        Voice.Push(hit with { At = hit.At + _options.DelayMs * Ms });
+        Voice.Push(hit with { At = hit.At + _options.DelayMs * Ms, Told = Stopwatch.GetTimestamp() });
     }
 
     private void OnScene(SoundScene scene, long at)
@@ -278,27 +338,41 @@ internal sealed class SmartHaptics : IDisposable
         Volatile.Write(ref _sound, new(scene));
         Interlocked.Exchange(ref _soundAt, at);
         var ticks = Stopwatch.GetTimestamp();
-        Voice.Hear(Merge(ticks), ticks);
+        lock (_joining) Voice.Hear(Merge(ticks), ticks);
     }
 
     private int _gear;
     private float _impact, _smash;
-    private void OnDrive(DriveFrame f)
+    private void OnDrive(DriveFrame? heard)
     {
         var ticks = Stopwatch.GetTimestamp();
+        if (heard is not { } f) { Park(ticks); return; }
+        // The first packet after a menu or a gap says where the car is, not what just happened to it.
+        var running = Fresh(ticks);
         Volatile.Write(ref _driven, new(f));
         Interlocked.Exchange(ref _driveAt, ticks);
+        if (!running) { _gear = f.Gear; _impact = f.Impact; _smash = f.Smash; }
+        void Felt(SmartEffect kind, float strength, float weight, float balance) => Hit(new(kind, strength, weight, balance, ticks) { Drive = Voice.Drive });
         if (f.Gear > 0)
         {
-            if (_gear > 0 && f.Gear != _gear) Hit(new(SmartEffect.Gear, f.Gear > _gear ? 1 : .8f, .5f, f.Gear > _gear ? .6f : .4f, ticks));
+            if (_gear > 0 && f.Gear != _gear) Felt(SmartEffect.Gear, f.Gear > _gear ? 1 : .8f, .5f, f.Gear > _gear ? .6f : .4f);
             _gear = f.Gear;
         }
         // No tyre holds five g: that was a wall or another car.
         const float Crash = 50;
-        if (f.Impact > Crash && _impact <= Crash) Hit(new(SmartEffect.Blast, Math.Clamp(f.Impact / 150, .45f, 1), .8f, .5f, ticks));
-        else if (f.Smash > .5f && _smash <= .5f) Hit(new(SmartEffect.Shot, Math.Clamp(.3f + f.Smash / 15, .3f, 1), .6f, .5f, ticks));
+        if (f.Impact > Crash && _impact <= Crash) Felt(SmartEffect.Blast, Math.Clamp(f.Impact / 150, .45f, 1), .8f, .5f);
+        else if (f.Smash > .5f && _smash <= .5f) Felt(SmartEffect.Shot, Math.Clamp(.3f + f.Smash / 15, .3f, 1), .6f, .5f);
         _impact = f.Impact; _smash = f.Smash;
-        Voice.Hear(Merge(ticks), ticks);
+        lock (_joining) Voice.Hear(Merge(ticks), ticks);
+    }
+
+    // The game says that nobody drives: engine, road and slipping tyres end now rather than when the data goes stale,
+    // and a knock still waiting for its delay is dropped. What is heard in the sound goes on.
+    private void Park(long ticks)
+    {
+        if (Interlocked.Exchange(ref _driveAt, 0) == 0) return;
+        Voice.EndDrive();
+        lock (_joining) Voice.Hear(Merge(ticks), ticks);
     }
 
     private SoundScene Merge(long ticks)
@@ -320,6 +394,7 @@ internal sealed class SmartHaptics : IDisposable
 
     public void Dispose()
     {
+        Settle("");
         _worker?.Dispose(); _drive?.Dispose(); _screen?.Dispose();
     }
 }

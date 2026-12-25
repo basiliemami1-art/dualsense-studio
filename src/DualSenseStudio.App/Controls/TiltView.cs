@@ -38,7 +38,7 @@ public sealed unsafe class TiltView : FrameworkElement
         IsVisibleChanged += (_, _) => { if (IsVisible) Enter(); else Leave(); };
         Loaded += (_, _) => Watch(Window.GetWindow(this));
         Unloaded += (_, _) => { Watch(null); Leave(); };
-        SizeChanged += (_, _) => Measure();
+        SizeChanged += (_, _) => Resized();
     }
 
     // ---- What it shows.
@@ -234,11 +234,27 @@ public sealed unsafe class TiltView : FrameworkElement
     }
     private EventHandler? _active;
 
+    // While an edge is dragged every size lasts for one picture. The old one is stretched meanwhile, and only now and
+    // then all buffers are made anew.
+    private const int Settle = 180;
+    private long _sizedAt;
+    private System.Windows.Threading.DispatcherTimer? _later;
+    private void Resized()
+    {
+        var left = Settle - (Environment.TickCount64 - _sizedAt);
+        if (left <= 0 || _picture == null) { Measure(); return; }
+        if (_later == null) { _later = new(System.Windows.Threading.DispatcherPriority.Input, Dispatcher); _later.Tick += (_, _) => { _later.Stop(); Measure(); }; }
+        if (_later.IsEnabled) return;
+        _later.Interval = TimeSpan.FromMilliseconds(left);
+        _later.Start();
+    }
+
     private void Measure()
     {
-        // As many pixels as the screen has, up to a size where more would not be seen but paid for.
+        // As many pixels as the screen has; how many of them are worth drawing is the studio's business.
+        _sizedAt = Environment.TickCount64;
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX * Sharper;
-        double w = ActualWidth * scale, h = ActualHeight * scale, most = 1_200_000 * Sharper * Sharper;
+        double w = ActualWidth * scale, h = ActualHeight * scale, most = Sharper > 1 ? 1_200_000 * Sharper * Sharper : PadQuality.Most;
         if (w * h > most) { var less = Math.Sqrt(most / (w * h)); w *= less; h *= less; }
         int width = (int)Math.Round(w), height = (int)Math.Round(h);
         if (width != _view.Width || height != _view.Height) Change(v => (v.Width, v.Height) = (width, height));
@@ -277,6 +293,8 @@ public sealed unsafe class TiltView : FrameworkElement
         if (PadStudio.Now(_view)) Present();
     }
 
+    internal int PixelsNow => _picture is { } picture ? picture.PixelWidth * picture.PixelHeight : 0;
+
     /// <summary>A copy of the pixels last shown.</summary>
     internal byte[] Seen()
     {
@@ -297,6 +315,9 @@ public sealed unsafe class TiltView : FrameworkElement
             StageBackdrop.Paint(dc, new(all.Width / 2, all.Height * .53), Math.Min(all.Width * .62, all.Height), _light, 1);
             dc.Pop();
         }
-        if (_picture != null) dc.DrawImage(_picture, all);
+        if (_picture == null) return;
+        // Just resized: the controller keeps its shape until the next picture.
+        double wide = _picture.PixelWidth / (double)_picture.PixelHeight, across = Math.Min(all.Width, all.Height * wide), down = Math.Min(all.Height, all.Width / wide);
+        dc.DrawImage(_picture, across > all.Width * .99 && down > all.Height * .99 ? all : new Rect((all.Width - across) / 2, (all.Height - down) / 2, across, down));
     }
 }

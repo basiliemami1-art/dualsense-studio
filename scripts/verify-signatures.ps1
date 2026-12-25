@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Directory, [switch]$RequireSigned)
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem # Windows PowerShell 5.1 does not load it by itself
 $setup = Join-Path $Directory 'DualSenseStudio-win-Setup.exe'
 $archive = Join-Path $Directory 'DualSenseStudio-win-Portable.zip'
 $work = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()))

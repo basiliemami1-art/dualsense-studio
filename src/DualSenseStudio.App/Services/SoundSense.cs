@@ -6,9 +6,14 @@ internal enum SoundHitKind { Shot, Blast, Beat, Gear }
 
 /// <summary>
 /// One sudden event heard in the game. Strength 0-1 relative to the loudest recent sounds, Weight 0 (light, sharp)
-/// to 1 (deep), Balance 0 (left) to 1 (right), At in Stopwatch ticks. Musical: it fell on a steady beat.
+/// to 1 (deep), Balance 0 (left) to 1 (right), At in Stopwatch ticks. Musical: it fell on a steady beat. Sure 0-1: how
+/// much it sounds like a gun or a blast rather than like a drum, a note or a word (see <see cref="SoundSense.Doubt"/>).
 /// </summary>
-internal readonly record struct SoundHit(SoundHitKind Kind, float Strength, float Weight, float Balance, long At, bool Musical = false);
+internal readonly record struct SoundHit(SoundHitKind Kind, float Strength, float Weight, float Balance, long At, bool Musical = false, float Sure = 1)
+{
+    /// <summary>What a hit needs to be acted on when nothing but its sound speaks for it.</summary>
+    public const float Enough = .25f;
+}
 
 /// <summary>
 /// What goes on for longer, each 0-1: rain, an engine and its pitch, road noise and its roughness, the boom after a
@@ -131,6 +136,7 @@ internal sealed class SoundSense
         _lowPeak = Math.Max(Math.Max(low, _lowPeak - .5f / HopsPerSecond), -40);
 
         if (_felt != null) Feel(at);
+        Beat();
         Hits(loud, low, at);
         Boom();
         _pitch.Feed(_left, _right);
@@ -167,6 +173,7 @@ internal sealed class SoundSense
     private void Hits(float loud, float low, long at)
     {
         if (_hops < 16) return;
+        Confirm(at);
         // A shot is announced one hop after it is first seen, when its full level is known.
         if (_pendingAt >= 0)
         {
@@ -243,7 +250,72 @@ internal sealed class SoundSense
         var weight = kind == SoundHitKind.Blast ? Math.Clamp((float)(lows / all), .55f, 1) : Ramp((float)(lows / all), .05f, .8f);
         _boomTop = Math.Max(Max(Sub, 0, 3), -60);
         _boomFrom = _hops;
-        _hit(new(kind, strength, weight, Balance, at, OnBeat()));
+        var musical = OnBeat();
+        var sure = Doubt(level, musical);
+        // The rounds of a burst come faster than any drummer plays, and the first one has shown what they are.
+        if (_hops - _sureAt < 32) sure = Math.Max(sure, .9f * _sure);
+        (_sure, _sureAt) = (sure, _hops);
+        if (sure < SoundHit.Enough) { _drums[0] = _drums[1]; _drums[1] = _drums[2]; _drums[2] = _hops; }
+        if (sure < SoundHit.Enough && weight > .45f && !musical && _pulse.Expected < 2.5f)
+            _unsure = new(_hops, at, Max(Low, 0, 3), Max(Mid, 0, 3), Max(Low, 6, 20), Max(Mid, 6, 20), Math.Max(strength, .5f), Math.Max(weight, .7f), Balance);
+        _hit(new(kind, strength, weight, Balance, at, musical, sure));
+    }
+
+    // When the last three hits that were probably drums fell.
+    private readonly long[] _drums = [-10000, -10000, -10000];
+    private float _sure;
+    private long _sureAt = -1000;
+
+    /// <summary>
+    /// The clues that a hit is no drum, weighed into one number. A gun or a blast fills the middle of the spectrum as
+    /// much as the lows, is among the loudest things of late, and comes unannounced; a drum stands out in the lows, in
+    /// the middle of notes, at a moment when something always begins. The weights were fitted to the tuning half of the
+    /// made-up sounds in the tests and measured on the other half; docs/SMART-HAPTICS.md has the numbers.
+    /// </summary>
+    private float Doubt(float level, bool musical)
+    {
+        static float Part(float v, float from, float to) => Math.Clamp((v - from) / (to - from), 0, 1);
+        var low = Jump(Low, 2, 12).Added; var mid = Jump(Mid, 2, 12).Added; var high = Jump(High, 2, 12).Added; var air = Jump(Air, 2, 12).Added;
+        var strongest = Math.Max(Math.Max(low, mid), Math.Max(high, air));
+        double before = 0;
+        for (var i = 4; i < 44; i++) before += PowerAgo(i);
+        var clues = -4.3f + 4.1f * Part(mid - strongest, -14, 0) + .7f * Part(high - strongest, -18, 0)
+            + 3.7f * Part(level - _peak, -14, 0) + .5f * Part(level - Db(before / 40), 0, 25)
+            - .7f * Part(_pulse.Expected, 0, 3) - 2.9f * _tonal - (musical ? 1 : 0);
+        return 1 / (1 + MathF.Exp(-clues));
+    }
+
+    // A deep hit that might have been a drum. After 60 ms a drum has nearly died away, and a blast has hardly begun to.
+    private readonly record struct Unsure(long Hop, long At, float Low, float Mid, float LowBefore, float MidBefore, float Strength, float Weight, float Balance);
+    private Unsure? _unsure;
+    private const int WaitHops = 12;
+    private void Confirm(long at)
+    {
+        if (_unsure is not { } u || _hops - u.Hop < WaitHops) return;
+        _unsure = null;
+        var low = Max(Low, 0, 3); var mid = Max(Mid, 0, 3);
+        if (low < u.Low - 7 || mid < u.Mid - 7 || low < u.LowBefore + 6 || mid < u.MidBefore + 6) return;
+        _lastBlast = _hops;
+        _hit(new(SoundHitKind.Blast, u.Strength, u.Weight, u.Balance, u.At, false, .5f));
+    }
+
+    // ---- What surrounds a hit ------------------------------------------------------------------------------
+
+    private readonly Pulse _pulse = new();
+    private float _onset;
+    // How suddenly each band rises, 0-1 a band: the notes and drums between the hits as well as the hits themselves.
+    private void Beat()
+    {
+        float rise = 0;
+        for (var b = 0; b < Bands; b++)
+        {
+            if (_now[b] < Math.Max(_peak - 45, -70)) continue;
+            rise += Math.Clamp((_now[b] - Max(b, 2, 7) - 3) / 12, 0, 1);
+        }
+        _onset = Math.Max(_onset, rise);
+        if (_hops % 2 != 0) return;
+        _pulse.Feed(_onset);
+        _onset = 0;
     }
 
     // Drums are as sudden as shots, but they keep time: eight hits whose gaps are whole or half beats of one
@@ -258,7 +330,9 @@ internal sealed class SoundSense
         if (_hitCount < 7) return false;
         Span<float> gaps = stackalloc float[_hitCount - 1];
         for (var i = 0; i < gaps.Length; i++) gaps[i] = _hitTimes[^(i + 1)] - _hitTimes[^(i + 2)];
-        if (gaps[..6].ToArray().Sum() > 7 * HopsPerSecond) return false;
+        float lately = 0;
+        foreach (var gap in gaps[..6]) lately += gap;
+        if (lately > 7 * HopsPerSecond) return false;
         Span<float> sorted = stackalloc float[gaps.Length];
         gaps.CopyTo(sorted); sorted.Sort();
         var beat = sorted[sorted.Length / 2];
@@ -285,7 +359,7 @@ internal sealed class SoundSense
         _thumps[^1] = _hops;
         _thumpCount = Math.Min(_thumpCount + 1, _thumps.Length);
         // Once the rhythm is known, a beat it missed does not start the count again. Drums are no heart.
-        if (_hops < _musicUntil) return;
+        if (_hops < _musicUntil || _hops - _drums[0] < 4 * HopsPerSecond) return;
         if (IsHeartbeat(out var second)) _heartUntil = _hops + 5 * HopsPerSecond / 2;
         else if (_hops > _heartUntil) return;
         _hit(new(SoundHitKind.Beat, second ? .7f : 1, 1, .5f, at));
@@ -402,6 +476,51 @@ internal sealed class SoundSense
         if (_wind < .01f && wind < .005f) _wind = 0;
     }
     internal (float Dark, float Sway, float Tonal, float Spread, float Level) WindClues { get; private set; }
+}
+
+/// <summary>
+/// The rhythm of everything that starts suddenly, in steps of 10 ms: how well it repeats itself after a tenth of a
+/// second to 1.2 s, and whether something was due at this moment.
+/// </summary>
+internal sealed class Pulse
+{
+    private const int Shortest = 18, Longest = 125, Ring = 512;
+    private const float Fade = .9976f; // about 4 s
+    private readonly float[] _past = new float[Ring], _again = new float[Longest + 1];
+    private int _at;
+    private float _mean, _power, _strength;
+
+    /// <summary>0: no rhythm; 1: it repeats itself exactly.</summary>
+    public float Clarity { get; private set; }
+    /// <summary>How much began one and two beats ago, beside what usually begins at any moment.</summary>
+    public float Expected { get; private set; }
+    /// <summary>How much begins at any moment.</summary>
+    public float Density => _mean;
+
+    private float Ago(int steps) => _past[(_at - steps) & (Ring - 1)];
+
+    public void Feed(float onset)
+    {
+        _at = (_at + 1) & (Ring - 1);
+        _past[_at] = onset;
+        _mean = _mean * Fade + onset * (1 - Fade);
+        // Compared a step later, when the neighbours on both sides are known: hands are not exact to 10 ms.
+        var now = (Ago(2) + 2 * Ago(1) + onset) / 4 - _mean;
+        _smooth[_at] = now;
+        _power = _power * Fade + now * now;
+        var best = 0f; var lag = 0;
+        for (var i = Shortest; i <= Longest; i++)
+        {
+            _again[i] = _again[i] * Fade + now * _smooth[(_at - i) & (Ring - 1)];
+            if (_again[i] > best) { best = _again[i]; lag = i; }
+        }
+        _strength = _power < 1e-3f ? 0 : best / _power;
+        Clarity = Math.Clamp(_strength, 0, 1);
+        if (lag == 0) { Expected = 0; return; }
+        float Near(int steps) => Math.Max(Ago(steps), Math.Max(Ago(steps - 1), Ago(steps + 1)));
+        Expected = Math.Min(Near(lag), Near(2 * lag));
+    }
+    private readonly float[] _smooth = new float[Ring];
 }
 
 /// <summary>A fourth-order band-pass (two Butterworth high-passes, two low-passes) that leaves its output in the buffer.</summary>

@@ -11,6 +11,8 @@
           <ExcludeByFile>**/tests/**/*.cs</ExcludeByFile>
           <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute</ExcludeByAttribute>
           <SkipAutoProps>true</SkipAutoProps>
+          <!-- Whether a line ran, not how often: the same percentages, and the sound tests take a third of the time. -->
+          <SingleHit>true</SingleHit>
         </Configuration>
       </DataCollector>
     </DataCollectors>

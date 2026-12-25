@@ -24,9 +24,11 @@ public sealed record SmartProfile(string Name = "", int Strength = 100, int Sens
     // How much of a blast is the game's own sound, felt.
     int Texture = 100,
     // Whether the fire trigger trembles while an automatic fires.
-    bool Tremble = false)
+    bool Tremble = false,
+    // The push of a shot, in percent of what suits the weapon: how high it is, and how long it lasts.
+    int Pitch = 100, int Length = 100)
 {
-    public const int MaxName = 40, MaxStrength = 150;
+    public const int MaxName = 40, MaxStrength = 150, MinPitch = 80, MaxPitch = 125, MinLength = 60, MaxLength = 150;
 
     public SmartProfile Safe()
     {
@@ -34,7 +36,8 @@ public sealed record SmartProfile(string Name = "", int Strength = 100, int Sens
         return new(CleanName(Name), Percent(Strength), Math.Clamp(Sensitivity, 0, 100),
             Percent(Shots), Percent(Blasts), Percent(Heartbeat), Percent(Rain), Percent(Road), Percent(Engine), Percent(Gear),
             Math.Clamp(OtherShots, 0, 100), Math.Clamp(FireButton, 0, 1),
-            Enum.IsDefined(Trigger) ? Trigger : TriggerFeel.Same, Math.Clamp(TriggerForce, 1, 8), Click, Percent(Wind), Percent(Texture), Tremble);
+            Enum.IsDefined(Trigger) ? Trigger : TriggerFeel.Same, Math.Clamp(TriggerForce, 1, 8), Click, Percent(Wind), Percent(Texture), Tremble,
+            Math.Clamp(Pitch, MinPitch, MaxPitch), Math.Clamp(Length, MinLength, MaxLength));
     }
 
     // The name comes from other people's files: one line of plain text, nothing that can reorder what is around it.
@@ -55,6 +58,19 @@ public sealed record SmartProfile(string Name = "", int Strength = 100, int Sens
     public static readonly SmartProfile[] Presets = [Shooter, Driving, Adventure, Gentle];
 }
 
+/// <summary>
+/// What smart haptics found out about one game, kept on this PC only, so that it need not start over each time.
+/// Lag: ms from the pull to the bang (0 = not known). Trust: how surely the game's vibration gives the moment of a shot.
+/// Level: how strongly it vibrates with one, in percent. Care, the player's own choice: above 0 a sound has to prove
+/// more before it counts as a shot, below 0 less.
+/// </summary>
+public sealed record SmartCalibration(int Lag = 0, int Trust = 0, int Level = 0, int Care = 0)
+{
+    public const int MaxLag = 400, MaxTrust = 4, MaxCare = 50;
+    public bool Known => Lag > 0 || Trust > 0;
+    public SmartCalibration Safe() => new(Math.Clamp(Lag, 0, MaxLag), Math.Clamp(Trust, 0, MaxTrust), Math.Clamp(Level, 0, 100), Math.Clamp(Care, -MaxCare, MaxCare));
+}
+
 /// <summary>A profile as a small text file that players can pass on. It holds numbers and a name, never code or paths.</summary>
 public static class SmartProfileFile
 {
@@ -70,8 +86,17 @@ public static class SmartProfileFile
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
     private sealed record Document(string Format, SmartProfile Profile);
+    // Added after 2.3.0. Files from before do not have them, and that version refuses files that do, so they are
+    // written only when they say something.
+    private static readonly string[] Later = [nameof(SmartProfile.Pitch), nameof(SmartProfile.Length)];
 
-    public static byte[] Encode(SmartProfile profile) => JsonSerializer.SerializeToUtf8Bytes(new Document(Format, profile.Safe()), Options);
+    public static byte[] Encode(SmartProfile profile)
+    {
+        var document = JsonSerializer.SerializeToNode(new Document(Format, profile.Safe()), Options)!;
+        var values = document[nameof(Document.Profile)]!.AsObject();
+        foreach (var name in Later) if (values[name]!.GetValue<int>() == 100) values.Remove(name);
+        return JsonSerializer.SerializeToUtf8Bytes(document, Options);
+    }
 
     public static SmartProfile Decode(ReadOnlySpan<byte> bytes)
     {
@@ -80,7 +105,8 @@ public static class SmartProfileFile
         if (document is not { Format: Format, Profile: not null } || document.Profile != document.Profile.Safe()) throw new InvalidDataException();
         using var json = JsonDocument.Parse(bytes.ToArray());
         // Every setting must be there, or a missing one would quietly become its default.
-        if (json.RootElement.GetProperty("Profile").GetPropertyCount() != JsonSerializer.SerializeToElement(document.Profile, Options).GetPropertyCount())
+        var given = json.RootElement.GetProperty("Profile");
+        if (JsonSerializer.SerializeToElement(document.Profile, Options).EnumerateObject().Any(p => !Later.Contains(p.Name) && !given.TryGetProperty(p.Name, out _)))
             throw new InvalidDataException();
         return document.Profile;
     }

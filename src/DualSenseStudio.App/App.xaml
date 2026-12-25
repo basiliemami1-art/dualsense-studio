@@ -12,7 +12,7 @@
    <FontFamilyMap Unicode="0600-06FF,0750-077F,FB50-FDFF,FE70-FEFF" Target="pack://application:,,,/Assets/#Vazirmatn, Segoe UI, Tahoma" Scale=".96"/>
    <FontFamilyMap Unicode="0000-10FFFF" Target="Segoe UI Variable Text, Segoe UI, Tahoma"/>
   </FontFamily.FamilyMaps></FontFamily>
-  <LinearGradientBrush x:Key="Sheen" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#26FFFFFF" Offset="0"/><GradientStop Color="#00FFFFFF" Offset=".55"/></LinearGradientBrush>
+  <LinearGradientBrush x:Key="Sheen" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#26FFFFFF" Offset="0"/><GradientStop Color="#00FFFFFF" Offset=".42"/></LinearGradientBrush>
   <LinearGradientBrush x:Key="SheenHover" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#40FFFFFF" Offset="0"/><GradientStop Color="#0AFFFFFF" Offset=".6"/></LinearGradientBrush>
   <SolidColorBrush x:Key="SheenPressed" Color="#30000000"/>
   <LinearGradientBrush x:Key="LitEdge" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#59FFFFFF" Offset="0"/><GradientStop Color="#14FFFFFF" Offset=".5"/></LinearGradientBrush>
@@ -72,6 +72,8 @@
   <SolidColorBrush x:Key="P_2B3D5A" Color="#2B3D5A"/>
   <SolidColorBrush x:Key="P_2C2948" Color="#2C2948"/>
   <SolidColorBrush x:Key="P_315362" Color="#315362"/>
+  <SolidColorBrush x:Key="P_FF6B81" Color="#FF6B81"/>
+  <SolidColorBrush x:Key="P_53E6B6" Color="#53E6B6"/>
   <SolidColorBrush x:Key="P_31E6D2" Color="#31E6D2"/>
   <SolidColorBrush x:Key="P_33425C" Color="#33425C"/>
   <SolidColorBrush x:Key="P_33435D" Color="#33435D"/>
@@ -143,6 +145,9 @@
   </LinearGradientBrush>
   <!-- Glass over the ambient light: lit along the top edge, slightly see-through. -->
   <LinearGradientBrush x:Key="PanelSurface" StartPoint="0,0" EndPoint=".35,1"><GradientStop Color="#B8142139" Offset="0"/><GradientStop Color="#CC0B1424" Offset=".5"/><GradientStop Color="#C20E162A" Offset="1"/></LinearGradientBrush>
+  <!-- What scrolls out of a panel fades into it instead of being cut. -->
+  <LinearGradientBrush x:Key="FadeAbove" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF111C32" Offset="0"/><GradientStop Color="#FF111C32" Offset=".42"/><GradientStop Color="#00111C32" Offset="1"/></LinearGradientBrush>
+  <LinearGradientBrush x:Key="FadeBelow" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#0010172A" Offset="0"/><GradientStop Color="#FF10172A" Offset=".68"/><GradientStop Color="#FF10172A" Offset="1"/></LinearGradientBrush>
   <LinearGradientBrush x:Key="PanelEdge" StartPoint="0,0" EndPoint=".5,1"><GradientStop Color="#38DCE8FF" Offset="0"/><GradientStop Color="#12DCE8FF" Offset=".4"/><GradientStop Color="#1ADCE8FF" Offset="1"/></LinearGradientBrush>
   <Style x:Key="MetricTile" TargetType="Border">
    <Setter Property="Background" Value="{DynamicResource P_Fill}"/>
@@ -165,7 +170,7 @@
      <Border x:Name="Sheen" Background="{StaticResource Sheen}" BorderBrush="{StaticResource LitEdge}" BorderThickness="1" CornerRadius="11"/>
      <ContentPresenter x:Name="Face" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
       <!-- The app-wide text style would paint a plain caption in the page's text colour: dark on blue in the light theme. -->
-      <ContentPresenter.Resources><Style TargetType="TextBlock"/></ContentPresenter.Resources>
+      <ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="TextAlignment" Value="Center"/></Style></ContentPresenter.Resources>
      </ContentPresenter>
     </Grid>
     <ControlTemplate.Triggers>
@@ -238,6 +243,7 @@
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Grid Background="Transparent"><Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value}" ViewportSize="{TemplateBinding ViewportSize}" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{DynamicResource P_3A4D68}" CornerRadius="3" Margin="1" Opacity=".75"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton></Track></Grid></ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="WinChromeButton" TargetType="Button">
+   <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
    <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource P_D8E1EF}"/><Setter Property="Padding" Value="13,8"/><Setter Property="Margin" Value="3,0"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontFamily" Value="{StaticResource UiFont}"/><Setter Property="BorderThickness" Value="0"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="WinBtnSurface" Background="{TemplateBinding Background}" CornerRadius="11" Padding="{TemplateBinding Padding}" BorderBrush="Transparent" BorderThickness="1"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="WinBtnSurface" Property="Background" Value="{DynamicResource P_FillHover}"/><Setter Property="Foreground" Value="{DynamicResource P_FFFFFF}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="WinBtnSurface" Property="Background" Value="{DynamicResource P_FillDown}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="WinBtnSurface" Property="BorderBrush" Value="{DynamicResource P_A6EBFF}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
@@ -296,6 +302,8 @@
       <Grid>
        <TabPanel IsItemsHost="True" Visibility="Collapsed"/>
        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
+       <Border x:Name="FadeTop" Background="{DynamicResource FadeAbove}" Height="38" VerticalAlignment="Top" CornerRadius="21,21,0,0" Margin="-20,-16,-12,0" IsHitTestVisible="False" Opacity="0"/>
+       <Border x:Name="FadeBottom" Background="{DynamicResource FadeBelow}" Height="44" VerticalAlignment="Bottom" CornerRadius="0,0,21,21" Margin="-20,0,-12,-14" IsHitTestVisible="False" Opacity="0"/>
       </Grid>
      </Border>
     </ControlTemplate>
@@ -315,7 +323,7 @@
        <TextBlock x:Name="Glyph" Text="{TemplateBinding Tag}" Width="46" VerticalAlignment="Center" TextAlignment="Center"
          FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{TemplateBinding Foreground}" FontSize="17"/>
        <TextBlock x:Name="Label" VerticalAlignment="Center" Text="{TemplateBinding Content}" FontSize="13" FontWeight="SemiBold"
-         Foreground="{TemplateBinding Foreground}" Width="104"/>
+         Foreground="{TemplateBinding Foreground}" Width="114"/>
       </StackPanel>
      </Border>
      <Border x:Name="Mark" Visibility="Collapsed" Background="{DynamicResource AccentLine}" Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left" VerticalAlignment="Center"/>
@@ -371,8 +379,9 @@
    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
   </Style>
   <Style x:Key="LogList" TargetType="ListBox">
+   <Setter Property="ItemTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter>
    <Setter Property="Background" Value="{DynamicResource P_Well}"/><Setter Property="BorderBrush" Value="{DynamicResource P_Line}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Foreground" Value="{DynamicResource P_8FA0B9}"/><Setter Property="FontSize" Value="10"/><Setter Property="FontFamily" Value="Consolas"/><Setter Property="Padding" Value="8"/>
-   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBox"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}"><ScrollViewer><ItemsPresenter/></ScrollViewer></Border></ControlTemplate></Setter.Value></Setter>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBox"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}"><ScrollViewer HorizontalScrollBarVisibility="Disabled"><ItemsPresenter/></ScrollViewer></Border></ControlTemplate></Setter.Value></Setter>
   </Style>
  </Application.Resources>
 </Application>

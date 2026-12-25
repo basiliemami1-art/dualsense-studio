@@ -49,8 +49,9 @@ public sealed partial class ControllerEngine : IDisposable
     private readonly RumbleMixer _rumble = new();
     private readonly InputProcessor _processor = new();
     private readonly HapticMonitor _haptics = new();
-    private readonly ControllerAudio _audio = new();
-    private readonly DualSenseBridge _bridge = new();
+    private readonly ControllerAudio _audio;
+    private readonly Func<AudioEndpointInfo?> _sound;
+    private readonly DualSenseBridge _bridge;
     private readonly GyroAim _gyroAim = new();
     private readonly EdgeButtons _edge = new();
     private readonly NativePadView _view;
@@ -86,23 +87,13 @@ public sealed partial class ControllerEngine : IDisposable
     private AppSettings _effective = new();
     // Per-game mode: the library, the foreground game, and what was decided for it.
     private readonly GameLibrary _library;
-    private readonly GameTracker _tracker;
+    private readonly GameTracker? _tracker;
+    private readonly Func<GameTracker.Tracked> _tracked;
     private HashSet<string> _knownGames = HapticMonitor.Games("");
-    private GamePolicy.Decision _decision, _lastDecision;
-    private string _decisionGame = "", _lastDecisionGame = "", _seenGame = "", _profileGame = "";
-    private int _profileBefore = -1;
-    private long _nextPowerTick, _nextGameTick, _probeStarted, _probeRunMs, _usbIpCheckedAt;
-    private string _probeGame = "", _driveGame = "";
-    private GameDrive? _driveBase;
-    private bool _usbIpInstalled;
-    // The game the user asked to try as a DualSense. Trials never start on their own: while one runs, a game
-    // that only knows Xbox pads has no controller at all (Onimusha: the pad "dropped" two seconds in).
-    private string _trialRequest = "";
-    // Native mode: a game that has had the pad in front for 30 s without using its DualSense features.
-    private string _watchGame = "";
-    private GameDrive? _watchBase;
-    private long _watchMs;
-    private bool _watchDone;
+    private readonly GameWatch _watch;
+    private GamePolicy.Decision _lastDecision;
+    private string _lastDecisionGame = "";
+    private long _nextPowerTick, _nextGameTick;
     private readonly ConcurrentQueue<(string Title, string Text)> _notices = new();
     /// <summary>Things the player should see while in a game, for the window to show as a Windows notification.</summary>
     public bool TryReadNotice(out (string Title, string Text) notice) => _notices.TryDequeue(out notice);
@@ -111,16 +102,12 @@ public sealed partial class ControllerEngine : IDisposable
     private bool _micMuted, _windowsMicMutedByUs;
     internal ControllerAudio StudioAudio => _audio;
     public GameLibrary Games => _library;
-    public string TrialRequest => Volatile.Read(ref _trialRequest);
+    public string TrialRequest => _watch.TrialRequest;
     /// <summary>The next time <paramref name="exe"/> is in front, it gets the pad as a DualSense for a 30 s trial.</summary>
     public void RequestTrial(string exe)
     {
-        Volatile.Write(ref _trialRequest, exe);
+        _watch.RequestTrial(exe);
         _messages.Enqueue($"آزمایش {exe}: وقتی بازی جلوی صفحه باشد و دسته با بلوتوث وصل است، دسته {GamePolicy.ProbeMs / 1000} ثانیه به‌صورت DualSense به بازی داده می‌شود. بازی‌ای که فقط دستهٔ Xbox را می‌شناسد در این مدت دسته ندارد؛ بعد دستهٔ مجازی برمی‌گردد.");
-    }
-    private void EndTrialRequest(string exe)
-    {
-        if (string.Equals(Volatile.Read(ref _trialRequest), exe, StringComparison.OrdinalIgnoreCase)) Volatile.Write(ref _trialRequest, "");
     }
     // Battery: when a player last touched the pad, and whether this discharge was already warned about.
     private readonly ConcurrentQueue<int> _batteryNotices = new();
@@ -148,25 +135,37 @@ public sealed partial class ControllerEngine : IDisposable
 
     public ControllerEngine(AppSettings settings) : this(settings, new VirtualPadService(), new GameLibrary(background: true)) { }
 
-    /// <summary>Tests pass a virtual pad that needs no driver, a library that is not the user's, and a pad to watch.</summary>
+    /// <summary>Tests pass a virtual pad that needs no driver, a library that is not the user's, a pad to watch and the game in front.</summary>
     internal ControllerEngine(AppSettings settings, IVirtualPad output, GameLibrary library, Func<IPadReports?>? watch = null,
-        Func<string, IHapticStream>? play = null, Func<bool>? padHidden = null, Func<uint, SoundTap, IGameCapture>? listen = null)
+        Func<string, IHapticStream>? play = null, Func<bool>? padHidden = null, Func<uint, SoundTap, IGameCapture>? listen = null,
+        Func<GameTracker.Tracked>? game = null, BridgeHost? pc = null, Func<ControllerAudioTarget, ControllerAudio.Way>? way = null,
+        Func<AudioEndpointInfo?>? sound = null)
     {
-        _smart = new(_messages.Enqueue, listen);
+        _bridge = pc == null ? new() : new(pc);
+        _audio = way == null ? new() : new(way);
+        _sound = sound ?? (() => _haptics.Current.Endpoint);
+        _smart = new(_messages.Enqueue, listen)
+        {
+            Recall = game => library.Get(game)?.Fit,
+            Keep = (game, learned) => library.Update(game, g => g with { Fit = learned with { Care = g.Fit?.Care ?? 0 } }),
+        };
         _padHidden = padHidden ?? (() => HidNative.DualSenseHidden(DualSenseBridge.VirtualPath));
         _nativeTest = new(play);
         _view = new(watch ?? (() => HidInput.OpenToWatch(DualSenseBridge.VirtualPath)));
         _requested = settings;
         _virtual = output;
         _library = library;
+        _watch = new(library, _messages.Enqueue, (title, text) => _notices.Enqueue((title, text)), _profileRequests.Enqueue,
+            () => DualSenseBridge.FindUsbIp() != null, pid => GameTracker.StartedBy(pid, "steam"));
         _sdlRumble = _sdl.Rumble;
         _hdRumble = (low, high, duration) => { _audio.SetRumble(low, high, duration); return true; };
         _hdTimed = (low, high, duration, at) => { _smart.Vibration(Math.Max(low, high) / 65535f, at); _audio.PushRumble(low, high, duration, at); };
         _virtual.RumbleFeedback += ReceiveFeedback;
         if (_library.LoadNote.Length > 0) _messages.Enqueue(_library.LoadNote);
         _bridge.HidHideAnswered = text => _notices.Enqueue(("HidHide", text));
-        _library.SaveFailed += error => _notices.Enqueue(("ذخیرهٔ بازی‌ها ناموفق بود", error));
-        _tracker = new GameTracker(exe => Volatile.Read(ref _knownGames).Contains(exe) || _library.Contains(exe));
+        _library.SaveFailed += ReportUnsaved;
+        _tracker = game == null ? new GameTracker(exe => Volatile.Read(ref _knownGames).Contains(exe) || _library.Contains(exe)) : null;
+        _tracked = game ?? (() => _tracker!.Current);
         _thread = new Thread(Run) { IsBackground = true, Name = "DualSense input and feedback" };
         _thread.Start();
     }
@@ -230,8 +229,17 @@ public sealed partial class ControllerEngine : IDisposable
         return "";
     }
     /// <summary>What smart haptics hears and plays right now, for the page.</summary>
-    public SmartStatus Smart => _smart.Status();
+    public SmartStatus Smart => _smart.Status() is var status && LeftOut(status.Game) ? status with { LeftOut = true } : status;
+    private bool LeftOut(string game) => game.Length > 0 && _library.Get(game) is { NoSmart: true };
     internal RecoilClock Shots => _smart.Clock;
+    /// <summary>What was learned about a game, and the player's own correction; empty when nothing is known.</summary>
+    public SmartCalibration Fit(string game) => game.Length > 0 && _library.Get(game)?.Fit is { } fit ? fit.Safe() : new();
+    /// <summary>Smart haptics starts over with this game, as if it had never been played.</summary>
+    public void ForgetFit(string game)
+    {
+        _library.Update(game, g => g with { Fit = null });
+        if (_smart.Status().Game == game) _smart.Forget();
+    }
     /// <summary>
     /// Plays one effect as the profile has it, in either mode and whether smart haptics is on or not. Returns why
     /// it cannot be played, or "" when it was started.
@@ -392,10 +400,11 @@ public sealed partial class ControllerEngine : IDisposable
     // as a DualSense makes haptics of its own. Its trigger feel replaces the player's setting while it is on.
     private void UpdateSmart(AppSettings settings, PadState pad, double pull, bool connected, long now)
     {
-        var tracked = _tracker.Current;
+        var tracked = _tracked();
         var state = SmartStateFor(settings, _paused, connected, _audio.Ready, tracked,
-            settings.SmartHaptics && tracked.Foreground && _library.Get(tracked.Exe) is { NoSmart: true });
+            settings.SmartHaptics && tracked.Foreground && LeftOut(tracked.Exe));
         var playing = state is SmartState.Listening or SmartState.NoGame;
+        if (state == SmartState.Listening) _smart.Care = _library.Get(tracked.Exe)?.Fit?.Safe().Care ?? 0;
         _smart.Update(state, playing ? (uint)tracked.Pid : 0, tracked.Exe, pad, now, pull);
         _audio.Smart = playing ? _smart.Voice : null;
 
@@ -459,15 +468,16 @@ public sealed partial class ControllerEngine : IDisposable
     {
         var requested = Volatile.Read(ref _requested);
         var paused = _paused;
-        if (paused == _wasPaused && ReferenceEquals(requested, _lastRequested) && _decision == _lastDecision && _decisionGame == _lastDecisionGame) return _effective;
-        var native = _decision.Mode switch { 1 => true, 2 => false, _ => requested.NativeHapticsPassthrough };
+        if (paused == _wasPaused && ReferenceEquals(requested, _lastRequested) && _watch.Decision == _lastDecision && _watch.DecisionGame == _lastDecisionGame) return _effective;
+        var decision = _watch.Decision;
+        var native = decision.Mode switch { 1 => true, 2 => false, _ => requested.NativeHapticsPassthrough };
         var wasNative = _lastDecision.Mode switch { 1 => true, 2 => false, _ => (_lastRequested ?? requested).NativeHapticsPassthrough };
         // Trials and their verdicts announce themselves; this covers choices, known games and closing.
-        if (ReferenceEquals(requested, _lastRequested) && native != wasNative && !_decision.Probe && !_lastDecision.Probe)
-            _messages.Enqueue(_decision.Mode != 0
-                ? $"{_decisionGame}: {_decision.Note} · {(native ? "دسته به‌صورت DualSense به بازی واگذار شد." : "دستهٔ مجازی برای این بازی.")}"
+        if (ReferenceEquals(requested, _lastRequested) && native != wasNative && !decision.Probe && !_lastDecision.Probe)
+            _messages.Enqueue(decision.Mode != 0
+                ? $"{_watch.DecisionGame}: {decision.Note} · {(native ? "دسته به‌صورت DualSense به بازی واگذار شد." : "دستهٔ مجازی برای این بازی.")}"
                 : $"{(_lastDecisionGame.Length > 0 ? $"بازی {_lastDecisionGame} بسته شد؛ " : "")}حالت انتخابی شما برگشت.");
-        _lastRequested = requested; _lastDecision = _decision; _lastDecisionGame = _decisionGame;
+        _lastRequested = requested; _lastDecision = decision; _lastDecisionGame = _watch.DecisionGame;
         _effective = native == requested.NativeHapticsPassthrough ? requested : requested with { NativeHapticsPassthrough = native };
         _wasPaused = paused;
         if (paused) _effective = _effective with { MuteGameRumble = true, AdaptiveTriggerMode = 0,
@@ -519,7 +529,7 @@ public sealed partial class ControllerEngine : IDisposable
     // its four-channel audio endpoint. Native mode hands everything, audio included, to the game.
     private void UpdateAudioTarget(AppSettings settings, bool connected)
     {
-        var endpoint = _haptics.Current.Endpoint;
+        var endpoint = _sound();
         var key = (connected && !settings.NativeHapticsPassthrough && settings.HdHaptics,
             _sdl.SelectedId, _sdl.IsBluetooth, endpoint?.HasHapticChannels == true ? endpoint.Id : "");
         if (key == _audioKey) return;
@@ -590,11 +600,14 @@ public sealed partial class ControllerEngine : IDisposable
             _virtual.Dispose(); StopFeedback(); _audio.Dispose(); _nativeTest.Dispose(); _smart.Dispose(); _bridge.Dispose(); _view.Dispose(); _sdl.Dispose(); _haptics.Dispose();
             _dsu?.Dispose();
             InputClock.Restore(mmcss);
-            _tracker.Dispose();
+            _tracker?.Dispose();
             _library.Dispose();
+            _library.SaveFailed -= ReportUnsaved; // after it has saved for the last time
             _virtual.RumbleFeedback -= ReceiveFeedback;
         }
     }
+
+    private void ReportUnsaved(string error) => _notices.Enqueue(("ذخیرهٔ بازی‌ها ناموفق بود", error));
 
     internal static int RestartDelayMs(int failures) => Math.Min(10_000, 500 << Math.Clamp(failures - 1, 0, 5));
 
@@ -653,7 +666,8 @@ public sealed partial class ControllerEngine : IDisposable
                 }
                 if (connected) _lastRaw.CopyFrom(raw);
                 var keyboard = !connected && settings.KeyboardEnabled && !settings.NativeHapticsPassthrough;
-                if (!connected && !keyboard && _virtual.IsConnected) { StopFeedback(); _virtual.Update(new()); _virtual.Dispose(); }
+                // It worked until now, so a controller that comes straight back has it at once: the pause is for a driver that fails.
+                if (!connected && !keyboard && _virtual.IsConnected) { StopFeedback(); _virtual.Update(new()); _virtual.Dispose(); _nextConnect = 0; }
                 if (connected && _effectDevice != _sdl.SelectedId)
                 {
                     _effectDevice = _sdl.SelectedId;
@@ -740,9 +754,9 @@ public sealed partial class ControllerEngine : IDisposable
                         !string.IsNullOrEmpty(_sdl.LastError) ? _sdl.LastError : _virtual.LastError,
                         _rumble.Status, _rumble.FeedbackCount, _sdl.SelectedId,
                         _sdl.Devices.Select(d => new DeviceChoice(d.Id, d.Name)).ToArray(), keyboard, _virtual.PlayerIndex,
-                        _seenGame,
-                        _decision.Mode == 1 && !Volatile.Read(ref _requested).NativeHapticsPassthrough, _hdRumbleActive,
-                        bridge, _decision.Note, _virtual.Kind,
+                        _watch.Game,
+                        _watch.Decision.Mode == 1 && !Volatile.Read(ref _requested).NativeHapticsPassthrough, _hdRumbleActive,
+                        bridge, _watch.Decision.Note, _virtual.Kind,
                         connected && !string.IsNullOrWhiteSpace(_sdl.Serial) ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                             System.Text.Encoding.UTF8.GetBytes(_sdl.Serial)))[..20] : "", _sdl.SecondConnected,
                         TimingStats.Measure(samples.AsSpan(0, Math.Min(loops, samples.Length))), _micMuted, _hidden);

@@ -24,15 +24,16 @@ public partial class MainWindow : Window
     private Controls.ControllerPreview? _largePreview;
     private readonly DispatcherTimer _frameTimer;
     private readonly DispatcherTimer _saveTimer;
-    private static readonly Brush ActiveControlBrush = Frozen(83, 230, 182);
+    // These three carry words and small signs, so they follow the theme.
+    private Brush ActiveControlBrush => (Brush)FindResource("P_53E6B6");
     private static readonly Brush InactiveControlBrush = Frozen(29, 42, 62);
     private static readonly Brush FaceOffBrush = Frozen(244, 246, 251);
     private static readonly Brush RingOffBrush = Frozen(42, 53, 77);
     private static readonly Brush GuideOnBrush = Frozen(255, 213, 74);
     private static readonly Brush GuideOffBrush = Frozen(43, 57, 79);
     private static readonly Brush L3OnBrush = Frozen(139, 124, 255);
-    private static readonly Brush WarningBrush = Frozen(255, 180, 84);
-    private static readonly Brush ErrorBrush = Frozen(255, 107, 129);
+    private Brush WarningBrush => (Brush)FindResource("P_FFB454");
+    private Brush ErrorBrush => (Brush)FindResource("P_FF6B81");
     private DateTime _previewTestUntil;
     private bool _wasPreview;
     private bool _nativeHapticsPassthrough;
@@ -121,6 +122,7 @@ public partial class MainWindow : Window
         };
         Deactivated += (_, _) => { _pressed.Clear(); _engine?.SetKeyboard(new()); _lastDrawn = null; };
         _uiReady = true;
+        DescribeMenu();
         ApplyTheme();
         RefreshSettingLabels();
         ShowSmart(new(config.SmartHaptics ? SmartState.NoPad : SmartState.Off));
@@ -262,7 +264,8 @@ public partial class MainWindow : Window
         Tray: TrayToggle.IsChecked == true, ReduceMotion: ReduceToggle.IsChecked == true, CurvePower: _power,
         MemorySaver: MemoryToggle.IsChecked == true, MultiPad: MultiToggle.IsChecked == true, Studio: CapturePatch(), Language: _language,
         SmartHaptics: SmartSwitch.IsChecked == true, Smart: CaptureSmart(), SmartScreen: SmartScreenToggle.IsChecked == true,
-        SmartTelemetry: SmartDataToggle.IsChecked == true, SmartTelemetryPort: _smartPort, SmartDelayMs: (int)SmartDelay.Value);
+        SmartTelemetry: SmartDataToggle.IsChecked == true, SmartTelemetryPort: _smartPort, SmartDelayMs: (int)SmartDelay.Value,
+        ModelQuality: Math.Max(0, ModelQualityBox.SelectedIndex), ModelRate: ModelRateBox.SelectedIndex * 30, SimpleView: ViewSimple.IsChecked == true);
         // The active profile always mirrors the screen; the other three keep what was saved in them.
         var profiles = (ProfileSlot?[])_profiles.Clone();
         profiles[_activeProfile] = ProfileSlot.From(settings);
@@ -286,17 +289,17 @@ public partial class MainWindow : Window
 
     private void RefreshSettingLabels()
     {
-        RumbleValue.Text = $"{RumbleSlider.Value:0}٪";
-        LowRumbleValue.Text = $"{LowRumbleSlider.Value:0}٪";
-        HighRumbleValue.Text = $"{HighRumbleSlider.Value:0}٪";
-        WeightValue.Text = $"{WeightSlider.Value:0}٪";
-        DeadzoneValue.Text = $"{DeadzoneSlider.Value:0}٪";
-        SensitivityValue.Text = $"{SensitivitySlider.Value:0}٪";
-        TriggerThresholdValue.Text = $"{TriggerThresholdSlider.Value:0}٪";
-        HapticLevelValue.Text = $"{HapticLevelSlider.Value:0}٪";
-        SpeakerLevelValue.Text = $"{SpeakerLevelSlider.Value:0}٪";
+        RumbleValue.Text = $"{RumbleSlider.Value:0}%";
+        LowRumbleValue.Text = $"{LowRumbleSlider.Value:0}%";
+        HighRumbleValue.Text = $"{HighRumbleSlider.Value:0}%";
+        WeightValue.Text = $"{WeightSlider.Value:0}%";
+        DeadzoneValue.Text = $"{DeadzoneSlider.Value:0}%";
+        SensitivityValue.Text = $"{SensitivitySlider.Value:0}%";
+        TriggerThresholdValue.Text = $"{TriggerThresholdSlider.Value:0}%";
+        HapticLevelValue.Text = $"{HapticLevelSlider.Value:0}%";
+        SpeakerLevelValue.Text = $"{SpeakerLevelSlider.Value:0}%";
         HapticLevelControls.IsEnabled = ManageHapticToggle.IsChecked == true;
-        HeadphoneVolumeValue.Text = $"{HeadphoneVolumeSlider.Value:0}٪";
+        HeadphoneVolumeValue.Text = $"{HeadphoneVolumeSlider.Value:0}%";
         CustomTriggerPanel.Visibility = AdaptiveTriggerBox.SelectedIndex is 3 or 4 ? Visibility.Visible : Visibility.Collapsed;
         TriggerModeHint.Text = AdaptiveTriggerBox.SelectedIndex switch
         {
@@ -305,7 +308,7 @@ public partial class MainWindow : Window
             _ => "",
         };
         TriggerModeHint.Visibility = TriggerModeHint.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        GameAudioValue.Text = $"{GameAudioSlider.Value:0}٪";
+        GameAudioValue.Text = $"{GameAudioSlider.Value:0}%";
         GameAudioSlider.IsEnabled = GameAudioToggle.IsChecked == true;
         foreach (var (start, end, force, startText, endText, forceText) in new[]
         {
@@ -317,13 +320,13 @@ public partial class MainWindow : Window
             var weapon = plot == RightForce && AdaptiveTriggerBox.SelectedIndex == 4;
             var zone = new TriggerZone((int)start.Value, (int)end.Value, (int)force.Value).Normalized(weapon);
             plot.Set(zone, weapon);
-            startText.Text = $"{zone.Start * 10}٪";
-            endText.Text = $"{(zone.End + (weapon ? 0 : 1)) * 10}٪";
-            forceText.Text = $"{zone.Force} از ۸";
+            startText.Text = $"{zone.Start * 10}%";
+            endText.Text = $"{(zone.End + (weapon ? 0 : 1)) * 10}%";
+            forceText.Text = $"{zone.Force} / 8";
         }
         HeadphoneVolumeSlider.IsEnabled = HeadphoneAutoToggle.IsChecked == true;
-        GyroSensitivityValue.Text = $"{GyroSensitivitySlider.Value:0}٪";
-        GyroAntiDeadzoneValue.Text = $"{GyroAntiDeadzoneSlider.Value:0}٪";
+        GyroSensitivityValue.Text = $"{GyroSensitivitySlider.Value:0}%";
+        GyroAntiDeadzoneValue.Text = $"{GyroAntiDeadzoneSlider.Value:0}%";
         GyroControls.IsEnabled = GyroToggle.IsChecked == true;
         PollingBadge.Text = $"{CaptureSettings().PollingHz} Hz هدف";
         ProfileHint.Text = ProfileBox.SelectedIndex switch
@@ -382,6 +385,7 @@ public partial class MainWindow : Window
         UpdateGyro(frame.Gyro);
         UpdateSmart();
         UpdateCharts(frame);
+        if (ModelInfo.IsVisible && Environment.TickCount64 - _modelInfoAt >= 1000) ShowModelInfo();
         var preview = DateTime.UtcNow < _previewTestUntil;
         if (_lastDrawn != _pad || preview || _wasPreview)
         {

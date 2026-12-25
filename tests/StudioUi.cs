@@ -19,6 +19,79 @@ public partial class MainWindow
         return rest.Length>1000 && !rest.AsSpan().SequenceEqual(pressed) && rest.AsSpan().SequenceEqual(again);
     }
 
+    // The graphics driver goes away while the controller is on screen.
+    private void AuditDriver(string lang,Action<bool,string> check)
+    {
+        var pressed=new PadState { A=true, LeftX=.6, RightTrigger=.7 };
+        byte[] Look() { Model.Display(pressed); Model.Finish(); return Model.Seen(); }
+        void Fail(int times,int code) { var left=times; Controls.Pad.PadStudio.Trouble=()=>{ if (left-->0) throw new Controls.Pad.Direct3D.Failure("Test",code); }; }
+        try
+        {
+            var before=Look(); var hardware=Controls.Pad.PadStudio.Adapter;
+            Fail(1,unchecked((int)0x887A0005));
+            check(before.AsSpan().SequenceEqual(Look()) && Controls.Pad.PadStudio.Adapter==hardware,lang+" the same picture is back after the graphics device was lost");
+            Fail(2,unchecked((int)0x80004005));
+            var soft=Look();
+            check(Controls.Pad.PadStudio.Adapter=="software" && soft.Length>1000 && soft.Any(b=>b!=0) && !Controls.Pad.PadStudio.Broken,lang+" a driver that keeps failing is replaced by software drawing");
+            Fail(1,unchecked((int)0x887A0007));
+            check(before.AsSpan().SequenceEqual(Look()) && Controls.Pad.PadStudio.Adapter==hardware,lang+" the graphics chip draws again when it can");
+            // Everything that moves it still does.
+            Model.Set(10,5); var tilted=Look(); Model.Set(0,0);
+            var light=Model.LightColor; Model.SetLight(Colors.OrangeRed); var red=Look(); Model.SetLight(light);
+            check(!tilted.AsSpan().SequenceEqual(before) && !red.AsSpan().SequenceEqual(before) && Look().AsSpan().SequenceEqual(before),lang+" input, tilt and light work as before after coming back");
+        }
+        finally { Controls.Pad.PadStudio.Trouble=null; Model.Display(new()); }
+        foreach (var (quality,rate) in new[]{(1,1),(2,2),(0,0)})
+        {
+            ModelQualityBox.SelectedIndex=quality; ModelRateBox.SelectedIndex=rate; ShowModelInfo();
+            check(CaptureSettings() is var s && s.ModelQuality==quality && s.ModelRate==rate*30 && ModelInfo.Text.Length>0 && (lang!="en" || !Loc.HasPersian(ModelInfo.Text)),lang+$" 3D quality {quality} and rate {rate*30} are kept and explained");
+        }
+    }
+
+    // Two games, one window: what the button and the switch change, and for whom.
+    private void AuditGames(string lang,Action<bool,string> check)
+    {
+        var file=Path.Combine(Path.GetTempPath(),"dss-ui-"+Guid.NewGuid().ToString("N"),"games.json");
+        Library=new GameLibrary(file);
+        try
+        {
+            foreach (var exe in new[]{"GameA","GameB"}) Library.Update(exe,g=>g with { LastPlayed=DateTime.Now });
+            bool Out(string exe)=>Library.Get(exe) is { NoSmart: true };
+            SmartStatus Behind(string exe)=>new(SmartState.NoGame,exe,LeftOut:Out(exe));
+            string Says()=>SmartThisGame.Content.ToString()!;
+            ShowSmart(new(SmartState.Listening,"GameA"));
+            ShowSmart(Behind("GameA"));
+            check(SmartThisGame.Visibility==Visibility.Visible && Says().Contains("GameA") && SmartHeadline.Text.Contains("GameA") && (lang!="en" || !Loc.HasPersian(Says()+SmartHeadline.Text+SmartDetail.Text)),lang+" a game behind this window still has its button, with its name");
+            SmartThisGame_Click(this,new());
+            check(Out("GameA") && !Out("GameB"),lang+" the button leaves out the game it names, and only that");
+            ShowSmart(Behind("GameA"));
+            check(SmartThisGame.Visibility==Visibility.Visible && Says()==(lang=="en"?"Turn on for GameA":"برای GameA روشن کن"),lang+" a game left out can be let in again from here");
+            SmartThisGame_Click(this,new());
+            check(!Out("GameA"),lang+" let in again");
+            // B comes to the front after the button was drawn for A.
+            ShowSmart(Behind("GameA"));_shownSmart=new(SmartState.Listening,"GameB");
+            SmartThisGame_Click(this,new());
+            check(Out("GameA") && !Out("GameB"),lang+" a quick change of games never changes the wrong one");
+            ShowSmart(new(SmartState.NoGame));
+            check(SmartThisGame.Visibility==Visibility.Collapsed,lang+" no game, no button");
+            Navigation.SelectedIndex=8;
+            RefreshGames();
+            ToggleButton Switch(string exe)=>_cards[exe].Smart;
+            void Press(string exe){Switch(exe).IsChecked=Switch(exe).IsChecked!=true;Switch(exe).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));RefreshGames();}
+            check(Switch("GameA").IsChecked==false && Switch("GameB").IsChecked==true,lang+" the games page shows the choice of each game");
+            var label=Switch("GameA").Content.ToString()!+System.Windows.Automation.AutomationProperties.GetName(Switch("GameA"))+Switch("GameA").ToolTip;
+            check(label.Contains("GameA") && (lang!="en" || !Loc.HasPersian(label)),lang+" the switch says what it is, in this language");
+            Press("GameB");Press("GameA");
+            check(!Out("GameA") && Out("GameB") && Switch("GameB").IsChecked==false && Switch("GameA").IsChecked==true,lang+" the switch works both ways");
+            Library.Flush();
+            using var reopened=new GameLibrary(file);
+            check(reopened.Get("GameB") is { NoSmart: true } && reopened.Get("GameA") is { NoSmart: false },lang+" the choice is still there after a restart");
+        }
+        finally { Library.Dispose();Library=null;Directory.Delete(Path.GetDirectoryName(file)!,true); }
+        RefreshGames();
+        ShowSmart(new(SmartState.Off));
+    }
+
     public void Audit(string lang,string path)
     {
         static void Check(bool ok,string message)
@@ -113,6 +186,18 @@ public partial class MainWindow
             }
             Check(SideTabs.SelectedIndex==page && SideTabs.SelectedContent is ScrollViewer { ActualHeight: > 240 },lang+" page "+page);
         }
+        // What scrolls out of a page fades at that edge, and only there.
+        {
+            Navigation.SelectedIndex=0; root.Measure(new Size(1232,736)); root.Arrange(new Rect(0,0,1232,736)); root.UpdateLayout();
+            var scroll=(ScrollViewer)SideTabs.SelectedContent;
+            (double Top,double Bottom) Fades() { root.UpdateLayout(); FadeEdges(); return (((Border)SideTabs.Template.FindName("FadeTop",SideTabs)).Opacity,((Border)SideTabs.Template.FindName("FadeBottom",SideTabs)).Opacity); }
+            scroll.ScrollToTop(); var first=Fades(); scroll.ScrollToVerticalOffset(scroll.ScrollableHeight/2); var middle=Fades(); scroll.ScrollToEnd(); var last=Fades(); scroll.ScrollToTop(); root.UpdateLayout();
+            Check(scroll.ScrollableHeight>60 && first==(0d,1d) && middle==(1d,1d) && last==(1d,0d),lang+" a page fades only at the edge it goes on beyond");
+        }
+        _noticeUntil=default; UpdateConnectionUi(new(Connected:true,Battery:"82٪",Second:true));
+        Check(StatusText.Text.EndsWith(lang=="en"?"not ready.":"آماده نیست.") && BatteryText.FlowDirection==FlowDirection.LeftToRight && SecondaryStatus.Visibility==Visibility.Visible,lang+" no reason, no colon; the second player is named while there is one");
+        UpdateConnectionUi(new(Connected:true,Battery:"82٪ · شارژ",Error:"X1"));
+        Check(StatusText.Text.EndsWith(": X1") && BatteryText.FlowDirection==((FrameworkElement)BatteryText.Parent).FlowDirection && SecondaryStatus.Visibility==Visibility.Collapsed,lang+" a reason is given when there is one");
         NativeHapticsToggle.IsChecked=true;
         UpdateConnectionUi(new(Connected:true,Game:"MockGame",Native:false,OutputKind:VirtualPadKind.DualShock4));
         Check(!EffectiveNative && HdControls.IsEnabled && FeedbackControls.IsEnabled && ReportsText.Text.Contains("DualShock 4"),"Compatibility overrides global native mode");
@@ -180,6 +265,20 @@ public partial class MainWindow
             ShowSmart(new(SmartState.Listening,"MockGame",Weapon:weapon,Rate:weapon==WeaponKind.Automatic?700:0));
             Check(SmartDetail.Text.Contains("700")==(weapon==WeaponKind.Automatic) && (lang!="en" || !Loc.HasPersian(SmartDetail.Text)),lang+" weapon shown as "+weapon);
         }
+        SmartPitch.Value=90;SmartLength.Value=130;
+        Check(CaptureSettings().Smart is { Pitch: 90, Length: 130 },lang+" pitch and length of a shot are part of the profile");
+        foreach (var fit in new SmartCalibration[] { new(), new(42), new(42,3,60,-20) })
+        {
+            ShowFit("MockGame",fit);
+            Check(SmartFitGame.Visibility==Visibility.Visible && SmartFitText.Text.Contains("MockGame") && SmartCare.Value==fit.Care && SmartForget.IsEnabled==(fit!=new SmartCalibration()) && (lang!="en" || !Loc.HasPersian(SmartFitText.Text)),lang+" says what was learned about a game: "+fit);
+        }
+        ShowFit("",new());
+        Check(SmartFitGame.Visibility==Visibility.Collapsed,lang+" no game, nothing to set for it");
+        ShowMeter(null);
+        Check(MeterFound.Text=="—" && MeterSent.Text=="—" && MeterKinds.Text=="",lang+" no measurement is shown as none");
+        ShowMeter(new(1500,(12,18),(35,61),9,4,2,3,5));
+        Check(MeterFound.Text.Contains("12") && MeterFound.Text.Contains("18") && MeterSent.Text.Contains("61") && MeterHeard.Text=="9" && MeterKnocks.Text=="5" && MeterKinds.Text.Contains("4")
+            && (lang!="en" || !Loc.HasPersian(MeterSound.Text+MeterFound.Text+MeterSent.Text+MeterKinds.Text)),lang+" sound, recognition and command are shown apart, and hits apart from knocks");
         SmartFireBox.SelectedIndex=0;SmartTriggerBox.SelectedIndex=2;
         var shared=SmartProfileFile.Encode(CaptureSmart());
         LoadSmart(SmartProfile.Gentle);
@@ -188,9 +287,10 @@ public partial class MainWindow
         foreach (var state in Enum.GetValues<SmartState>())
         {
             ShowSmart(new(state,"MockGame"));
-            Check(SmartThisGame.Visibility==Visibility.Visible == state is SmartState.Listening or SmartState.Starting or SmartState.Excluded,lang+" program button in state "+state);
+            Check(SmartThisGame.Visibility==Visibility.Visible == state is not (SmartState.Off or SmartState.Native),lang+" program button in state "+state);
             Check(SmartHeadline.Text.Length>0 && SmartDetail.Text.Length>0 && (lang!="en" || !Loc.HasPersian(SmartHeadline.Text+SmartDetail.Text)),lang+" smart state "+state);
         }
+        AuditGames(lang,Check);
         NativeHapticsToggle.IsChecked=true;
         _shownSmart=new(SmartState.Native); ShowSmart(_shownSmart);
         Check(SmartThisGame.Visibility==Visibility.Visible && SmartThisGame.Content.ToString()==(lang=="en"?"Switch to compatibility mode":"رفتن به حالت سازگاری"),lang+" native mode offers the way out");
@@ -211,6 +311,7 @@ public partial class MainWindow
         Model.Set(16,-14);Draw("pressed");
         Check(Model.Visibility==Visibility.Visible && ModelChanges(),"3D controller responds to input and rotation");
         Model.Set(0,0);Model.Display(new());
+        AuditDriver(lang,Check);
         var big=BuildLargePreview();
         big.Measure(new Size(1040,720));big.Arrange(new Rect(0,0,1040,720));big.UpdateLayout();
         Check(_largeModel is { ActualWidth: > 900 } && _largePreview==null,"Large view preserves 3D mode");
@@ -268,7 +369,21 @@ public partial class MainWindow
         // English translation must not turn plain text blocks into text trees: each later update would insert a Run.
         StickCoordsText.Text="L +0.10 · +0.00     R +0.00 · +0.00";
         Check(!LogicalTreeHelper.GetChildren(StickCoordsText).OfType<System.Windows.Documents.Inline>().Any() && !LogicalTreeHelper.GetChildren(ConnectionText).OfType<System.Windows.Documents.Inline>().Any(),"Translated plain text stays plain, so frequent updates rebuild no text tree");
-        for (int i=0;i<6;i++){ThemeBox.SelectedIndex=i;Draw("theme"+i);}
+        var listed=Path.Combine(Path.GetTempPath(),Path.GetRandomFileName(),"games.json");Directory.CreateDirectory(Path.GetDirectoryName(listed)!);
+        Library=new GameLibrary(listed);
+        foreach (var exe in new[]{"GameA","GameB"}) Library.Update(exe,g=>g with { LastPlayed=DateTime.Now });
+        RefreshGames();
+        for (int i=0;i<6;i++)
+        {
+            ThemeBox.SelectedIndex=i;RefreshGames();Draw("theme"+i);
+            // The rows were there before the theme changed: they follow it, and do not wait for the next start.
+            var card=(Border)GamesPanel.Children[0];
+            static IEnumerable<TextBlock> Words(DependencyObject from)=>LogicalTreeHelper.GetChildren(from).OfType<DependencyObject>().SelectMany(c=>(c is TextBlock t?new[]{t}:[]).Concat(c is Panel or Decorator?Words(c):[]));
+            var under=((SolidColorBrush)card.Background).Color;
+            var worst=Words(card.Child).Where(w=>w.Foreground is SolidColorBrush && w.Text.Length>2).Min(w=>Contrast(under,((SolidColorBrush)w.Foreground).Color));
+            Check(worst>=4.5,$"Theme {i}: a game that was listed before the change can be read ({worst:0.0}:1)");
+        }
+        Library.Dispose();Library=null;Directory.Delete(Path.GetDirectoryName(listed)!,true);
         ThemeBox.SelectedIndex=1;
         static double Lin(byte v){var x=v/255.0;return x<=.04045?x/12.92:Math.Pow((x+.055)/1.055,2.4);}
         static double RelLum(Color c)=>.2126*Lin(c.R)+.7152*Lin(c.G)+.0722*Lin(c.B);
@@ -307,23 +422,41 @@ public partial class MainWindow
             var scroll=(ScrollViewer)SideTabs.SelectedContent;
             scroll.ScrollToEnd();root.UpdateLayout();
         }
-        Check(true,"Expanded pages");
+        // What these pages look like at each size is measured in LayoutAudit.
     }
 }
+
+/// <summary>The app's looks without its start: no second window, no lock against a second copy, no call to the one that runs.</summary>
+internal sealed class QuietApp : App { protected override void OnStartup(StartupEventArgs e) { } }
 
 internal static class StudioUi
 {
     [STAThread] public static int Main(string[] args)
     {
+        if (HiddenDesktop.Run(ref args) is { } result) return result;
         try
         {
-            var app=new App();app.InitializeComponent();
-            foreach(var lang in new[]{"fa","en"})
+            Console.OutputEncoding=new System.Text.UTF8Encoding(false);
+            var app=new QuietApp();app.InitializeComponent();
+            app.ShutdownMode=ShutdownMode.OnExplicitShutdown; // or the first window that closes takes the later ones with it
+            if (app.StartupUri!=null || Services.AppPaths.DataDir!=OwnFolder.Path) throw new InvalidOperationException("These checks would use the player's own settings; run them with scripts/test-ui.ps1.");
+            var path=args.FirstOrDefault()??""; var part=args.Length>1?args[1]:"all"; var bad=0;
+            void Check(bool ok,string name){Console.WriteLine($"{(ok?"PASS":"FAIL")} {name}");if(!ok)bad++;}
+            // "only" makes the pictures for the website without the checks. The parts run side by side in test-ui.ps1.
+            foreach(var lang in new[]{"fa","en"}.Where(l=>args.Length<3 || args[2]==l))
             {
-                // "only" makes the pictures for the website without the checks.
-                if (args.Length<2) new MainWindow(new AppSettings(Language:lang,ReduceMotion:true)).Audit(lang,args.FirstOrDefault()??"");
-                if (args.FirstOrDefault() is { Length: >0 } path) new MainWindow(new AppSettings(Language:lang,ReduceMotion:true)).Showcase(lang,path);
+                MainWindow Open()=>new(new AppSettings(Language:lang,ReduceMotion:true));
+                if (part is "all" or "checks") Open().Audit(lang,path);
+                if (path.Length>0 && part is ("all" or "checks" or "only")) Open().Showcase(lang,path);
+                if (part is "all" or "keyboard") Open().AuditKeyboard(lang,Check);
+                if (part is "all" or "layout")
+                {
+                    var problems=Open().AuditLayout(lang,path);
+                    foreach (var problem in problems) Console.WriteLine("LAYOUT "+problem);
+                    Check(problems.Count==0,lang+" every page at four window sizes, four scalings and six themes: nothing cut off, covered, out of reach, unnamed or hard to read");
+                }
             }
+            if (bad>0) throw new Exception($"{bad} checks failed");
             return 0;
         }
         catch(Exception e){Console.WriteLine(e);return 1;}

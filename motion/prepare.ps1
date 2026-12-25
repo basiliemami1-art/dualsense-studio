@@ -29,6 +29,6 @@ foreach ($shot in Get-ChildItem "$frames\show" -File | Where-Object Name -match 
     Assert-Done $shot.Name
 }
 Copy-Item "$frames\show\en-controls.png", "$frames\show\fa-controls.png" $public -Force
-Copy-Item "$root\src\DualSenseStudio.App\Assets\dualsense-pulse-app.png" "$public\icon.png" -Force
+Copy-Item "$root\src\DualSenseStudio.App\Assets\app-icon.png" "$public\icon.png" -Force
 ffmpeg -nostdin -loglevel error -y -f lavfi -i "nullsrc=s=256x256,geq=lum='random(1)*255':cb=128:cr=128" -frames:v 1 "$public\noise.png"; Assert-Done 'the grain'
 ffmpeg -nostdin -loglevel error -y -i $Film -map 0:a:0 -c copy "$public\tour.m4a"; Assert-Done 'the soundtrack'

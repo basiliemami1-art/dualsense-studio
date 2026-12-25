@@ -78,7 +78,8 @@ public partial class MainWindow
                 SearchLayer.Visibility = Visibility.Collapsed;
                 SideTabs.SelectedIndex = hit.Page;
                 for (DependencyObject? parent=hit.Item; parent!=null; parent=LogicalTreeHelper.GetParent(parent))
-                    if (parent is Expander expander) expander.IsExpanded = true;
+                    // Also when the simple view hides it: who looks for something wants to see it.
+                    if (parent is Expander expander) (expander.IsExpanded, expander.Visibility) = (true, Visibility.Visible);
                 Dispatcher.InvokeAsync(() => { hit.Item.BringIntoView(); hit.Item.Focus(); }, System.Windows.Threading.DispatcherPriority.Loaded);
             };
             Matches.Children.Add(button);
@@ -168,7 +169,10 @@ public partial class MainWindow
         ReduceToggle.IsChecked = config.ReduceMotion;
         MemoryToggle.IsChecked = config.MemorySaver;
         TrayToggle.IsChecked = config.Tray;
+        ModelQualityBox.SelectedIndex = Math.Clamp(config.ModelQuality, 0, 2); ModelRateBox.SelectedIndex = Math.Clamp(config.ModelRate / 30, 0, 2);
         ShowModel(config.ModelView);
+        (config.SimpleView ? ViewSimple : ViewFull).IsChecked = true;
+        ApplyView();
     }
     private void Remember(AppSettings settings)
     {
@@ -219,11 +223,27 @@ public partial class MainWindow
     }
 
     private bool Motion => ReduceToggle.IsChecked != true && SystemParameters.ClientAreaAnimation;
+    private long _modelInfoAt;
+    /// <summary>What the choice means, and what draws right now.</summary>
+    private void ShowModelInfo()
+    {
+        _modelInfoAt = Environment.TickCount64;
+        var about = Loc.T(ModelQualityBox.SelectedIndex switch
+        {
+            1 => "کمترین مصرف: تصویر کوچک‌تر کشیده می‌شود و ۳۰ بار در ثانیه تازه می‌شود.",
+            2 => "تا دو برابر پیکسل بیشتر، با سایهٔ نرم‌تر. حافظه و توان بیشتری می‌خواهد.",
+            _ => "اگر گرافیک به ۶۰ تصویر در ثانیه نرسد، کمی از پیکسل‌ها کم می‌شود تا حرکت نرم بماند. با باتری، ۳۰ تصویر در ثانیه.",
+        });
+        var (width, height) = Controls.Pad.PadStudio.Size;
+        ModelInfo.Text = Controls.Pad.PadStudio.Adapter is { Length: > 0 } adapter && width > 0 ? $"{about} {Loc.T($"اکنون: {adapter}، {width}×{height} پیکسل.")}" : about;
+    }
     private (int,int,string) _themeKey = (-1,-1,"");
     private void ApplyTheme()
     {
         var theme = SystemParameters.HighContrast ? 3 : ThemeBox.SelectedIndex;
         Model.Animate = Tilt.Animate = Motion;
+        Controls.Pad.PadStudio.Prefer((Controls.Pad.PadLevel)Math.Max(0, ModelQualityBox.SelectedIndex), Math.Max(0, ModelRateBox.SelectedIndex) * 30);
+        ShowModelInfo();
         if (_largeModel != null) _largeModel.Animate = Motion;
         var led = LightSync.IsChecked == true ? LightbarBox.SelectedIndex : 0;
         if (_themeKey == (theme,led,_accent)) return;
@@ -235,10 +255,10 @@ public partial class MainWindow
         ApplyPalette(theme == 1);
         Model.SetLight(hue); Tilt.SetLight(hue); _largeModel?.SetLight(hue);
         Stage.Set(hue, theme != 3);
-        // White text sits on the accent and on the violet it runs into, so both are kept dark enough for it.
+        // White text sits on the accent and on the violet it runs into, with a sheen over both: dark enough for a contrast of 4.5.
         static Color Deep(Color c)
         {
-            c = Color.Multiply(c, Math.Min(1f,.19f/Math.Max(.001f,.2126f*c.ScR+.7152f*c.ScG+.0722f*c.ScB)));
+            c = Color.Multiply(c, Math.Min(1f,.14f/Math.Max(.001f,.2126f*c.ScR+.7152f*c.ScG+.0722f*c.ScB)));
             c.A = 255;
             return c;
         }
@@ -265,15 +285,15 @@ public partial class MainWindow
             Resources["AccentLine"]=Brushes.White;
         }
         // High contrast: black surfaces, and every edge drawn in white.
-        foreach (var key in new[] {"PanelSurface","P_Fill","P_FillDown","P_Well","PanelEdge","P_Line","P_FillHover"})
-            if (theme==3) Resources[key]=key is "PanelEdge" or "P_Line" ? Brushes.White : key=="P_FillHover" ? Brushes.DarkSlateBlue : Brushes.Black;
+        foreach (var key in new[] {"PanelSurface","P_Fill","P_FillDown","P_Well","PanelEdge","P_Line","P_FillHover","FadeAbove","FadeBelow"})
+            if (theme==3) Resources[key]=key.StartsWith("Fade") ? Brushes.Transparent : key is "PanelEdge" or "P_Line" ? Brushes.White : key=="P_FillHover" ? Brushes.DarkSlateBlue : Brushes.Black;
             else Resources.Remove(key);
     }
 
     // Every colour in App.xaml and MainWindow.xaml is a palette resource, so one swap repaints the
     // whole window, including hover and selection states inside templates.
     private static readonly string[] NamedBrushes =
-        ["BackgroundBrush", "PanelBrush", "PanelAltBrush", "TextBrush", "MutedBrush", "AccentBrush", "PurpleBrush", "PreviewSurface", "PanelSurface", "PanelEdge"];
+        ["BackgroundBrush", "PanelBrush", "PanelAltBrush", "TextBrush", "MutedBrush", "AccentBrush", "PurpleBrush", "PreviewSurface", "PanelSurface", "PanelEdge", "FadeAbove", "FadeBelow"];
     private static Dictionary<string, object>? _darkPalette;
     private bool? _paletteLight;
     private void ApplyPalette(bool light)
@@ -292,7 +312,9 @@ public partial class MainWindow
         var first = _paletteLight == null;
         _paletteLight = light;
         if (first) return;
-        // Code-built rows pick their colours when they are made.
+        // Code-built rows pick their colours when they are made, so the ones there are do not fit any more.
+        GamesPanel.Children.Clear();
+        _cards.Clear();
         _gamesDirty = true;
         RefreshPrerequisites();
     }
@@ -332,12 +354,6 @@ public partial class MainWindow
         { Notice("فایل معتبر نیست."); }
     }
 
-    private void Welcome_Click(object sender,RoutedEventArgs e)
-    {
-        SideTabs.SelectedIndex=SideTabs.Items.Count-1;
-        Onboarding.IsExpanded=true;
-        Onboarding.BringIntoView();
-    }
     private void StartGuide_Click(object sender,RoutedEventArgs e)
     {
         SideTabs.SelectedIndex=1;
@@ -374,7 +390,7 @@ public partial class MainWindow
         if (_overlayLabel!=null && now>=_nextOverlay)
         {
             _nextOverlay=now+300;
-            _overlayLabel.Text=$"{status.OutputName}    •    {status.Transport}    •    {status.Battery}\nP{_activeProfile+1}    •    {status.PollHz:0} Hz    •    {(status.Native?"Native":status.HdRumble?"HD":"Rumble")}   {status.Game}";
+            _overlayLabel.Text=$"{status.OutputName}    •    {status.Transport}    •    {status.Battery}\nP{_activeProfile+1}    •    {status.PollHz:0} Hz    •    {Loc.T("زمان پردازش")} {status.ProcessingMs:0.00} ms    •    {(status.Native?"Native":status.HdRumble?"HD":"Rumble")}   {status.Game}";
         }
         if(_healthStart==0)return;
         if(!status.Connected || _healthPad!=status.SelectedId) { _healthStart=0;HealthText.Text=Loc.T("اتصال دسته را بررسی کنید.");return; }

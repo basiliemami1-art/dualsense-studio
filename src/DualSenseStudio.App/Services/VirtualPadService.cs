@@ -1,5 +1,6 @@
 ﻿using DualSenseStudio.App.Models;
 using Nefarius.ViGEm.Client;
+using Nefarius.ViGEm.Client.Exceptions;
 using Nefarius.ViGEm.Client.Targets;
 using Nefarius.ViGEm.Client.Targets.Xbox360;
 using Nefarius.ViGEm.Client.Targets.DualShock4;
@@ -28,6 +29,21 @@ internal interface IVirtualPad : IDisposable
     void RefreshPlayerIndex();
 }
 
+/// <summary>The driver that makes the pads. Opening it throws when it is not installed.</summary>
+internal interface IPadBus : IDisposable
+{
+    IXbox360Controller Xbox360();
+    IDualShock4Controller DualShock4();
+}
+
+internal sealed class ViGEmBus : IPadBus
+{
+    private readonly ViGEmClient _client = new();
+    public IXbox360Controller Xbox360() => _client.CreateXbox360Controller();
+    public IDualShock4Controller DualShock4() => _client.CreateDualShock4Controller();
+    public void Dispose() => _client.Dispose();
+}
+
 /// <remarks>
 /// Since 1.7 the virtual pad can also be a DualShock 4 (ViGEmBus makes both). Games that know
 /// PlayStation pads then show PS button glyphs, and the PS button and touchpad click reach them. Note
@@ -35,12 +51,16 @@ internal interface IVirtualPad : IDisposable
 /// </remarks>
 public sealed class VirtualPadService : IVirtualPad
 {
-    private ViGEmClient? _client;
+    private readonly Func<IPadBus> _open;
+    private IPadBus? _client;
     private IXbox360Controller? _controller;
     private IDualShock4Controller? _ds4;
     private bool _vigemConnected;
     private long _vigemReports;
     private VirtualPadKind _kind;
+
+    public VirtualPadService() : this(() => new ViGEmBus()) { }
+    internal VirtualPadService(Func<IPadBus> open) => _open = open;
 
     /// <summary>Which pad games see; a change unplugs the current one, and the next TryConnect makes the new kind.</summary>
     public VirtualPadKind Kind
@@ -69,13 +89,13 @@ public sealed class VirtualPadService : IVirtualPad
     private void ConnectViGEm()
     {
         DisposeViGEm();
+        var generation = Interlocked.Increment(ref _generation);
         try
         {
-            _client = new ViGEmClient();
-            var generation = _generation;
+            _client = _open();
             if (_kind == VirtualPadKind.DualShock4)
             {
-                _ds4 = _client.CreateDualShock4Controller();
+                _ds4 = _client.DualShock4();
                 _ds4.AutoSubmitReport = false;
                 // Deprecated in favour of raw output reports, but it still delivers the two motor levels, which is all we use.
 #pragma warning disable CS0618
@@ -91,7 +111,7 @@ public sealed class VirtualPadService : IVirtualPad
                 PlayerIndex = -1; // DualShock 4 pads have no XInput slot
                 return;
             }
-            _controller = _client.CreateXbox360Controller();
+            _controller = _client.Xbox360();
             _controller.AutoSubmitReport = false;
             _controller.FeedbackReceived += (_, e) =>
             {
@@ -215,13 +235,15 @@ public sealed class VirtualPadService : IVirtualPad
 
     private static string FriendlyError(Exception ex)
     {
-        var message = ex.GetBaseException().Message;
-        if (message.Contains("bus", StringComparison.OrdinalIgnoreCase) ||
-            message.Contains("not found", StringComparison.OrdinalIgnoreCase) ||
-            message.Contains("not installed", StringComparison.OrdinalIgnoreCase))
-            return "درایور ViGEmBus نصب نیست؛ بازی‌های XInput خروجی برنامه را نمی‌بینند.";
-
-        return $"خروجی XInput ساخته نشد: {message}";
+        // The library's exceptions carry no text of their own, only a type.
+        return ex switch
+        {
+            VigemBusNotFoundException => "درایور ViGEmBus نصب نیست؛ بازی‌های XInput خروجی برنامه را نمی‌بینند.",
+            VigemBusVersionMismatchException => "نسخهٔ درایور ViGEmBus با این برنامه جور نیست؛ آن را به‌روز کنید.",
+            VigemBusAccessFailedException => "درایور ViGEmBus پاسخ نداد؛ ویندوز را یک بار دوباره راه‌اندازی کنید.",
+            VigemNoFreeSlotException => "ویندوز جای خالی برای دستهٔ مجازی ندارد؛ دسته‌های مجازی برنامه‌های دیگر را ببندید.",
+            _ => $"خروجی XInput ساخته نشد: {ex.GetBaseException().Message}",
+        };
     }
 
     public void RefreshPlayerIndex()

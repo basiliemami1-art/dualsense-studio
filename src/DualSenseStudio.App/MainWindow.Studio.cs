@@ -23,7 +23,9 @@ public partial class MainWindow
         if (e.OriginalSource != SideTabs || SideTabs.SelectedItem is not TabItem page) return;
         PageHeading.Text = Loc.T(page.Header.ToString() ?? "");
         PageHint.Text = Loc.T(PageHints[Math.Clamp(SideTabs.SelectedIndex, 0, PageHints.Length - 1)]);
-        if (_uiReady) _lastDrawn = null;
+        FadeEdges(); // as it was left; again when it has its place
+        Dispatcher.BeginInvoke(FadeEdges, System.Windows.Threading.DispatcherPriority.Loaded);
+        if (_uiReady) { _lastDrawn = null; if (ViewSimple.IsChecked == true) ApplyView(); }
         if (!_uiReady || !Motion || page.Content is not UIElement sheet) return;
         // The new page settles into place; once there, nothing keeps running.
         var ease = new System.Windows.Media.Animation.CubicEase();
@@ -31,6 +33,17 @@ public partial class MainWindow
         sheet.RenderTransform = slide;
         slide.BeginAnimation(TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
         sheet.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(.3, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+    }
+
+    // Lists inside a page scroll as well; only the page itself counts.
+    private void Page_Scrolled(object sender, ScrollChangedEventArgs e) { if (ReferenceEquals(e.OriginalSource, (SideTabs.SelectedItem as TabItem)?.Content)) FadeEdges(); }
+
+    /// <summary>Something fades at an edge only while there is more beyond it.</summary>
+    private void FadeEdges()
+    {
+        if ((SideTabs.SelectedItem as TabItem)?.Content is not ScrollViewer page || SideTabs.Template?.FindName("FadeTop", SideTabs) is not Border top || SideTabs.Template.FindName("FadeBottom", SideTabs) is not Border bottom) return;
+        top.Opacity = Math.Clamp(page.VerticalOffset / 24, 0, 1);
+        bottom.Opacity = Math.Clamp((page.ScrollableHeight - page.VerticalOffset) / 24, 0, 1);
     }
 
     // What each page is for, in the order of the menu.
@@ -49,16 +62,31 @@ public partial class MainWindow
 
     private void UpdateRail()
     {
-        var narrow = (ActualWidth > 0 ? ActualWidth : Width) < 1130;
-        var collapsed = _railClosed ?? narrow;
-        var slim = !_compact && (ActualWidth > 0 ? ActualWidth : Width) < 960;
+        var width = ActualWidth > 0 ? ActualWidth : Width;
+        var collapsed = _railClosed ?? width < 1130;
+        // The controller needs some 450 beside the settings, and an open menu takes its share of the rest.
+        var slim = !_compact && width < (collapsed ? 960 : 1076);
         Hero.Visibility = Stage.Visibility = slim ? Visibility.Collapsed : Visibility.Visible;
         PreviewColumn.Width = slim ? new GridLength(0) : new GridLength(1.24, GridUnitType.Star);
         Navigation.Tag = collapsed;
         // The switch in the title bar keeps its glyph and gives up its words when there is no room.
-        Tag = (ActualWidth > 0 ? ActualWidth : Width) < 960 ? "Narrow" : null;
-        Navigation.Width = collapsed ? 48 : 154;
+        Tag = width < 960 ? "Narrow" : null;
+        Navigation.Width = collapsed ? 48 : 164;
+        // The profile is chosen under the controller; without it, in the line at the bottom.
+        ProfileQuick.Visibility = slim ? Visibility.Visible : Visibility.Collapsed;
+        // The title and what it says need the width; the four small tools go up into the title bar.
+        var up = !_compact && width < 960;
+        if (ReferenceEquals(PageTools.Parent, TitleTools) != up)
+        {
+            ((Panel)PageTools.Parent).Children.Remove(PageTools);
+            (up ? (Panel)TitleTools : PageTitle).Children.Insert(0, PageTools);
+        }
+        PlaceName();
     }
+
+    /// <summary>The app's name gives way to the button that makes a hidden controller visible again.</summary>
+    private void PlaceName() =>
+        ProductName.Visibility = ProductVersion.Visibility = Tag != null && HiddenPadButton.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
 
     private void Compact_Click(object sender, RoutedEventArgs e)
     {

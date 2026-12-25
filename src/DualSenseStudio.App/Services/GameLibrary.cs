@@ -10,8 +10,10 @@ namespace DualSenseStudio.App.Services;
 /// One game the app has seen. Mode: 0 = automatic, 1 = always native DualSense, 2 = always the virtual
 /// Xbox pad. Profile: the profile slot (0-3) to switch to while it runs, -1 = leave the profile alone.
 /// Learned: 0 = not known yet, 1 = the game drove the DualSense itself, 2 = it ignored the DualSense.
+/// NoSmart: smart haptics stays out of this one, until the player says otherwise. Fit: what it learned about it.
 /// </summary>
-public sealed record GameEntry(string Exe, int Mode = 0, int Profile = -1, int Learned = 0, DateTime LastPlayed = default, string Evidence = "", string CoverPath = "", bool NoSmart = false);
+public sealed record GameEntry(string Exe, int Mode = 0, int Profile = -1, int Learned = 0, DateTime LastPlayed = default, string Evidence = "", string CoverPath = "", bool NoSmart = false,
+    Models.SmartCalibration? Fit = null);
 
 /// <summary>%AppData%\DualSenseStudio\games.json: what was learned and chosen per game. Thread-safe.</summary>
 public sealed class GameLibrary : IDisposable
@@ -249,14 +251,20 @@ public sealed class GameTracker : IDisposable
     {
         var window = GetForegroundWindow();
         GetWindowThreadProcessId(window, out var pid);
-        if (pid != 0 && pid != Environment.ProcessId && ImagePath((int)pid) is { } path)
+        return Next(previous, (int)pid, pid == 0 ? null : ImagePath((int)pid), () => IsFullScreen(window), IsRunning);
+    }
+
+    /// <summary>What is tracked after one more look: the game in front, else the last one for as long as it is open.</summary>
+    internal Tracked Next(Tracked previous, int pid, string? path, Func<bool> fullScreen, Func<int, string, bool> running)
+    {
+        if (pid != 0 && pid != Environment.ProcessId && path != null)
         {
             var exe = Path.GetFileNameWithoutExtension(path);
             if (!HapticMonitor.NotGames.Contains(exe) && !path.StartsWith(_windows, StringComparison.OrdinalIgnoreCase)
-                && (_isGame(exe) || IsFullScreen(window)))
-                return new(exe, (int)pid, true);
+                && (_isGame(exe) || fullScreen()))
+                return new(exe, pid, true);
         }
-        return previous.Pid != 0 && IsRunning(previous.Pid, previous.Exe) ? previous with { Foreground = false } : new();
+        return previous.Pid != 0 && running(previous.Pid, previous.Exe) ? previous with { Foreground = false } : new();
     }
 
     private static bool IsFullScreen(IntPtr window)

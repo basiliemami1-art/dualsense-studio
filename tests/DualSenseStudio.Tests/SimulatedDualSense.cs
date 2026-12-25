@@ -68,6 +68,9 @@ internal sealed unsafe class SimulatedDualSense : IDisposable
         _joystick = 0; _id = 0;
     }
 
+    /// <summary>SDL alone, started and shut down, as the app does when a game takes the controller. Unplug first.</summary>
+    public static void RestartSdl() { SDL_Quit(); SDL_Init(Gamepad); SDL_Quit(); }
+
     /// <summary>SDL was shut down by the app: the handles are gone with it.</summary>
     public void Forget() { _joystick = 0; _id = 0; }
 

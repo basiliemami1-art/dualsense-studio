@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using DualSenseStudio.App.Models;
 
 namespace DualSenseStudio.App.Services;
 
@@ -13,8 +14,11 @@ internal enum Round
     Known,
 }
 
-/// <summary>Where a shot was heard, 0 (left) to 1 (right), and how loud it was beside the loudest of late, 0-1.</summary>
-internal readonly record struct Tone(float Balance, float Strength)
+/// <summary>
+/// Where a shot was heard, 0 (left) to 1 (right), how loud it was beside the loudest of late, 0-1, and how surely it was
+/// a shot at all (<see cref="SoundHit.Sure"/>).
+/// </summary>
+internal readonly record struct Tone(float Balance, float Strength, float Sure = 1)
 {
     /// <summary>The player's own gun goes off in the middle and is seldom fainter than anything else.</summary>
     public static readonly Tone Own = new(.5f, .95f);
@@ -33,6 +37,8 @@ internal readonly record struct Tone(float Balance, float Strength)
 ///     alone gives the moment, and the weapon's own recoil takes the place of the vibration.
 ///   * A second vibration within a pull is a round only if it is as strong as the gun's and comes in its rhythm.
 ///     Otherwise the player was hit, and that is left to the game.
+///   * A drum falls after a pull as easily as before one, so the sound has to prove itself; the less, the better its
+///     moment fits: at the gun's usual time after the pull, or in its rhythm, a quarter of the proof is enough.
 ///   * In automatic fire some rounds drown in other noise. The clock keeps the gun's own rhythm, follows every round
 ///     that is heard, and stops with the trigger or when the gun falls silent.
 /// </summary>
@@ -67,6 +73,8 @@ internal sealed class RecoilClock
     private readonly Vibrated[] _shaken = new Vibrated[4];
     private int _shakes, _lastSure = -1;
     private double _next, _period, _given;
+    // Rounds of the player's own since the game was opened.
+    private int _learnt;
     // Pulls that ended in a shot, and long ones that did not.
     private int _shots, _idle;
     private bool _counted;
@@ -161,7 +169,8 @@ internal sealed class RecoilClock
     /// A shot was heard. <paramref name="skipped"/>: the time of the one before, if only this one proves that it was
     /// a round too (else 0).
     /// </summary>
-    public Round Heard(long at, Tone tone, float pace, out long skipped)
+    /// <param name="enough">How sure a sound must be when its moment says nothing.</param>
+    public Round Heard(long at, Tone tone, float pace, out long skipped, float enough = SoundHit.Enough)
     {
         lock (_lock)
         {
@@ -173,6 +182,8 @@ internal sealed class RecoilClock
             for (var i = 0; i < _shaken.Length; i++)
                 if (_shaken[i] is { At: not 0, Heard: false } v && at - v.At > -EarlyMs * Ms && at - v.At < LateMs * Ms
                     && (match < 0 || (v.Sure, v.At).CompareTo((_shaken[match].Sure, _shaken[match].At)) > 0)) match = i;
+            // What the game itself vibrates with needs no other proof.
+            if (match < 0 && tone.Sure < (Fits(at, pace) ? enough / 4 : enough)) return Round.Other;
             if (match >= 0 && (like || _rounds == 0))
             {
                 _shaken[match].Heard = true;
@@ -222,6 +233,11 @@ internal sealed class RecoilClock
         }
     }
 
+    // Whether the player's gun was expected at this moment.
+    private bool Fits(long at, float pace) => _rounds == 0
+        ? _lag != 0 && Math.Abs(at - _pulledAt - _lag) <= LagMs * Ms
+        : _next != 0 ? Math.Abs(Math.IEEERemainder(at - _next, _period)) <= .2 * _period : pace > 0 && Goes(at, pace);
+
     // Whether the gun may have fired again by itself at this moment.
     private bool Goes(long at, float pace)
     {
@@ -245,6 +261,7 @@ internal sealed class RecoilClock
         }
         if (tone.Like(_tone)) _likely = Math.Min(_likely + 1, 4); else if (_doubts >= 3) _likely = 0;
         _tone = _tone.Towards(tone, _rounds == 0 ? .3f : .1f);
+        _learnt++;
         _rounds++; _askedAt = 0;
         _roundAt = _heardAt = at;
     }
@@ -286,10 +303,28 @@ internal sealed class RecoilClock
         }
     }
 
+    /// <summary>What is worth keeping for the next time, once a few shots have been heard; else null.</summary>
+    public SmartCalibration? Learned()
+    {
+        lock (_lock) return _learnt < 5 ? null : new SmartCalibration((int)(_lag / Ms), _trust, (int)MathF.Round(_level * 100)).Safe();
+    }
+
+    /// <summary>Starts from what was known about this game, as it may have changed since: one or two shots tell.</summary>
+    public void Restore(SmartCalibration known)
+    {
+        lock (_lock)
+        {
+            _lag = known.Lag * Ms;
+            if (known.Trust < Trusted) return;
+            (_trust, _level, _vibrations) = (Trusted, known.Level / 100f, 3);
+        }
+    }
+
     public void Reset()
     {
         lock (_lock)
         {
+            _learnt = 0;
             _pulledAt = _releasedAt = _heardAt = _feltAt = _ledAt = _roundAt = _shookAt = _askedAt = _gap = _lag = 0;
             _held = _doubted = _each = _single = _counted = false;
             _floor = _level = 0; _trust = _vibrations = _rounds = _even = _likely = _doubts = _shots = _idle = 0; _next = 0;

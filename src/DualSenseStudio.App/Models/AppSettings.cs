@@ -83,4 +83,8 @@ public sealed record AppSettings(
     // Smart haptics: effects made from what happens in the game. The switch, what else it may look at, and a
     // delay for wireless headphones are this PC's; the profile itself belongs to the controller profile.
     bool SmartHaptics = false, SmartProfile? Smart = null, bool SmartScreen = false,
-    bool SmartTelemetry = false, int SmartTelemetryPort = 5657, int SmartDelayMs = 0);
+    bool SmartTelemetry = false, int SmartTelemetryPort = 5657, int SmartDelayMs = 0,
+    // The three-dimensional view: 0 automatic, 1 low power, 2 high quality; at most 30 or 60 pictures a second, 0 as it suits.
+    int ModelQuality = 0, int ModelRate = 0,
+    // Only the pages and sections most people need are shown. Hides, and changes nothing.
+    bool SimpleView = false);

@@ -200,6 +200,9 @@ public sealed class DualSenseBridge : IDisposable
     private int _muteTaps;
     private BridgeStatus _status = new();
     private BridgeSession? _session;
+    private readonly BridgeHost _host;
+    // The start that is under way: turning the bridge off, or closing the app, does not wait for it.
+    private CancellationTokenSource? _starting;
     private static string _virtualPath = "";
 
     public BridgeStatus Status => Volatile.Read(ref _status);
@@ -207,6 +210,8 @@ public sealed class DualSenseBridge : IDisposable
     public bool CopyInput(PadState pad) => Volatile.Read(ref _session)?.CopyInput(pad) == true;
     /// <summary>The app is about to play its own test on the virtual pad.</summary>
     public void ExpectTest(int ms) => Volatile.Read(ref _session)?.ExpectTest(ms);
+    /// <summary>The game is closed: what it left in the pad (trigger effects, motors) is taken back.</summary>
+    public void LetGo() => Volatile.Read(ref _session)?.LetGo();
     public bool TryReadMessage(out string? message) => _messages.TryDequeue(out message);
     /// <summary>
     /// HID path of the virtual pad this bridge last plugged in. This app itself must never open it as
@@ -215,8 +220,10 @@ public sealed class DualSenseBridge : IDisposable
     public static string VirtualPath => Volatile.Read(ref _virtualPath);
     internal static void SetVirtualPath(string path) => Volatile.Write(ref _virtualPath, path);
 
-    public DualSenseBridge()
+    public DualSenseBridge() : this(new BridgeHost()) { }
+    internal DualSenseBridge(BridgeHost host)
     {
+        _host = host;
         _thread = new Thread(Run) { IsBackground = true, Name = "DualSense USB bridge" };
         _thread.Start();
     }
@@ -247,7 +254,7 @@ public sealed class DualSenseBridge : IDisposable
     {
         if (_enabled == enabled) return;
         _enabled = enabled;
-        if (enabled) _idle.Reset();
+        if (enabled) _idle.Reset(); else Volatile.Read(ref _starting)?.Cancel();
         _wake.Set();
     }
 
@@ -259,7 +266,7 @@ public sealed class DualSenseBridge : IDisposable
         _idle.Wait(timeoutMs);
         var path = VirtualPath;
         while (path.Length > 0 && Environment.TickCount64 < until
-            && HidNative.WiredDualSenses().Contains(path, StringComparer.OrdinalIgnoreCase)) Thread.Sleep(50);
+            && _host.WiredDualSenses().Contains(path, StringComparer.OrdinalIgnoreCase)) Thread.Sleep(50);
     }
 
     private void Run()
@@ -279,21 +286,21 @@ public sealed class DualSenseBridge : IDisposable
             if (_fixHidHide)
             {
                 _fixHidHide = false;
-                var (_, message) = HidHideGuard.Fix(HidNative.FindBluetoothDualSense(null));
+                var message = _host.FixHidHide(_host.Pad());
                 HidHideAnswered?.Invoke(message);
                 BridgeLog.Write($"HidHide fix: {message}");
                 nextHidHide = 0;
             }
             if (!_enabled) { Publish(new()); last = ""; _idle.Set(); _wake.WaitOne(500); continue; }
-            if (FindUsbIp() == null)
+            if (_host.UsbIp() == null)
             {
                 Publish(new(BridgeState.NeedsUsbIp, "برای هپتیک بومی روی بلوتوث، usbip-win2 را نصب کنید؛ تا آن موقع بازی دستهٔ بلوتوث را مستقیم می‌بیند."));
-                _wake.WaitOne(5000); continue;
+                _wake.WaitOne(_host.RetryMs); continue;
             }
-            var path = HidNative.FindBluetoothDualSense(null);
+            var path = _host.Pad();
             if (Environment.TickCount64 >= nextHidHide)
             {
-                var state = HidHideGuard.Check(path);
+                var state = _host.HidHide(path);
                 if (state != hidHide) BridgeLog.Write($"HidHide: {state}");
                 hidHide = state;
                 nextHidHide = Environment.TickCount64 + 5000;
@@ -301,13 +308,16 @@ public sealed class DualSenseBridge : IDisposable
             if (path == null)
             {
                 Publish(new(BridgeState.WaitingForPad, "DualSense بلوتوثی پیدا نشد؛ با USB بازی مستقیم با دسته کار می‌کند. اگر HidHide دسته را پنهان کرده، DualSense Studio را در فهرست Applications آن بگذارید."));
-                _wake.WaitOne(2000); continue;
+                _wake.WaitOne(_host.RetryMs * 2 / 5); continue;
             }
             Publish(new(BridgeState.Starting, "در حال ساخت DualSense مجازی USB…"));
             BridgeSession? session = null;
+            var starting = new CancellationTokenSource();
+            Volatile.Write(ref _starting, starting);
+            if (!_enabled || _stop) starting.Cancel(); // turned off just before there was anything to cancel
             try
             {
-                session = BridgeSession.Start(path, message => _messages.Enqueue(message), options: Volatile.Read(ref _options));
+                session = BridgeSession.Start(path, message => _messages.Enqueue(message), options: Volatile.Read(ref _options), host: _host, cancel: starting.Token);
                 session.ProfileRequested = _profileRequests.Enqueue;
                 session.MuteTapped = () => Interlocked.Increment(ref _muteTaps);
                 Volatile.Write(ref _session, session);
@@ -322,22 +332,25 @@ public sealed class DualSenseBridge : IDisposable
                 }
                 if (!session.Alive && _enabled) _messages.Enqueue("ارتباط بلوتوث دسته قطع شد؛ DualSense مجازی جدا شد و دوباره تلاش می‌شود.");
             }
+            catch (OperationCanceledException) { BridgeLog.Write("bridge start cancelled"); }
             catch (Exception ex)
             {
                 BridgeLog.Write($"bridge start failed: {ex.Message}");
                 Publish(new(BridgeState.Failed, $"DualSense مجازی ساخته نشد: {ex.Message}"));
-                _wake.WaitOne(5000);
+                if (!_stop) _wake.WaitOne(_host.RetryMs);
             }
-            finally { Volatile.Write(ref _session, null); session?.Dispose(); }
+            finally { Volatile.Write(ref _starting, null); Volatile.Write(ref _session, null); session?.Dispose(); }
         }
     }
 
     public void Dispose()
     {
+        if (_stop) return;
         _stop = true;
+        Volatile.Read(ref _starting)?.Cancel();
         _wake.Set();
-        _thread.Join(3000);
-        _wake.Dispose();
-        _idle.Dispose();
+        // Its handles stay open for a thread that is still busy: closing them under it would end the whole program.
+        if (_thread.Join(3000)) { _wake.Dispose(); _idle.Dispose(); }
+        else AppLog.Warn("The bridge did not stop in time.");
     }
 }

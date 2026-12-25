@@ -3,12 +3,25 @@ using Microsoft.Win32.SafeHandles;
 
 namespace DualSenseStudio.App.Services;
 
+/// <summary>A controller's way in: its output reports. Write: false with the Windows error when it did not get there.</summary>
+internal interface IPadOutput : IDisposable
+{
+    bool Write(ReadOnlySpan<byte> report, int timeoutMs, out int error);
+}
+
+/// <summary>A controller's way out, with the feature reports it answers (null: no answer).</summary>
+internal interface IPadInput : IPadReports
+{
+    string Path { get; }
+    byte[]? GetFeature(byte id);
+}
+
 /// <summary>
 /// A second, write-only handle to a Bluetooth DualSense's HID interface. SDL (or the bridge's reader)
 /// keeps its own handle; HID allows both because each opens it shared. Writes are overlapped with a
 /// timeout so a controller that walks away never stalls the caller, and serialized across threads.
 /// </summary>
-internal sealed class HidOutput : IDisposable
+internal sealed class HidOutput : IPadOutput
 {
     public const int BluetoothReportLength = Ds5Bluetooth.AudioLength;
     private readonly SafeFileHandle _handle;
@@ -21,7 +34,8 @@ internal sealed class HidOutput : IDisposable
     public string Path { get; }
     public int ReportLength { get; }
 
-    private HidOutput(string path, SafeFileHandle handle, int length)
+    /// <param name="handle">Opened overlapped, for writing; owned from here on.</param>
+    internal HidOutput(string path, SafeFileHandle handle, int length)
     {
         Path = path; _handle = handle; ReportLength = length;
         _staging = new byte[length];
@@ -41,12 +55,15 @@ internal sealed class HidOutput : IDisposable
         return null;
     }
 
-    /// <summary>Sends one output report, zero-padded to the interface's report length (as hidapi does).</summary>
+    /// <summary>
+    /// Sends one output report, zero-padded to the interface's report length (as hidapi does). Once closed it says so
+    /// instead of throwing: the audio lane and the player's settings write from threads of their own.
+    /// </summary>
     public bool Write(ReadOnlySpan<byte> report, int timeoutMs, out int error)
     {
         lock (_lock)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_disposed) { error = 6; return false; } // ERROR_INVALID_HANDLE
             error = 0;
             Array.Clear(_staging);
             report[..Math.Min(report.Length, ReportLength)].CopyTo(_staging);
@@ -66,11 +83,18 @@ internal sealed class HidOutput : IDisposable
                 error = 1460; // ERROR_TIMEOUT
                 return false;
             }
-            if (HidNative.GetOverlappedResult(_handle, _overlapped, out _, false)) return true;
-            error = Marshal.GetLastWin32Error();
+            if (!HidNative.GetOverlappedResult(_handle, _overlapped, out var sent, false)) { error = Marshal.GetLastWin32Error(); return false; }
+            if (Whole(sent, report.Length)) return true;
+            error = 29; // ERROR_WRITE_FAULT
             return false;
         }
     }
+
+    /// <summary>
+    /// A part of a report is nothing the pad can read. Drivers count differently, though: the whole buffer, only the
+    /// report with this id (shorter than the buffer), that without its id byte, or nothing at all.
+    /// </summary>
+    internal static bool Whole(int sent, int report) => sent == 0 || sent + 1 >= report;
 
     public void Dispose()
     {
@@ -90,7 +114,7 @@ internal sealed class HidOutput : IDisposable
 }
 
 /// <summary>Raw input reports and feature reports of a Bluetooth DualSense, on handles of its own.</summary>
-internal sealed class HidInput : IPadReports
+internal sealed class HidInput : IPadInput
 {
     private readonly SafeFileHandle _read, _feature;
     private int _disposed;
@@ -101,7 +125,8 @@ internal sealed class HidInput : IPadReports
     public string Path { get; }
     public bool Bluetooth { get; private init; }
 
-    private HidInput(string path, SafeFileHandle read, SafeFileHandle feature, int inputLength, int featureLength)
+    /// <param name="read">Opened overlapped, for reading; both handles are owned from here on.</param>
+    internal HidInput(string path, SafeFileHandle read, SafeFileHandle feature, int inputLength, int featureLength)
     {
         Path = path; _read = read; _feature = feature; _inputLength = inputLength; _featureLength = featureLength;
         _buffer = Marshal.AllocHGlobal(inputLength);
