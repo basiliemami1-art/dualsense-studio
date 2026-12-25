@@ -12,6 +12,9 @@ public partial class App : Application
     private EventWaitHandle? _show;
     private RegisteredWaitHandle? _showWait;
 
+    /// <summary>Set before the window closes: the app starts once more when it has let go of everything.</summary>
+    internal static bool StartAgain { get; set; }
+
     /// <summary>Started for the first time after the installer put it there.</summary>
     public static bool FirstRun { get; private set; }
 
@@ -20,11 +23,16 @@ public partial class App : Application
     [STAThread]
     public static void Main(string[] args)
     {
-        VelopackApp.Build().OnFirstRun(_ => FirstRun = true).Run();
+        VelopackApp.Build().OnAfterInstallFastCallback(_ => RefreshIcons()).OnAfterUpdateFastCallback(_ => RefreshIcons())
+            .OnFirstRun(_ => { FirstRun = true; RefreshIcons(); }).Run();
         var app = new App();
         app.InitializeComponent();
         app.Run();
     }
+
+    /// <summary>Windows keeps a picture of every icon, so a shortcut would show the old one long after an update.</summary>
+    private static void RefreshIcons() => SHChangeNotify(0x08000000 /* associations changed */, 0x3000 /* send now, do not wait */, 0, 0);
+    [System.Runtime.InteropServices.DllImport("shell32.dll")] private static extern void SHChangeNotify(int change, uint flags, nint first, nint second);
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -86,5 +94,18 @@ public partial class App : Application
         _show?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
+        // Only now: while the guard above exists, the new one would show this window and leave.
+        if (!StartAgain || Environment.ProcessPath is not { } exe) return;
+        try { System.Diagnostics.Process.Start(Again(exe))?.Dispose(); }
+        catch (Exception ex) { AppLog.Error("Starting again", ex); }
+    }
+
+    internal static System.Diagnostics.ProcessStartInfo Again(string exe)
+    {
+        var start = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = System.IO.Path.GetDirectoryName(exe) ?? "" };
+        // Velopack marks a start right after installing or updating this way; the next one is an ordinary start.
+        start.Environment.Remove("VELOPACK_FIRSTRUN");
+        start.Environment.Remove("VELOPACK_RESTART");
+        return start;
     }
 }

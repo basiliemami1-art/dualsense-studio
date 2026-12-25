@@ -424,6 +424,29 @@ public partial class MainWindow
         }
         // What these pages look like at each size is measured in LayoutAudit.
     }
+
+    /// <summary>The button that brings a newly chosen language: there when it is needed, and what it leaves behind. Closes the window.</summary>
+    public void AuditLanguage(string lang,Action<bool,string> check)
+    {
+        var (own,other)=lang=="fa"?(1,2):(2,1);
+        check(LanguageRestartButton.Visibility==Visibility.Collapsed,lang+" no restart is offered while the language stays");
+        LanguageBox.SelectedIndex=other;
+        check(LanguageRestartButton.Visibility==Visibility.Visible,lang+" another language offers to start again");
+        LanguageBox.SelectedIndex=own;
+        check(LanguageRestartButton.Visibility==Visibility.Collapsed,lang+" going back to the language on the screen takes the offer away");
+        LanguageBox.SelectedIndex=0;
+        check(LanguageRestartButton.Visibility==(Loc.MeansEnglish("")==Loc.English?Visibility.Collapsed:Visibility.Visible),lang+" the language of Windows offers it only when it is another one");
+        LanguageBox.SelectedIndex=other;
+        var closed=false;Closed+=(_,_)=>closed=true;App.StartAgain=false;
+        LanguageRestartButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        check(closed && App.StartAgain,lang+" the button closes the app and asks for the next start");
+        check(new SettingsStore().Load().Language==(lang=="fa"?"en":"fa"),lang+" and the new language is saved by then");
+        App.StartAgain=false;
+        Environment.SetEnvironmentVariable("VELOPACK_FIRSTRUN","true");
+        var next=App.Again(Environment.ProcessPath!);
+        Environment.SetEnvironmentVariable("VELOPACK_FIRSTRUN",null);
+        check(next.FileName==Environment.ProcessPath && !next.Environment.ContainsKey("VELOPACK_FIRSTRUN"),lang+" the next start is this program, and not a first start again");
+    }
 }
 
 /// <summary>The app's looks without its start: no second window, no lock against a second copy, no call to the one that runs.</summary>
@@ -448,6 +471,7 @@ internal static class StudioUi
                 MainWindow Open()=>new(new AppSettings(Language:lang,ReduceMotion:true));
                 if (part is "all" or "checks") Open().Audit(lang,path);
                 if (path.Length>0 && part is ("all" or "checks" or "only")) Open().Showcase(lang,path);
+                if (part is "all" or "checks") Open().AuditLanguage(lang,Check);
                 if (part is "all" or "keyboard") Open().AuditKeyboard(lang,Check);
                 if (part is "all" or "layout")
                 {

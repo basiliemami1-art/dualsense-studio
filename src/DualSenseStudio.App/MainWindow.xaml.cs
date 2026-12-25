@@ -177,6 +177,7 @@ public partial class MainWindow : Window
         _dsuPort = config.DsuPort;
         _language = config.Language;
         LanguageBox.SelectedIndex = config.Language switch { "fa" => 1, "en" => 2, _ => 0 };
+        OfferRestart();
         L2ResistStartSlider.Value = config.L2ResistStart; L2ResistEndSlider.Value = config.L2ResistEnd; L2ResistForceSlider.Value = config.L2ResistForce;
         R2ResistStartSlider.Value = config.R2ResistStart; R2ResistEndSlider.Value = config.R2ResistEnd; R2ResistForceSlider.Value = config.R2ResistForce;
         LightbarBox.SelectedIndex = Math.Clamp(config.LightbarColor, 0, 4);
@@ -524,7 +525,25 @@ public partial class MainWindow : Window
         if (!_uiReady) return;
         _language = LanguageBox.SelectedIndex switch { 1 => "fa", 2 => "en", _ => "" };
         PushSettings();
+        if (!OfferRestart()) return;
         Notice("تغییر زبان پس از اجرای دوبارهٔ برنامه کامل اعمال می‌شود.");
+        // Once it has a place: into view, and clear of the edge that fades.
+        Dispatcher.BeginInvoke(() => LanguageRestartButton.BringIntoView(new Rect(0, 0, 1, LanguageRestartButton.ActualHeight + 48)), DispatcherPriority.Loaded);
+    }
+    /// <summary>The button is there only while the chosen language is not the one on the screen.</summary>
+    private bool OfferRestart()
+    {
+        var other = Loc.MeansEnglish(_language) != Loc.English;
+        LanguageRestartButton.Visibility = other ? Visibility.Visible : Visibility.Collapsed;
+        return other;
+    }
+    private void LanguageRestart_Click(object sender, RoutedEventArgs e)
+    {
+        // An update that waits for the app to close starts it again itself, so there is one start and not two.
+        if (_updates.ReadyVersion != null) { ApplyUpdate_Click(sender, e); return; }
+        App.StartAgain = true;
+        // Closing saves the settings and releases the controller as usual.
+        Close();
     }
     private void OpenLogs_Click(object sender, RoutedEventArgs e)
     {

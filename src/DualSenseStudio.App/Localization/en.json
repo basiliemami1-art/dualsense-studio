@@ -571,6 +571,8 @@
   "بررسی خودکار هنگام اجرای برنامه": "Check automatically when the app starts",
   "بررسی به‌روزرسانی": "Check for updates",
   "نصب و اجرای دوباره": "Install and restart",
+  "اجرای دوباره با زبان تازه": "Restart in the new language",
+  "برنامه بسته و دوباره باز می‌شود؛ دسته چند لحظه از بازی جدا می‌ماند.": "The app closes and opens again; the game is without the controller for a moment.",
   "آماده — داخل پنجره کلیک کنید و کلیدهای نگاشت‌شده را فشار دهید.": "Ready — click inside the window and press the mapped keys.",
   "پل بلوتوث": "Bluetooth bridge",
   "کنترل بازی": "Game control",

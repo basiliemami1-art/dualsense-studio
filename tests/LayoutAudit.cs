@@ -183,6 +183,7 @@ public partial class MainWindow
         }
         // Everything open, so that nothing hides in a closed section.
         foreach (var expander in _index.Select(x=>x.Item).OfType<Expander>()) expander.IsExpanded=true;
+        LanguageRestartButton.Visibility=Visibility.Visible; // only there after another language was chosen
         foreach (var (width,height) in LayoutSizes)
             foreach (var (state,status) in states)
             {

@@ -2,7 +2,9 @@
 
 All notable changes to DualSense Studio. Documentation is available in [English](README.md) and [Persian (فارسی)](README.fa.md).
 
-## Unreleased
+## 2.4.0 — 2026-12-25
+
+Tested with simulated controllers, games and sounds. [Reports from real games](https://github.com/basiliemami1-art/dualsense-studio/issues/new/choose) are welcome.
 
 - **Smart haptics takes music for a shot far less often.** On made-up sounds, 1,116 mistakes in and around music became 291, and 2 of 279 single shots in music more are missed. An explosion that needs a second look comes about 60 ms later. It has not been measured with recordings of real games. [Numbers](https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/SMART-HAPTICS.md#what-was-measured).
 - Forza's Data Out: gears, engine and road stay silent in menus, on pause and while the game loads. Before, a car that stood in the menu went on running in your hands.
@@ -16,7 +18,8 @@ All notable changes to DualSense Studio. Documentation is available in [English]
 - Pages that are longer than the window fade out at the edge where there is more to see.
 - The game list follows at once when you switch to or from the light theme. Before, its rows kept their old colours and could not be read until the next start.
 - Persian: percent signs, battery and levels stand on the same side of the number everywhere, and a status line without a reason no longer ends in a colon.
-- A new icon.
+- Language: once you choose another one, a button next to it closes the app and opens it again in that language.
+- A new icon. After installing or updating, the app asks Windows to redraw its shortcuts, which otherwise keep the old one for a while.
 
 ## 2.3.0 — 2026-12-24
 

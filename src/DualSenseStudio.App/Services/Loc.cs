@@ -36,14 +36,17 @@ public static class Loc
     /// </summary>
     public static void Init(string setting)
     {
-        English = setting switch
-        {
-            "en" => true,
-            "fa" => false,
-            _ => !CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("fa", StringComparison.OrdinalIgnoreCase) && !HasPersianKeyboard(),
-        };
+        English = MeansEnglish(setting);
         if (English && _exact.Count == 0) Load(ReadEmbedded());
     }
+
+    /// <summary>What <see cref="Init"/> would choose for this setting; changes nothing.</summary>
+    public static bool MeansEnglish(string setting) => setting switch
+    {
+        "en" => true,
+        "fa" => false,
+        _ => !CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("fa", StringComparison.OrdinalIgnoreCase) && !HasPersianKeyboard(),
+    };
 
     [DllImport("user32.dll")]
     private static extern int GetKeyboardLayoutList(int count, IntPtr[]? layouts);

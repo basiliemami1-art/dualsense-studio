@@ -732,6 +732,7 @@
        <TextBlock Text="زبان" Style="{StaticResource SectionTitle}" Margin="0,16,0,0"/>
        <ComboBox x:Name="LanguageBox" Margin="0,6,0,0" SelectionChanged="Language_Changed" AutomationProperties.Name="زبان"><ComboBoxItem Content="خودکار (زبان ویندوز)"/><ComboBoxItem Content="فارسی"/><ComboBoxItem Content="English"/></ComboBox>
        <TextBlock Text="تغییر زبان پس از اجرای دوبارهٔ برنامه کامل اعمال می‌شود." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+       <Button x:Name="LanguageRestartButton" Content="اجرای دوباره با زبان تازه" ToolTip="برنامه بسته و دوباره باز می‌شود؛ دسته چند لحظه از بازی جدا می‌ماند." Margin="0,8,0,0" Padding="8" FontSize="12" Visibility="Collapsed" Click="LanguageRestart_Click"/>
        <Button Style="{StaticResource SoftButton}" Content="باز کردن پوشهٔ گزارش خطا" Margin="0,8,0,0" Padding="8" FontSize="12" Click="OpenLogs_Click"/>
        <TextBlock Text="به‌روزرسانی" Style="{StaticResource SectionTitle}" Margin="0,16,0,0"/>
        <TextBlock x:Name="UpdateStatusText" Text="—" FontSize="12" Foreground="{DynamicResource P_B9C8DE}" TextWrapping="Wrap" Margin="0,6,0,0"/>
