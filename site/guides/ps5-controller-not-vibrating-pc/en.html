@@ -1,0 +1,24 @@
+title: PS5 controller not vibrating on PC? Test USB and Bluetooth
+short: Fix missing vibration on Windows
+description: Buttons work but your DualSense stays silent? Separate a connection problem from Steam Input, missing game rumble and native PS5 haptics with three checks.
+image: screen-haptics
+alt: DualSense Studio Haptics page with separate output and test controls
+caption: Run the haptic test with the game closed first. It checks the output path independently of the game.
+intro: A game can read every button and still send no vibration. Start with the game closed. Check what Windows can read, what the controller can play, and finally what the game sends.
+updated: 2026-12-27
+---
+<h2>1. Can the PC read your controller?</h2>
+<p>Open the <a href="{guide:ps5-controller-tester}">PS5 controller tester</a> and press a face button. If nothing responds, reconnect with a USB data cable or <a href="{guide:connect-ps5-controller-to-pc}">pair again</a>. If you see two controllers, close other remapping apps before testing. Input alone cannot tell you whether rumble works.</p>
+<h2>2. Can the controller play an effect?</h2>
+<p>Close the game, open <a href="https://github.com/basiliemami1-art/dualsense-studio">DualSense Studio for Windows on GitHub</a> and go to <b>Haptics</b>. Resume effects if paused, check the output status and run the HD haptics test. In native Bluetooth mode a virtual USB controller must be ready. If it is not, compare with a physical USB connection before changing any driver settings.</p>
+<table>
+<tr><th>Observation</th><th>Next check</th></tr>
+<tr><td>USB test works, Bluetooth test fails</td><td>Check the selected mode and the <a href="{guide:dualsense-haptics-bluetooth-pc}">wireless setup</a>. A native Bluetooth bridge and compatibility mode use different drivers.</td></tr>
+<tr><td>Both tests work, one game is silent</td><td>Check that game’s vibration setting and controller selection. Try the two paths below.</td></tr>
+<tr><td>Vibration works but R2 has no resistance</td><td>Ordinary rumble carries no trigger instructions. Check <a href="{guide:dualsense-adaptive-triggers-pc}">adaptive trigger support</a> separately.</td></tr>
+</table>
+<h2>3. Which controller should the game see?</h2>
+<p><b>Games with native DualSense support.</b> Start with native USB. If Steam Input is translating the controller into an Xbox pad, try disabling it for that game only, then restart the game. Some titles need the controller connected before launch. Restore the original setting if input stops.</p>
+<p><b>Games with Xbox rumble.</b> Use compatibility mode, pick the virtual Xbox controller and enable HD haptics. Check that the game sends vibration. If it sends none, converting rumble alone will have no effect. You can separately try Smart haptics with the game in front.</p>
+<h2>Still silent?</h2>
+<p><a href="https://github.com/basiliemami1-art/dualsense-studio/issues/new?template=game_report.yml">Share one game result on GitHub</a> with the storefront, connection, mode and which test worked. Leave out serial numbers. See the <a href="https://github.com/basiliemami1-art/dualsense-studio/blob/main/docs/GAMES.md">compatibility table</a> for the status of each title.</p>

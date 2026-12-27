@@ -28,6 +28,8 @@
   <br><sub>ویندوز ۱۰ و ۱۱ نسخهٔ ۶۴ بیتی · رایگان با مجوز MIT · فعلاً بدون امضا · درایورها جداگانه نصب می‌شوند</sub>
 </p>
 
+<p align="center"><strong><a href="https://basiliemami1-art.github.io/dualsense-studio/fa/guides/ps5-controller-tester/">تست آنلاین دسته و دریفت آنالوگ</a></strong> · <a href="https://basiliemami1-art.github.io/dualsense-studio/fa/guides/ps5-controller-not-vibrating-pc/">رفع مشکل لرزش در ویندوز</a></p>
+
 <a href="https://basiliemami1-art.github.io/dualsense-studio/fa/#video"><img width="100%" src="site/assets/promo-fa.jpg" alt="تماشای معرفی یک‌دقیقه‌ای با زیرنویس فارسی"></a>
 
 <p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.4.1/dualsense-studio-tour.mp4">دانلود ویدیو</a> · <a href="motion/README.md">سورس موشن</a></p>

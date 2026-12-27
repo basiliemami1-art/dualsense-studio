@@ -20,9 +20,10 @@ REPO = "https://github.com/basiliemami1-art/dualsense-studio"
 SETUP = REPO + "/releases/latest/download/DualSenseStudio-win-Setup.exe"
 V = "?v=v230"  # changes with the pictures, so nobody sees old ones from the browser's store
 VERSION = re.search(r"<Version>([\d.]+)</Version>", (ROOT / "src/DualSenseStudio.App/DualSenseStudio.App.csproj").read_text(encoding="utf-8"))[1]
-UPDATED = "2026-12-24"  # last change to the start page's text
-FILM = {"date": "2026-12-24T14:16:31Z", "length": "PT1M"}
-GUIDES = ["dualsense-haptics-bluetooth-pc", "connect-ps5-controller-to-pc", "dualsense-adaptive-triggers-pc", "dualsense-gyro-pc-emulators", "dualsense-apps-compared"]
+UPDATED = "2026-12-27"  # last change to the start page's text
+FILM = {"date": "2026-12-25T19:49:03Z", "length": "PT1M"}
+TESTER = "ps5-controller-tester"
+GUIDES = [TESTER, "ps5-controller-not-vibrating-pc", "dualsense-haptics-bluetooth-pc", "connect-ps5-controller-to-pc", "dualsense-adaptive-triggers-pc", "dualsense-gyro-pc-emulators", "dualsense-apps-compared"]
 LANGS = ["en", "fa"]
 
 HOME = {
@@ -194,6 +195,30 @@ def label_cells(body):
     return re.sub(r"<table>.*?</table>", table, body, flags=re.S)
 
 
+def input_test(lang):
+    fa = lang == "fa"
+    def stick(side, label, trigger):
+        return f"""<div class="stick">
+        <div class="dial" aria-hidden="true"><i id="{side}-dot"></i></div>
+        <b lang="{lang}">{label}</b>
+        <div class="axes" id="{side}-axes">X —   Y —</div>
+        <div class="trigger">{trigger}<span id="{side}-value">—</span></div>
+        <div><i id="{side}-bar"></i></div>
+      </div>"""
+    return f"""<div id="pad-test">
+    <div id="pad-status" role="status">{"برای تست زنده جاوااسکریپت را روشن کنید." if fa else "Enable JavaScript for the live test."}</div>
+    <select id="pad-choice" hidden aria-label="{'انتخاب دسته' if fa else 'Choose a controller'}"></select>
+    <div class="inputs" dir="ltr">
+      {stick("left", "استیک چپ" if fa else "Left stick", "L2")}
+      {stick("right", "استیک راست" if fa else "Right stick", "R2")}
+    </div>
+    <div id="pad-keys" dir="ltr"></div>
+    <button id="measure" class="btn" disabled>{"اندازه‌گیری انحراف در ۳ ثانیه" if fa else "Measure resting offset · 3 seconds"}</button>
+    <progress id="sample-progress" max="3000" value="0" hidden aria-label="{'زمان اندازه‌گیری' if fa else 'Sampling progress'}"></progress>
+    <output id="result" aria-live="polite"></output>
+  </div>"""
+
+
 def guide_page(name, lang, guides):
     g, w = guides[name][lang], WORDS[lang]
     up, here, home = "../" * page_path(lang, name).count("/"), URL + page_path(lang, name), "../../"
@@ -204,6 +229,15 @@ def guide_page(name, lang, guides):
         body = body.replace("DSX+", '<bdi dir="ltr">DSX+</bdi>')  # else the plus sign moves to the other side
     left = re.findall(r"\{[\w:-]+\}", body)
     assert not left, (name, lang, left)
+    extra = ""
+    visual = f'''<figure>
+      <img src="{up}assets/{shot}{V}" width="1540" height="900" alt="{h.escape(g["alt"])}" {"loading=lazy" if name == TESTER else "fetchpriority=high"}>
+      <figcaption>{g["caption"]}</figcaption>
+    </figure>'''
+    if name == TESTER:
+        extra = (f'<link rel="stylesheet" href="{up}assets/pad-test.css">\n'
+                 f'<script defer src="{up}assets/pad-test.js"></script>')
+        visual, body = input_test(lang), body + "\n" + visual
     data = [{"@type": "TechArticle", "headline": g["title"], "description": g["description"], "inLanguage": lang, "image": f"{URL}assets/{shot}", "dateModified": g["updated"],
              "mainEntityOfPage": here, "author": {"@type": "Organization", "name": "DualSense Studio", "url": URL}, "about": {"@id": URL + "#app"}},
             app(lang),
@@ -222,6 +256,7 @@ def guide_page(name, lang, guides):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{up}assets/guide.css{V}">
+{extra}
 <script>
   {REMEMBER}
 </script>
@@ -239,11 +274,9 @@ def guide_page(name, lang, guides):
   <article>
     <h1>{g['title']}</h1>
     <p class="intro">{g['intro']}</p>
-    <figure>
-      <img src="{up}assets/{shot}{V}" width="1540" height="900" alt="{h.escape(g['alt'])}" fetchpriority="high">
-      <figcaption>{g['caption']}</figcaption>
-    </figure>
+    {visual}
 {label_cells(body)}
+    <p class="project"><a href="{REPO}{'/blob/main/README.fa.md' if lang == 'fa' else ''}">{"راهنمای فارسی و کد پروژه در گیت‌هاب" if lang == "fa" else "Explore DualSense Studio on GitHub"}</a> · <a href="{REPO}/discussions">{"گفت‌وگو با کاربران" if lang == "fa" else "Ask the community"}</a></p>
     <p class="date">{w['updated']} <time datetime="{g['updated']}">{day(g['updated'], lang)}</time>. <a href="{REPO}/issues/new/choose">{w['issue']}</a></p>
   </article>
   <aside class="try">

@@ -1,0 +1,23 @@
+title: PS5 controller tester for buttons, triggers and stick drift
+short: Test a PS5 controller online
+description: Check DualSense buttons, L2 and R2 travel and both analog sticks in your browser. Measure stick movement at rest for three seconds without installing an app.
+image: screen-controls
+alt: The Controls view in the Windows app with both trigger levels visible
+caption: For comparison, the Controls page in the Windows app shows which inputs reach DualSense Studio.
+intro: Connect your controller by USB or Bluetooth, click this page and press a controller button. Move each stick and squeeze each trigger. The test runs in this tab without uploading your inputs.
+updated: 2026-12-27
+---
+<p>Looking for vibration? <a href="{guide:ps5-controller-not-vibrating-pc}">Check why a PS5 controller has no rumble on PC</a>. This page reads inputs only.</p>
+<h2>How to check for stick drift</h2>
+<ol>
+  <li>Put the controller on a flat surface. Let go of both sticks and start the three-second check.</li>
+  <li>Read the mean and peak distance from the centre. Move both sticks in a circle, release them from a different direction and repeat. Compare the two sides.</li>
+  <li>If one side consistently settles away from the centre, open a game and check for movement with your hands off. If necessary, increase just that stick’s inner dead zone in small steps until unwanted movement stops.</li>
+</ol>
+<p>The percentage is distance from the centre relative to one full axis. A reading of 0.04 on X and 0.03 on Y gives 5%. A diagonal can exceed 100%. A brief peak as a stick springs back is different from a sustained offset. There is no universal pass mark. The browser, game and any virtual controller can apply different filters.</p>
+<h2>Check the buttons and triggers</h2>
+<p>Press buttons one at a time. The corresponding label lights up and then clears when released. Pull L2 and R2 slowly, separately and together. Watch for smooth travel towards 100% and a return to zero. A jump straight to full pressure can indicate a digital mapping. This test cannot measure trigger resistance, gyro accuracy or HD haptics.</p>
+<h2>No controller, or two of them?</h2>
+<p>Keep the tab in front and press a face button. If it stays blank, try a data-capable USB cable and <a href="{guide:connect-ps5-controller-to-pc}">check pairing</a>. This tool needs the browser’s standard Gamepad mapping. If you see two controllers, compare the selector entries. Quit any controller mapper temporarily and reconnect to isolate the physical device. Some browsers reserve the PS button.</p>
+<h2>Compare with the Windows app</h2>
+<p>Open <a href="https://github.com/basiliemami1-art/dualsense-studio">DualSense Studio on GitHub</a> for the source, Windows downloads and setup instructions. In Controls, repeat the same movements. In Accuracy, try the smallest dead zone that keeps the stick still. Test the result in your game before saving a profile.</p>

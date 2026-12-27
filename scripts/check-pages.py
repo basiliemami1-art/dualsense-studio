@@ -73,6 +73,17 @@ with tempfile.TemporaryDirectory() as folder:
             assert len(PERSIAN.findall(words)) > 1500, path
             stray = [w for w in re.findall(r"(?:alt|aria-label)=\"([^\"]+)\"", body) if not PERSIAN.search(w)]
             assert not stray, (path, stray)
+        if base == "guides/ps5-controller-tester/":
+            assert {"pad-test", "pad-status", "measure", "pad-choice", "sample-progress", "result", "pad-keys"} <= ids[path]
+            for side in ("left", "right"):
+                assert all(f"{side}-{control}" in ids[path] for control in ("axes", "dot", "value", "bar"))
+            assert "assets/pad-test.js" in text and "assets/pad-test.css" in text
+        else:
+            assert "assets/pad-test.js" not in text
+        if not base:
+            for guide in ("ps5-controller-tester", "ps5-controller-not-vibrating-pc"):
+                readme = ROOT / ("README.fa.md" if lang == "fa" else "README.md")
+                assert here + "guides/" + guide + "/" in readme.read_text(encoding="utf-8")
         # Links and files inside the site.
         for target in re.findall(r'(?:href|src|poster)="([^"]+)"', text) + re.findall(r'property="og:image" content="([^"]+)"', text):
             full = urljoin(here, unescape(target))

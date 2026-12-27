@@ -26,6 +26,8 @@
   <br><sub>Windows 10/11 x64 · Free under MIT · Unsigned for now · Drivers installed separately</sub>
 </p>
 
+<p align="center"><strong><a href="https://basiliemami1-art.github.io/dualsense-studio/guides/ps5-controller-tester/">Test buttons, triggers &amp; stick drift online</a></strong> · <a href="https://basiliemami1-art.github.io/dualsense-studio/guides/ps5-controller-not-vibrating-pc/">Fix missing vibration on PC</a></p>
+
 <a href="https://basiliemami1-art.github.io/dualsense-studio/#video"><img width="100%" src="site/assets/promo-readme.jpg" alt="Watch the one-minute tour with Persian subtitles"></a>
 
 <p align="center"><a href="https://github.com/basiliemami1-art/dualsense-studio/releases/download/v2.4.1/dualsense-studio-tour.mp4">Download MP4</a> · <a href="motion/README.md">Motion source</a></p>
