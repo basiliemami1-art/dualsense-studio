@@ -274,10 +274,10 @@
        <Expander Header="راهنمای هپتیک"><StackPanel Margin="4,6">
         <TextBlock Text="دسته فقط وقتی می‌لرزد که خود بازی فرمان لرزش بدهد، با همان شدت و زمانی که طراح بازی تعیین کرده؛ برنامه از صدای فیلم و موسیقی لرزشی نمی‌سازد و از صدای بازی هم فقط وقتی «هپتیک هوشمند» را روشن کنید. موتور سنگین بازی به عملگر چپ و موتور سبک به عملگر راست می‌رسد، همان کاری که PS5 با بازی‌های PS4 می‌کند. هپتیک طراحی‌شدهٔ اختصاصی بازی‌های DualSense در بخش اتصال بومی است." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
        </StackPanel></Expander>
-       <Expander Tag="advanced" Header="تنظیم فرکانس"><StackPanel Margin="4,6">
+       <Expander x:Name="PitchSettings" Tag="advanced" Header="تنظیم فرکانس"><StackPanel Margin="4,6">
         <TextBlock Text="در حالت غنی، هر ضربهٔ ناگهانی با یک «تق» کوتاه شروع می‌شود و لرزش قوی‌تر بم‌تر و پرتر حس می‌شود؛ انفجار، موتور و ضربه از هم جدا می‌شوند." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
         <TextBlock Text="تنظیم فرکانس با دستهٔ خودتان" FontSize="12" Margin="0,12,0,3"/>
-        <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Grid x:Name="SweepRow"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
          <Button Style="{StaticResource SoftButton}" x:Name="SweepButton" Content="جاروب فرکانس (۳۰ تا ۴۰۰ هرتز)" Padding="6" FontSize="12" Click="Sweep_Click"/>
          <TextBlock x:Name="SweepText" Grid.Column="1" Text="—" MinWidth="70" Margin="10,0,0,0" VerticalAlignment="Center" FlowDirection="LeftToRight" Foreground="{DynamicResource AccentBrush}" FontWeight="Bold"/>
         </Grid>
@@ -303,7 +303,7 @@
         <Button Style="{StaticResource SoftButton}" Grid.Column="1" Content="ریز / راست" Margin="3,0,3,0" Padding="6" FontSize="12" Click="RumbleRight_Click"/>
         <Button x:Name="RumbleTestButton" Grid.Column="2" Content="هردو" Margin="3,0,0,0" Padding="6" FontSize="12" Click="TestRumble_Click"/>
        </Grid>
-       <Expander Tag="advanced" Header="تنظیم موتورهای لرزش"><StackPanel Margin="4,6">
+       <Expander x:Name="MotorSettings" Tag="advanced" Header="تنظیم موتورهای لرزش"><StackPanel Margin="4,6">
        <Grid Margin="0,12,0,2"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="قدرت لرزش بم" FontSize="12"/><TextBlock x:Name="LowRumbleValue" Grid.Column="1" Margin="12,0,0,0" Foreground="{DynamicResource AccentBrush}" FlowDirection="LeftToRight"/></Grid>
        <Slider x:Name="LowRumbleSlider" Minimum="0" Maximum="150" Value="100" ValueChanged="SettingValue_Changed" AutomationProperties.Name="قدرت لرزش بم"/>
        <Grid Margin="0,8,0,2"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="قدرت لرزش ریز" FontSize="12"/><TextBlock x:Name="HighRumbleValue" Grid.Column="1" Margin="12,0,0,0" Foreground="{DynamicResource AccentBrush}" FlowDirection="LeftToRight"/></Grid>
@@ -594,7 +594,7 @@
        <TextBlock Text="در حالت بومی با دستهٔ بلوتوثی، برنامه یک DualSense سیمی مجازی می‌سازد. بازی آن را مثل دستهٔ USB می‌بیند و هپتیک، صدای بلندگو و تریگر تطبیقی‌ای را که طراحش ساخته به آن می‌فرستد؛ برنامه همان را بدون تغییر از راه بلوتوث به دستهٔ واقعی می‌رساند. یک‌بار لازم است: ۱) usbip-win2 نسخهٔ x64 را از github.com/vadimgrn/usbip-win2/releases نصب کنید. ۲) در HidHide Configuration Client، DualSenseStudio.exe را در Applications اضافه کنید، DualSense بلوتوثی را در Devices تیک بزنید و Enable device hiding را روشن کنید تا بازی فقط دستهٔ مجازی را ببیند. ۳) Steam Input را برای همان بازی خاموش کنید." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
        </StackPanel></Expander>
        <ToggleButton x:Name="NativeHdRumbleToggle" Style="{StaticResource PillToggle}" Content="بازی‌های فقط‌لرزشی: لرزش خود بازی ← هپتیک HD" Margin="0,8,0,0" Checked="OptionsToggle_Changed" Unchecked="OptionsToggle_Changed"/>
-       <TextBlock Text="بعضی بازی‌ها با DualSense مجازی فقط فرمان لرزش ساده می‌فرستند. با این گزینه همان شدت‌های موتور سنگین و سبک که بازی فرستاده روی عملگرهای هپتیک پخش می‌شود، نه لرزش شبیه‌سازی‌شدهٔ خود دسته. تریگرها، چراغ و آیکون‌های PS همچنان در اختیار بازی‌اند و اگر بازی هپتیک خودش را بفرستد، همان پخش می‌شود." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+       <TextBlock Text="بعضی بازی‌ها با DualSense مجازی فقط فرمان لرزش ساده می‌فرستند. با این گزینه همان شدت‌های موتور سنگین و سبک که بازی فرستاده روی عملگرهای هپتیک پخش می‌شود، نه لرزش شبیه‌سازی‌شدهٔ خود دسته. جنس هپتیک، فرکانس و قدرت لرزش بم و ریز را از صفحهٔ هپتیک می‌گیرد. تریگرها، چراغ و آیکون‌های PS همچنان در اختیار بازی‌اند و اگر بازی هپتیک خودش را بفرستد، همان پخش می‌شود." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
        <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/></Grid.ColumnDefinitions>
         <StackPanel><TextBlock Text="شدت لرزش (حالت بومی)" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource P_CBD3E1}" Margin="0,0,0,5"/><ComboBox x:Name="NativeVibrationBox" SelectionChanged="SettingSelection_Changed" AutomationProperties.Name="شدت لرزش در حالت بومی"><ComboBoxItem Content="قوی (استاندارد)"/><ComboBoxItem Content="متوسط"/><ComboBoxItem Content="ضعیف"/><ComboBoxItem Content="خاموش"/></ComboBox></StackPanel>
         <StackPanel Grid.Column="2"><TextBlock Text="شدت افکت تریگر (حالت بومی)" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource P_CBD3E1}" Margin="0,0,0,5"/><ComboBox x:Name="NativeTriggerBox" SelectionChanged="SettingSelection_Changed" AutomationProperties.Name="شدت افکت تریگر در حالت بومی"><ComboBoxItem Content="قوی (استاندارد)"/><ComboBoxItem Content="متوسط"/><ComboBoxItem Content="ضعیف"/><ComboBoxItem Content="خاموش"/></ComboBox></StackPanel>

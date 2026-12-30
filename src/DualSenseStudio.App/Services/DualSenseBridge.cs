@@ -111,12 +111,13 @@ public sealed record GameDrive(long Session = 0, long FeatureReads = 0, long Com
 
 /// <summary>
 /// The player's own settings for native mode, the ones a PS5 keeps in its system menu. Vibration and
-/// Trigger: 0 strong, 1 medium, 2 weak, 3 off. The game's signal is never reshaped: medium and weak use
-/// the pad's own power reduction, off drops the commands.
+/// Trigger: 0 strong, 1 medium, 2 weak, 3 off. Haptics and triggers the game made are never reshaped: medium
+/// and weak use the pad's own power reduction, off drops the commands. Only plain rumble, which the app turns
+/// into haptics itself, follows the player's Feel and Studio patch.
 /// </summary>
 public sealed record BridgeOptions(bool HdRumble = true, NativeMapping? Mapping = null, int Vibration = 0, int Trigger = 0,
     bool Microphone = true, bool MicMuted = false, bool MuteLed = true, bool HeadphoneAuto = true, int HeadphoneVolume = 70,
-    DualSenseStudio.App.Models.StudioPatch? Studio = null)
+    DualSenseStudio.App.Models.StudioPatch? Studio = null, RumbleFeel? Feel = null)
 {
     /// <summary>reduce_motor_power: low nibble vibration, high nibble triggers, 12.5 % less per step.</summary>
     public byte MotorPower => (byte)(Steps(Vibration) | Steps(Trigger) << 4);

@@ -434,9 +434,14 @@ public sealed partial class ControllerEngine : IDisposable
             _gyro[0] * Deg, _gyro[1] * Deg, _gyro[2] * Deg, _sdl.IsBluetooth, percent, charging);
     }
 
+    // Plain rumble in native mode feels as the player set it for compatibility mode. Its overall strength is native
+    // mode's own choice (NativeVibration), so the general strength, 65 % at first, does not weaken it as well.
+    internal static RumbleFeel FeelFor(AppSettings s) => new((HapticStyle)Math.Clamp(s.HapticStyle, 0, 1), s.HapticLowHz, s.HapticHighHz,
+        s.LowRumblePercent, s.HighRumblePercent, s.RumbleTexture);
+
     private BridgeOptions BridgeOptionsFor(AppSettings s) => new(s.NativeHdRumble, NativeMapping.From(s),
         Math.Clamp(s.NativeVibration, 0, 3), Math.Clamp(s.NativeTrigger, 0, 3), s.PadMicrophone, _micMuted, s.MuteButtonMic,
-        s.HeadphoneAuto, s.HeadphoneVolume, s.Studio?.Safe());
+        s.HeadphoneAuto, s.HeadphoneVolume, s.Studio?.Safe(), FeelFor(s));
 
     // Mutes or unmutes, wherever the pad is: its light (SDL in compatibility mode, the bridge in native
     // mode), its own microphone stream, and Windows' default recording device. A microphone Windows

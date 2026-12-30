@@ -19,8 +19,15 @@ internal sealed class BridgeRumble
     public void Push(byte low, byte high, long at) =>
         _timeline.Push(low / 255f, high / 255f, long.MaxValue, at);
 
-    public bool Render(long now, bool suppressed, Models.StudioPatch? patch, Span<byte> output)
+    public bool Render(long now, bool suppressed, Models.StudioPatch? patch, Span<byte> output, RumbleFeel? feel = null)
     {
+        if (feel != null)
+        {
+            _synth.Feel = feel;
+            _synth.Style = feel.Style;
+            _synth.LowHz = Math.Clamp(feel.LowHz, 20, 400);
+            _synth.HighHz = Math.Clamp(feel.HighHz, 20, 400);
+        }
         if (_synth.Patch?.Enabled != patch?.Enabled) _synth.Reset();
         _synth.Patch = patch;
         if (!_playing && _timeline.Pending == 0)
@@ -209,7 +216,7 @@ internal sealed class BridgeAudio : IDisposable
         var options = _session.Options;
         var suppressed = nativePacket || GameHapticsActive || !options.HdRumble || options.Vibration == 3
             || Environment.TickCount64 - _session.LastCommand > AbandonedRumbleMs;
-        if (!Volatile.Read(ref _rumble).Render(now, suppressed, options.Studio, _rumbleHaptics)) return false;
+        if (!Volatile.Read(ref _rumble).Render(now, suppressed, options.Studio, _rumbleHaptics, options.Feel)) return false;
         _session.Drive.Synth(Frames);
         Interlocked.Exchange(ref _synthAt, Environment.TickCount64);
         return true;

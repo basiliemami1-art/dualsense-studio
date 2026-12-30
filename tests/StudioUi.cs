@@ -202,9 +202,14 @@ public partial class MainWindow
         UpdateConnectionUi(new(Connected:true,Game:"MockGame",Native:false,OutputKind:VirtualPadKind.DualShock4));
         Check(!EffectiveNative && HdControls.IsEnabled && FeedbackControls.IsEnabled && ReportsText.Text.Contains("DualShock 4"),"Compatibility overrides global native mode");
         UpdateConnectionUi(new(Native:true,Bridge:new(BridgeState.Running)));
-        Check(EffectiveNative && !FeedbackControls.IsEnabled && ConnectionText.Text.Contains("Bluetooth"),"Bridge status");
+        Check(EffectiveNative && !RumbleSlider.IsEnabled && !MuteRumbleToggle.IsEnabled && ConnectionText.Text.Contains("Bluetooth"),"Bridge status");
         UpdateHd(null,new(Native:true,Bridge:new(BridgeState.Running)));
-        Check(HdTestButton.IsEnabled && HdControls.IsEnabled && !HdHapticsToggle.IsEnabled && !HapticStyleBox.IsEnabled,"Haptic test works in native mode; compatibility options stay off");
+        Check(HdTestButton.IsEnabled && HdControls.IsEnabled && !HdHapticsToggle.IsEnabled && HdControls.Children.OfType<Expander>().All(e=>e==PitchSettings || !e.IsEnabled),"Haptic test works in native mode; compatibility options stay off");
+        var bridged=(BridgeToggle.IsChecked,NativeHdRumbleToggle.IsChecked); BridgeToggle.IsChecked=NativeHdRumbleToggle.IsChecked=true;
+        Check(HapticStyleBox.IsEnabled && PitchSettings.IsEnabled && MotorSettings.IsEnabled && !SweepRow.IsEnabled,lang+" native mode: grain, pitch and motor strength can be set, as plain rumble follows them");
+        NativeHdRumbleToggle.IsChecked=false;
+        Check(!HapticStyleBox.IsEnabled && !PitchSettings.IsEnabled && !MotorSettings.IsEnabled,lang+" and not when the pad plays the rumble itself");
+        (BridgeToggle.IsChecked,NativeHdRumbleToggle.IsChecked)=bridged;
         UpdateHd(null,new(Native:true,Bridge:new(BridgeState.WaitingForPad,"x"),PadHidden:true));
         Check(HdHeadline.Text==(lang=="en"?"Controller hidden":"دسته پنهان است") && HdDetail.Text.Contains("HidHide"),lang+" haptics page names HidHide as the reason");
         UpdateHd(null,new(Native:true,Bridge:new(BridgeState.WaitingForPad,"x")));

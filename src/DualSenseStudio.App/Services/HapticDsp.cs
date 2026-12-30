@@ -250,6 +250,10 @@ internal sealed class FrameResampler(int channels)
 
 public enum HapticStyle { Classic = 0, Rich = 1 }
 
+/// <summary>How the player wants plain rumble to feel as haptics: its grain, its two pitches, each motor's strength and the curve.</summary>
+public sealed record RumbleFeel(HapticStyle Style = HapticStyle.Rich, double LowHz = RumbleSynth.DefaultLowHz, double HighHz = RumbleSynth.DefaultHighHz,
+    int LowPercent = 100, int HighPercent = 100, int Texture = 0);
+
 /// <summary>
 /// Turns the two Xbox motor levels into voice-coil waveforms, the way a PS5 game would author
 /// rumble as haptic audio: the heavy motor is a low thump on the left actuator, the light motor
@@ -271,6 +275,8 @@ public sealed class RumbleSynth
     private const double TwoPi = 2 * Math.PI;
     private const float Attack = .0045f, Release = .0011f; // per-sample smoothing at 48 kHz (~5 ms / ~20 ms)
     private const float TransientDecay = .99653f;          // e^(-1/(6 ms × 48 kHz))
+    // Games often hold a motor at 1 or 2 of 255 after an effect. No one feels that, until "more detail" makes a hum of it.
+    private const float Unfelt = 2.5f / 255;
     private const float TransientRise = .2f;                // a target jump this large starts a click
     private double _lowPhase, _highPhase, _clickPhase;
     private float _low, _high, _lowTarget, _highTarget, _click, _clickBalance = .5f, _grit;
@@ -281,9 +287,16 @@ public sealed class RumbleSynth
     public HapticStyle Style { get; set; } = HapticStyle.Classic;
     public double LowHz { get; set; } = DefaultLowHz;
     public double HighHz { get; set; } = DefaultHighHz;
+    /// <summary>The player's strength per motor and curve for levels that come straight from the game (the bridge).</summary>
+    internal RumbleFeel? Feel { get; set; }
 
     public void Render(float lowTarget, float highTarget, Span<float> left, Span<float> right)
     {
+        if (Feel is { } feel)
+        {
+            lowTarget = lowTarget < Unfelt ? 0 : RumbleMixer.Scale(lowTarget, 100, feel.LowPercent, feel.Texture);
+            highTarget = highTarget < Unfelt ? 0 : RumbleMixer.Scale(highTarget, 100, feel.HighPercent, feel.Texture);
+        }
         if (Patch is { Enabled: true } patch)
         {
             _voice.Render(patch, lowTarget, highTarget, left, right);

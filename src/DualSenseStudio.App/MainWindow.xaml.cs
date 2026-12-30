@@ -350,10 +350,14 @@ public partial class MainWindow : Window
             ? $"{_autoNativeGame} شناسایی شد؛ دسته تا بسته شدن بازی در اختیار خود بازی است (هپتیک و تریگر تطبیقی بومی)."
             : "لرزش بازی‌های XInput به DualSense منتقل می‌شود. بازی‌های دارای پشتیبانی DualSense خودکار دسته را مستقیم می‌گیرند.");
         // Profiles, back buttons and stick options also reach a game in native mode (through the bridge).
-        FeedbackControls.IsEnabled = !EffectiveNative && !_effectsPaused;
-        // The haptic test works in both modes; the rest of the group only shapes compatibility mode's haptics.
+        var own = !EffectiveNative && !_effectsPaused;
+        // In native mode the bridge turns plain rumble into haptics, and that follows grain, pitch and motor strength too.
+        var shaped = own || EffectiveNative && !_effectsPaused && BridgeToggle.IsChecked == true && NativeHdRumbleToggle.IsChecked == true;
+        // The haptic test works in both modes; the rest of the page only shapes compatibility mode's haptics.
         foreach (UIElement control in HdControls.Children)
-            if (control != HdTestButton) control.IsEnabled = !EffectiveNative && !_effectsPaused;
+            control.IsEnabled = control == HdTestButton || (control == HapticStyleBox || control == PitchSettings ? shaped : own);
+        SweepRow.IsEnabled = own; // the sweep itself needs compatibility mode's output
+        foreach (UIElement control in FeedbackControls.Children) control.IsEnabled = control == MotorSettings ? shaped : own;
     }
 
     private void Tick(object? sender, EventArgs e)

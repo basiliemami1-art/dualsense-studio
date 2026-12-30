@@ -575,6 +575,27 @@ public sealed class LinkTests : IDisposable
     }
 
     [Fact]
+    public void Plain_rumble_goes_out_as_strong_as_the_player_set_it()
+    {
+        using var desk = new Desk();
+        using var session = Bridge(desk, new BridgeOptions(Feel: new RumbleFeel()));
+        using var game = new Game(session.Port);
+        int Peak()
+        {
+            for (var i = 0; i < 12; i++) { game.Command(Motors(20, 0)); Thread.Sleep(15); }
+            desk.Radio.Sent.Clear();
+            for (var i = 0; i < 20; i++) { game.Command(Motors(20, 0)); Thread.Sleep(15); }
+            return desk.Radio.Audio.SelectMany(p => p.AsSpan(12, Ds5Bluetooth.HapticBytes).ToArray()).Max(b => Math.Abs((int)(sbyte)b));
+        }
+        var plain = Peak();
+        session.Options = session.Options with { Feel = new RumbleFeel(LowPercent: 150, Texture: 2) };
+        var strong = Peak();
+        Assert.True(plain > 0 && strong >= plain * 2, $"{plain} and then {strong}");
+        // The pad's own motors stay out of it.
+        Assert.Equal((0, 0), (desk.Radio.MotorL, desk.Radio.MotorR));
+    }
+
+    [Fact]
     public void A_command_the_radio_missed_is_said_twice()
     {
         using var desk = new Desk();

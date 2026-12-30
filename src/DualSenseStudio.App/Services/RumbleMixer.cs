@@ -97,10 +97,15 @@ public sealed class RumbleMixer
     public (byte Low, byte High) GameMotors => (_low, _high);
 
     public static ushort Scale(byte value, int master, int channel, int texture)
+        => (ushort)Math.Round(Level(value / 255d, master, channel, texture) * 65535);
+
+    /// <summary>The same for a level of 0-1, as the bridge has it.</summary>
+    public static float Scale(float value, int master, int channel, int texture) => (float)Level(value, master, channel, texture);
+
+    private static double Level(double v, int master, int channel, int texture)
     {
-        if (value == 0) return 0;
-        var v = value / 255d;
+        if (v <= 0) return 0;
         v = texture switch { 1 => Math.Pow(v, 1.35), 2 => Math.Pow(v, .75), _ => v };
-        return (ushort)Math.Round(Math.Clamp(v * Math.Clamp(master, 0, 100) / 100d * Math.Clamp(channel, 0, 150) / 100d, 0, 1) * 65535);
+        return Math.Clamp(v * Math.Clamp(master, 0, 100) / 100d * Math.Clamp(channel, 0, 150) / 100d, 0, 1);
     }
 }
