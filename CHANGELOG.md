@@ -2,7 +2,9 @@
 
 All notable changes to DualSense Studio. Documentation is available in [English](README.md) and [Persian (فارسی)](README.fa.md).
 
-## Unreleased
+## 2.4.2 — 2026-12-31
+
+Played with a real DualSense Edge over Bluetooth: a game that only sends plain rumble, before the last small change, and a game with haptics of its own. Everything else was tested with simulated controllers. [Reports from real games](https://github.com/basiliemami1-art/dualsense-studio/issues/new/choose) are welcome.
 
 - **Native mode: plain rumble follows your settings.** A game that uses the DualSense but only sends plain rumble was played with a fixed, plainer grain, and the haptic grain, the frequencies and the strength of low and high rumble on the Haptics page did nothing. They now apply, and can be changed while native mode is on. On twenty minutes recorded from a real game, "more detail" with both motors at 150% makes the usual rumble about three and a half times as strong, without reaching the limit. The one or two of 255 that some games leave on after an effect stay silent. Haptics that a game made for the DualSense are still passed on unchanged.
 

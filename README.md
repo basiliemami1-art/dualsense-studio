@@ -209,7 +209,7 @@ dotnet test DualSenseStudio.sln -c Release --collect:"XPlat Code Coverage" --set
 - Every regression check is a separate xUnit test; the coverage run writes a Cobertura report for `Models` and `Services` under `TestResults`.
 - Set `$env:STUDIO_STRESS='1'` before running tests to exercise the optional 1,000-reconnect USB/IP audio loopback and 24-hour synthetic 48 kHz packet-clock stress checks.
 - Hardware probes remain opt-in via `dotnet run --project tests/DualSenseStudio.Tests/DualSenseStudio.Tests.csproj -c Release -- --hardware` (also `--bt-haptics`, `--gyro`, `--edge`, `--bridge`, `--attach`, `--mic`).
-- **Releasing**: bump `<Version>` in `src/DualSenseStudio.App/DualSenseStudio.App.csproj` and push a matching tag (`git tag v2.4.1 && git push origin v2.4.1`).
+- **Releasing**: bump `<Version>` in `src/DualSenseStudio.App/DualSenseStudio.App.csproj` and push a matching tag (`git tag v2.4.2 && git push origin v2.4.2`).
 - **Website**: edit `site/`, run `python scripts/build-site.py`, then open `_site`. Every text is written once in both languages; the script makes a page for each.
 - **Translating**: Persian strings in source act as keys mapped to English in [`src/DualSenseStudio.App/Localization/en.json`](src/DualSenseStudio.App/Localization/en.json).
 
