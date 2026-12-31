@@ -316,6 +316,7 @@
   "HidHide نصب نیست.": "HidHide is not installed.",
   "HidHide به‌روز شد: DualSense Studio مجاز است و دستهٔ بلوتوث از بازی‌ها پنهان شد.": "HidHide updated: DualSense Studio is allowed and the Bluetooth controller is hidden from games.",
   "HidHide تغییر نکرد (کد {0}).": "HidHide unchanged (code {0}).",
+  "HidHide تغییر نکرد: {0}": "HidHide unchanged: {0}",
   "اجازهٔ مدیر برای HidHide داده نشد.": "Administrator permission for HidHide was not given.",
   "DualSense بلوتوثی در فهرست HID ویندوز پیدا نشد.": "No Bluetooth DualSense found in Windows' HID list.",
   "باز کردن مسیر HID دسته ناموفق بود (خطای {0}); برنامه‌ای مثل HidHide یا DS4Windows ممکن است آن را انحصاری کرده باشد.": "Opening the controller's HID path failed (error {0}); a program like HidHide or DS4Windows may hold it exclusively.",

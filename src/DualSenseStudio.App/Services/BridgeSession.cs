@@ -49,6 +49,7 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
     private readonly byte[] _route = new byte[48];
     private readonly NativeInputMapper _mapper = new();
     private readonly PadMicrophone _mic = new();
+    private readonly Lock _micSwitch = new();
     private volatile bool _alive = true, _micOpen, _micOn, _headphones;
     private BridgeOptions _options;
     private bool _attached;
@@ -282,12 +283,17 @@ internal sealed class BridgeSession : IDualSenseLink, IDisposable
     /// <summary>The pad streams its microphone only while something records and the player has not muted it.</summary>
     private void UpdateMicrophone()
     {
-        var options = Options;
-        var want = _micOpen && options.Microphone && !options.MicMuted;
-        if (want == _micOn) return;
-        _micOn = want;
-        _mic.Reset();
-        Write(Ds5Bluetooth.MicControl(NextSeq(), want));
+        // The game opens it and the player mutes it on two threads: the last word to the pad has to be the right one.
+        bool want;
+        lock (_micSwitch)
+        {
+            var options = Options;
+            want = _micOpen && options.Microphone && !options.MicMuted;
+            if (want == _micOn) return;
+            _micOn = want;
+            _mic.Reset();
+            Write(Ds5Bluetooth.MicControl(NextSeq(), want));
+        }
         BridgeLog.Write(want ? "pad microphone on" : $"pad microphone off · {_mic.Frames} frames decoded, {_mic.Failed} failed");
     }
 

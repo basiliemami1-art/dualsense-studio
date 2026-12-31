@@ -20,8 +20,11 @@ public partial class MainWindow
         if (e.ClickCount == 2) ToggleMaximize();
         else if (WindowState == WindowState.Normal) DragMove();
     }
+    // As the window was before it was minimized; from the tray it comes back like that.
+    private WindowState _stateBefore;
     private void Window_StateChanged(object? sender, EventArgs e)
     {
+        if (WindowState != WindowState.Minimized) _stateBefore = WindowState;
         if (WindowState == WindowState.Minimized && TrayToggle?.IsChecked == true && TrayNotice.Pin(this, true))
             ShowInTaskbar = false;
         else if (WindowState != WindowState.Minimized && !ShowInTaskbar)
@@ -40,7 +43,7 @@ public partial class MainWindow
     {
         TrayNotice.Pin(this, false);
         ShowInTaskbar = true;
-        WindowState = WindowState.Normal;
+        WindowState = _stateBefore;
         Activate();
     }
 

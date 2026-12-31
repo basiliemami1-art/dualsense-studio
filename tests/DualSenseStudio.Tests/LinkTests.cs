@@ -440,6 +440,9 @@ public sealed class LinkTests : IDisposable
         public readonly List<Radio> Radios = [];
         public Radio Radio => Radios[^1];
         public volatile bool Installed = true, Present = true, Plugs = true, Stuck, Deaf;
+        /// <summary>What Windows refuses to answer, by the name of the question.</summary>
+        public volatile string Broken = "";
+        private void Ask(string what) { if (Broken == what) throw new InvalidOperationException("refused: " + what); }
         public volatile Game? Game;
         public int Attaches, Stops, Fixes, Restored; public volatile bool Taken;
         public readonly ManualResetEventSlim Asked = new();
@@ -447,8 +450,8 @@ public sealed class LinkTests : IDisposable
         public override int ImportMs => 120;
         public override int WatchMs => 10;
         public override int RetryMs => 60;
-        public override string? UsbIp() => Installed ? "usbip.exe" : null;
-        public override string? Pad() => Present ? @"\\?\hid#test" : null;
+        public override string? UsbIp() { Ask("UsbIp"); return Installed ? "usbip.exe" : null; }
+        public override string? Pad() { Ask("Pad"); return Present ? @"\\?\hid#test" : null; }
         public override (IPadInput Input, IPadOutput Output) Open(string path) { lock (Radios) Radios.Add(new Radio { Deaf = Deaf }); return (Radio.Input, Radio.Output); }
         public override (bool Ok, string Message) Attach(CancellationToken cancel)
         {
@@ -461,8 +464,8 @@ public sealed class LinkTests : IDisposable
         public override void StopAttempts() { Stops++; Game?.Dispose(); Game = null; }
         public override List<string> WiredDualSenses() => Game is { Gone: false } ? [@"\\?\hid#wired", @"\\?\hid#virtual"] : [@"\\?\hid#wired"];
         public override Func<List<string>> KeepDefaults() => () => { if (!Taken) return []; Taken = false; Restored++; return ["playback", "recording"]; };
-        public override HidHideState HidHide(string? pad) => HidHideState.PadVisible;
-        public override string FixHidHide(string? pad) { Fixes++; return "fixed"; }
+        public override HidHideState HidHide(string? pad) { Ask("HidHide"); return HidHideState.PadVisible; }
+        public override string FixHidHide(string? pad) { Ask("FixHidHide"); Fixes++; return "fixed"; }
         public void Dispose() { Game?.Dispose(); DualSenseBridge.SetVirtualPath(_virtual); }
     }
 
@@ -593,6 +596,72 @@ public sealed class LinkTests : IDisposable
         Assert.True(plain > 0 && strong >= plain * 2, $"{plain} and then {strong}");
         // The pad's own motors stay out of it.
         Assert.Equal((0, 0), (desk.Radio.MotorL, desk.Radio.MotorR));
+    }
+
+    [Fact]
+    public void A_late_transfer_is_caught_up_and_a_pause_is_not()
+    {
+        long ms = Stopwatch.Frequency / 1000, start = 1000 * ms, now = start;
+        var clock = new IsoClock();
+        double At(long due) => (due - start) / (double)ms;
+        Assert.Equal(10, At(clock.Next(now, 10 * ms)), 1);
+        Assert.Equal(20, At(clock.Next(now, 10 * ms)), 1);             // two waiting: exactly real time
+        now = start + 45 * ms;                                         // 25 ms late
+        var before = At(clock.Next(now, 10 * ms));
+        Assert.Equal(52.5, before, 1);
+        for (var i = 4; i <= 20; i++)
+        {
+            now = start + (long)(before * ms);
+            var due = At(clock.Next(now, 10 * ms));
+            Assert.True(due - before >= 7.4, $"transfer {i} only {due - before:0.0} ms after the last"); // never a burst
+            before = due;
+        }
+        Assert.Equal(200, before, 1);                                  // back on time
+        now = start + 5000 * ms;                                       // a pause is no debt
+        Assert.Equal(5010, At(clock.Next(now, 10 * ms)), 1);
+    }
+
+    /// <summary>
+    /// Windows hands over the next sound only when the last one is done, and the game's commands travel the same way. One
+    /// that waits for the radio holds the sound up; that time has to be caught up, or the haptics run dry bit by bit.
+    /// </summary>
+    [Fact]
+    public void Commands_that_wait_for_the_radio_do_not_eat_into_the_games_haptics()
+    {
+        const int Ms = 4000;
+        using var desk = new Desk();
+        using var session = Bridge(desk);
+        using var game = new Game(session.Port);
+        var radio = desk.Radio;
+        var pcm = new byte[480 * 8];
+        for (var f = 0; f < 480; f++)
+            for (var c = 2; c < 4; c++) BitConverter.TryWriteBytes(pcm.AsSpan(f * 8 + c * 2), (short)(Math.Sin(2 * Math.PI * 100 * f / 48000) * 20000));
+        var iso = Enumerable.Repeat(384, 10).ToArray();
+        var send = new object();
+        var clock = Stopwatch.StartNew();
+        double played = 0, last = 0;
+        var windows = new Thread(() =>
+        {
+            for (var i = 0; i < 2; i++) lock (send) game.Usb.Send(0, 1, data: pcm, iso: iso);
+            while (clock.ElapsedMilliseconds < Ms)
+            {
+                if (game.Usb.Receive(false, 0).IsoActual.Length == 0) continue; // a command, done
+                played += 10; last = clock.Elapsed.TotalMilliseconds;
+                lock (send) game.Usb.Send(0, 1, data: pcm, iso: iso);
+            }
+        });
+        windows.Start();
+        while (clock.ElapsedMilliseconds < Ms - 300)
+        {
+            Thread.Sleep(170);
+            radio.WriteMs = 30; // the radio is busy once
+            lock (send) game.Usb.Send(0, 3, data: TriggerWall());
+            Thread.Sleep(30);
+            radio.WriteMs = 0;
+        }
+        windows.Join();
+        var state = session.Snapshot();
+        Assert.True(last - played < 60, $"{last - played:0} ms of {last:0} lost, {state.Underruns} gaps");
     }
 
     [Fact]
@@ -751,6 +820,66 @@ public sealed class LinkTests : IDisposable
         Assert.InRange(Took(bridge.Dispose), 0, 3000);
         Assert.Equal(1, desk.Radio.OutputClosed);
         NoThreads([.. BridgeThreads, "DualSense USB bridge"]);
+    }
+
+    [Theory, InlineData("UsbIp"), InlineData("Pad"), InlineData("HidHide")]
+    public void A_question_Windows_does_not_answer_costs_one_round_and_not_the_program(string what)
+    {
+        using var desk = new Desk { Broken = what };
+        using var bridge = new DualSenseBridge(desk);
+        bridge.SetEnabled(true);
+        Until(() => bridge.Status is { State: BridgeState.Failed } s && s.Detail.Contains("refused: " + what), "said so");
+        desk.Broken = "";
+        Until(() => bridge.Status.State == BridgeState.Running, "running once Windows answers");
+        Assert.InRange(Took(() => bridge.StopAndWait(4000)), 0, 3000);
+        Assert.Equal(BridgeState.Off, bridge.Status.State);
+    }
+
+    [Fact]
+    public void A_HidHide_that_cannot_be_changed_is_reported()
+    {
+        using var desk = new Desk { Broken = "FixHidHide" };
+        using var bridge = new DualSenseBridge(desk);
+        var answers = new ConcurrentQueue<string>();
+        bridge.HidHideAnswered = answers.Enqueue;
+        bridge.FixHidHide();
+        Until(() => answers.Any(a => a.Contains("refused: FixHidHide")), "answered");
+        desk.Broken = "";
+        bridge.FixHidHide();
+        Until(() => answers.Contains("fixed"), "and works again");
+    }
+
+    [Fact]
+    public void A_tool_that_leaves_a_program_behind_does_not_hold_up_the_bridge()
+    {
+        (int Code, string Output) answer = default;
+        // The one left behind keeps the pipe open for twenty seconds.
+        Assert.InRange(Took(() => answer = UsbIpTool.Ask("cmd.exe", "/c start /b ping -n 20 127.0.0.1", 5000)), 0, 8000);
+        Assert.Equal(0, answer.Code);
+        Assert.Equal((3, "ready"), UsbIpTool.Ask("cmd.exe", "/c echo ready& exit 3", 5000) is var (code, said) ? (code, said.Trim()) : default);
+        Assert.InRange(Took(() => answer = UsbIpTool.Ask("ping.exe", "-n 20 127.0.0.1", 300)), 0, 3000);
+        Assert.Equal(-1, answer.Code);
+    }
+
+    [Fact]
+    public void The_microphone_ends_up_as_the_game_and_the_player_left_it()
+    {
+        using var desk = new Desk();
+        using var session = Bridge(desk);
+        for (var round = 0; round < 150; round++)
+        {
+            bool open = round % 2 == 0, muted = round % 3 == 0;
+            using var both = new Barrier(2);
+            var player = new Thread(() => { both.SignalAndWait(); session.Options = session.Options with { MicMuted = !muted }; session.Options = session.Options with { MicMuted = muted }; });
+            player.Start();
+            both.SignalAndWait();
+            session.MicrophoneOpened(!open); session.MicrophoneOpened(open);
+            player.Join();
+            Assert.Equal(open && !muted, session.MicrophoneOn);
+            // The pad was told the same last.
+            var told = desk.Radio.Sent.LastOrDefault(r => r[0] == 0x32);
+            Assert.Equal(open && !muted, told != null && told[4] == 3);
+        }
     }
 
     [Fact]

@@ -39,20 +39,30 @@ internal static class UsbIpTool
         return true;
     }
 
+    // What it says is waited for only briefly once it has ended: a program it left behind may hold the pipe open for good.
+    internal static (int Code, string Output) Ask(string exe, string arguments, int timeoutMs, CancellationToken cancel = default)
+    {
+        using var process = Process.Start(new ProcessStartInfo(exe, arguments)
+        {
+            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+        })!;
+        var output = process.StandardOutput.ReadToEndAsync();
+        var error = process.StandardError.ReadToEndAsync();
+        if (!Ended(process, timeoutMs, cancel))
+        {
+            try { process.Kill(); }
+            catch (Exception ex) when (ex is InvalidOperationException or Win32Exception) { } // it ended just now
+            return (-1, "usbip پاسخ نداد.");
+        }
+        Task.WaitAny(Task.WhenAll(output, error), Task.Delay(2000, CancellationToken.None));
+        static string Said(Task<string> text) => text.IsCompletedSuccessfully ? text.Result : "";
+        return (process.ExitCode, Said(output) + Said(error));
+    }
+
     private static (int Code, string Output) Run(string arguments, bool elevated, CancellationToken cancel = default)
     {
         var exe = DualSenseBridge.FindUsbIp() ?? throw new InvalidOperationException("usbip-win2 نصب نیست.");
-        if (!elevated)
-        {
-            using var process = Process.Start(new ProcessStartInfo(exe, arguments)
-            {
-                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            })!;
-            var output = process.StandardOutput.ReadToEndAsync();
-            var error = process.StandardError.ReadToEndAsync();
-            if (!Ended(process, 15000, cancel)) { process.Kill(); return (-1, "usbip پاسخ نداد."); }
-            return (process.ExitCode, output.Result + error.Result);
-        }
+        if (!elevated) return Ask(exe, arguments, 15000, cancel);
         // An elevated process cannot share our pipes. usbip.exe is started elevated by itself, with no shell
         // and no output file: an elevated cmd.exe redirecting into a predictable %TEMP% path could be pointed
         // (through a link planted there) at a file only an administrator may write. Only the exit code returns.

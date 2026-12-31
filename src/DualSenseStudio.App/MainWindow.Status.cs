@@ -54,10 +54,8 @@ public partial class MainWindow
     private void RefreshPrerequisites()
     {
         PrerequisitePanel.Children.Clear();
-        var missing = 0;
         foreach (var item in Prerequisites.Check())
         {
-            if (!item.Installed) missing++;
             var line = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2) };
             line.Inlines.Add(new System.Windows.Documents.Run(item.Installed ? "✓ " : "✗ ") { Foreground = item.Installed ? ActiveControlBrush : WarningBrush });
             line.Inlines.Add(new System.Windows.Documents.Run(item.Name) { FontWeight = FontWeights.SemiBold });
@@ -71,8 +69,6 @@ public partial class MainWindow
             PrerequisitePanel.Children.Add(line);
         }
         UiLocalizer.Translate(PrerequisitePanel);
-        // Straight after installing, show what is still missing.
-        if (App.FirstRun && missing > 0) SideTabs.SelectedIndex = SideTabs.Items.Count - 1;
     }
 
     private async Task CheckUpdatesAsync()
@@ -494,7 +490,7 @@ public partial class MainWindow
         else
         {
             dot = ActiveControlBrush;
-            headline = a.Transport.StartsWith("Bluetooth") ? "هپتیک HD روی بلوتوث فعال است، بدون USB" : "هپتیک HD روی USB فعال است";
+            headline = a.Transport.StartsWith("Bluetooth", StringComparison.Ordinal) ? "هپتیک HD روی بلوتوث فعال است، بدون USB" : "هپتیک HD روی USB فعال است";
             var parts = new List<string>
             {
                 a.Streaming ? $"بازی در حال لرزاندن دسته است · {a.PacketsPerSecond:0} بسته در ثانیه" : "آماده · فقط با فرمان لرزش بازی فعال می‌شود",

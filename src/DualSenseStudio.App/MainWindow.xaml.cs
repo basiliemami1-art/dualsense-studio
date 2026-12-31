@@ -27,11 +27,6 @@ public partial class MainWindow : Window
     // These three carry words and small signs, so they follow the theme.
     private Brush ActiveControlBrush => (Brush)FindResource("P_53E6B6");
     private static readonly Brush InactiveControlBrush = Frozen(29, 42, 62);
-    private static readonly Brush FaceOffBrush = Frozen(244, 246, 251);
-    private static readonly Brush RingOffBrush = Frozen(42, 53, 77);
-    private static readonly Brush GuideOnBrush = Frozen(255, 213, 74);
-    private static readonly Brush GuideOffBrush = Frozen(43, 57, 79);
-    private static readonly Brush L3OnBrush = Frozen(139, 124, 255);
     private Brush WarningBrush => (Brush)FindResource("P_FFB454");
     private Brush ErrorBrush => (Brush)FindResource("P_FF6B81");
     private DateTime _previewTestUntil;
@@ -86,7 +81,7 @@ public partial class MainWindow : Window
         ControllerView.DetailChanged += detail =>
         {
             PreviewDetailText.Text = detail;
-            PreviewDetailText.Visibility = detail.StartsWith("برای دیدن") ? Visibility.Collapsed : Visibility.Visible;
+            PreviewDetailText.Visibility = detail.StartsWith("برای دیدن", StringComparison.Ordinal) ? Visibility.Collapsed : Visibility.Visible;
         };
         foreach (var box in new[] { LeftBackBox, RightBackBox }) box.ItemsSource = EdgeButtons.TargetNames.Select(Loc.T).ToArray();
         InitWorkspace();

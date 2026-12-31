@@ -283,20 +283,36 @@ public sealed class DualSenseBridge : IDisposable
         }
         while (!_stop)
         {
+            // The registry, HidHide and Windows' device list are asked on every round, and any of them may fail. That must
+            // cost one round, not the whole program.
+            try { Once(); }
+            catch (Exception ex)
+            {
+                AppLog.Error("Native mode", ex);
+                BridgeLog.Write($"bridge: {ex.Message}");
+                if (_enabled) Publish(new(BridgeState.Failed, $"DualSense مجازی ساخته نشد: {ex.Message}"));
+                if (!_stop) _wake.WaitOne(_host.RetryMs);
+            }
+        }
+
+        void Once()
+        {
             // Also with the bridge off: in compatibility mode the app needs to see the pad just as much.
             if (_fixHidHide)
             {
                 _fixHidHide = false;
-                var message = _host.FixHidHide(_host.Pad());
+                string message;
+                try { message = _host.FixHidHide(_host.Pad()); }
+                catch (Exception ex) { AppLog.Error("HidHide", ex); message = $"HidHide تغییر نکرد: {ex.Message}"; }
                 HidHideAnswered?.Invoke(message);
                 BridgeLog.Write($"HidHide fix: {message}");
                 nextHidHide = 0;
             }
-            if (!_enabled) { Publish(new()); last = ""; _idle.Set(); _wake.WaitOne(500); continue; }
+            if (!_enabled) { Publish(new()); last = ""; _idle.Set(); _wake.WaitOne(500); return; }
             if (_host.UsbIp() == null)
             {
                 Publish(new(BridgeState.NeedsUsbIp, "برای هپتیک بومی روی بلوتوث، usbip-win2 را نصب کنید؛ تا آن موقع بازی دستهٔ بلوتوث را مستقیم می‌بیند."));
-                _wake.WaitOne(_host.RetryMs); continue;
+                _wake.WaitOne(_host.RetryMs); return;
             }
             var path = _host.Pad();
             if (Environment.TickCount64 >= nextHidHide)
@@ -309,7 +325,7 @@ public sealed class DualSenseBridge : IDisposable
             if (path == null)
             {
                 Publish(new(BridgeState.WaitingForPad, "DualSense بلوتوثی پیدا نشد؛ با USB بازی مستقیم با دسته کار می‌کند. اگر HidHide دسته را پنهان کرده، DualSense Studio را در فهرست Applications آن بگذارید."));
-                _wake.WaitOne(_host.RetryMs * 2 / 5); continue;
+                _wake.WaitOne(_host.RetryMs * 2 / 5); return;
             }
             Publish(new(BridgeState.Starting, "در حال ساخت DualSense مجازی USB…"));
             BridgeSession? session = null;

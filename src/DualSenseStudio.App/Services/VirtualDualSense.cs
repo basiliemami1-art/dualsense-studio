@@ -25,6 +25,25 @@ public interface IDualSenseLink
 }
 
 /// <summary>
+/// When each transfer of a stream is done. Windows sends the next one only after that, on the connection that also
+/// carries the game's commands, so one can come late. A real bus would not wait: time lost that way is caught up, a
+/// third faster than real time so that Windows can follow. Otherwise every late transfer takes a little from the packets
+/// waiting for the radio, until the haptics have a gap. A stream that paused starts again from now.
+/// </summary>
+internal struct IsoClock
+{
+    internal static readonly long MaxLate = Stopwatch.Frequency / 10;
+    private long _nominal, _due;
+
+    public long Next(long now, long length)
+    {
+        if (now - _nominal > MaxLate) _nominal = _due = now;
+        _nominal += length;
+        return _due = Math.Max(_nominal, Math.Max(_due, now) + length * 3 / 4);
+    }
+}
+
+/// <summary>
 /// A wired DualSense as Windows and games expect it (VID 054C, PID 0CE6, High-Speed composite):
 /// UAC1 audio with a 4-channel speaker (1-2 speaker, 3-4 haptic actuators) and a 2-channel microphone,
 /// and the HID interface with the standard report map. Games find the audio endpoint through the
@@ -43,7 +62,7 @@ public sealed class VirtualDualSense : IUsbIpDevice, IDisposable
     private readonly Thread _isoThread;
     private readonly byte[] _input = new byte[64];
     private bool _inputFresh;
-    private long _speakerClock, _micClock;
+    private IsoClock _speakerClock, _micClock;
     private int _speakerAlt, _micAlt;
     private volatile bool _stop;
 
@@ -110,14 +129,10 @@ public sealed class VirtualDualSense : IUsbIpDevice, IDisposable
         connection.Complete(urb, UsbIpConnection.StatusOk, length);
     }
 
-    // One packet per millisecond (High-Speed bInterval 4). A stream that paused restarts from now.
-    private void Schedule(UsbIpUrb urb, UsbIpConnection connection, ref long clock)
+    // One packet per millisecond (High-Speed bInterval 4).
+    private void Schedule(UsbIpUrb urb, UsbIpConnection connection, ref IsoClock clock)
     {
-        lock (_iso)
-        {
-            clock = Math.Max(clock, Stopwatch.GetTimestamp()) + urb.Iso.Length * Stopwatch.Frequency / 1000;
-            _iso.Enqueue((urb, connection), clock);
-        }
+        lock (_iso) _iso.Enqueue((urb, connection), clock.Next(Stopwatch.GetTimestamp(), urb.Iso.Length * Stopwatch.Frequency / 1000));
         _isoWake.Set();
     }
 
@@ -235,11 +250,12 @@ public sealed class VirtualDualSense : IUsbIpDevice, IDisposable
             2 => alt == 0 ? "game closed the microphone" : "game opened the microphone", _ => $"interface {iface} alternate {alt}" });
         if (iface == 1)
         {
-            if (_speakerAlt != 0 && alt == 0) lock (_iso) _link.AudioStopped();
+            if (_speakerAlt != 0 && alt == 0) lock (_iso) { _speakerClock = default; _link.AudioStopped(); }
             _speakerAlt = alt;
         }
         else if (iface == 2)
         {
+            if (alt == 0) lock (_iso) _micClock = default;
             if (_micAlt != 0 != (alt != 0)) _link.MicrophoneOpened(alt != 0);
             _micAlt = alt;
         }
@@ -251,7 +267,7 @@ public sealed class VirtualDualSense : IUsbIpDevice, IDisposable
         lock (_iso)
         {
             _iso.Clear();
-            _speakerClock = _micClock = 0;
+            _speakerClock = _micClock = default;
             if (_micAlt != 0) _link.MicrophoneOpened(false);
             _speakerAlt = _micAlt = 0;
             _link.LinkClosed();

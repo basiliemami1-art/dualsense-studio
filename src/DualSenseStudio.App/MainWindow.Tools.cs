@@ -286,7 +286,7 @@ public partial class MainWindow
         }
         // High contrast: black surfaces, and every edge drawn in white.
         foreach (var key in new[] {"PanelSurface","P_Fill","P_FillDown","P_Well","PanelEdge","P_Line","P_FillHover","FadeAbove","FadeBelow"})
-            if (theme==3) Resources[key]=key.StartsWith("Fade") ? Brushes.Transparent : key is "PanelEdge" or "P_Line" ? Brushes.White : key=="P_FillHover" ? Brushes.DarkSlateBlue : Brushes.Black;
+            if (theme==3) Resources[key]=key.StartsWith("Fade", StringComparison.Ordinal) ? Brushes.Transparent : key is "PanelEdge" or "P_Line" ? Brushes.White : key=="P_FillHover" ? Brushes.DarkSlateBlue : Brushes.Black;
             else Resources.Remove(key);
     }
 

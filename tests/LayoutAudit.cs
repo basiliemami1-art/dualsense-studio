@@ -249,6 +249,15 @@ public partial class MainWindow
             var profile=ProfileQuick.SelectedIndex; ProfileQuick.SelectedIndex=(profile+1)%4; Pump();
             check(ActiveProfileBox.SelectedIndex==ProfileQuick.SelectedIndex,lang+" both profile lists are the same choice"); ProfileQuick.SelectedIndex=profile; Pump();
 
+            // Away and back: a window that filled the screen fills it again.
+            foreach (var state in new[]{WindowState.Maximized,WindowState.Normal})
+            {
+                WindowState=state; Pump(); WindowState=WindowState.Minimized; Pump(); RestoreFromTray(); Pump();
+                check(WindowState==state,lang+$" a window hidden in the tray comes back as it was ({state})");
+            }
+            ShowInTaskbar=false; Left=-9000; Top=-9000; Pump();
+            check(ActualWidth==790 && ActualHeight==520,lang+" and has its size again");
+
             // The menu of signs says what each is.
             check(Navigation.Items.OfType<ListBoxItem>().All(x=>x.ToolTip is string tip && tip.Contains('\n') && System.Windows.Automation.AutomationProperties.GetName(x).Length>1 && (lang!="en" || !Loc.HasPersian(tip))),lang+" every sign in the menu has a name and says what the page is for");
             Navigation.SelectedIndex=0; ((ListBoxItem)Navigation.Items[0]).Focus(); Pump();
