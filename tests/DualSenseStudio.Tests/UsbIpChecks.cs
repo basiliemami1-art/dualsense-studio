@@ -184,7 +184,8 @@ internal static class UsbIpChecks
         client.Send(0, 1, data: new byte[3840], iso: Enumerable.Repeat(384, 10).ToArray());
         client.Send(0, 1, data: new byte[3840], iso: Enumerable.Repeat(384, 10).ToArray());
         client.Receive(false, 0); client.Receive(false, 0);
-        check(watch.Elapsed.TotalMilliseconds >= 18, $"Queued audio keeps the 1 ms per packet clock ({watch.Elapsed.TotalMilliseconds:0.0} ms for 20 ms)");
+        // The transfer before may have come late, and then these two make up for it, a quarter each at the most.
+        check(watch.Elapsed.TotalMilliseconds >= 15, $"Queued audio keeps the 1 ms per packet clock ({watch.Elapsed.TotalMilliseconds:0.0} ms for 20 ms)");
         client.Send(1, 2, length: 5 * 196, iso: Enumerable.Repeat(196, 5).ToArray());
         var mic = client.Receive(true, 5 * 196);
         check(mic.Status == 0 && mic.Data.Length == 5 * 192 && mic.IsoActual.All(a => a == 192) && mic.Data.All(b => b == 0x11),
