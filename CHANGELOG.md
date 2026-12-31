@@ -2,6 +2,16 @@
 
 All notable changes to DualSense Studio. Documentation is available in [English](README.md) and [Persian (فارسی)](README.fa.md).
 
+## 2.4.3 — 2026-12-31
+
+The source was read through again for this version. Tested with simulated games and controllers, not yet with a real one. [Reports from real games](https://github.com/basiliemami1-art/dualsense-studio/issues/new/choose) are welcome.
+
+- **Native mode: far fewer short gaps in a game's own haptics.** When a game sent many trigger commands, each one that waited for Bluetooth held up the game's haptics a little, and that time was never made up, so the packets waiting for the controller slowly ran out. The lost time is now caught up. Found in the log of a real game. A single longer drop of the Bluetooth link can still be felt.
+- Native mode: when Windows, HidHide or usbip-win2 fails to answer, the app says so and tries again. Before, an error at that moment could close the whole app, or leave native mode waiting without end.
+- Native mode: muting the microphone at the very moment a game opens it can no longer leave it in the wrong state.
+- A window that filled the screen fills it again when it comes back from the tray.
+- Right after the first installation, changing the theme no longer jumps to the Status page.
+
 ## 2.4.2 — 2026-12-31
 
 Played with a real DualSense Edge over Bluetooth: a game that only sends plain rumble, before the last small change, and a game with haptics of its own. Everything else was tested with simulated controllers. [Reports from real games](https://github.com/basiliemami1-art/dualsense-studio/issues/new/choose) are welcome.
